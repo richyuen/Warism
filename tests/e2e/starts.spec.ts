@@ -251,7 +251,7 @@ for (const [how, tag] of [['suggested', 'POL'], ['another', 'BRA']] as const) {
 }
 
 // ROADMAP R525 (ADR-1415), R537, R551: each world has a card of its own.
-for (const [id, name, all, first] of [['1938', 'World in 1938', NATIONS_1938, 'Germany'], ['1848', 'Europe in 1848', NATIONS_1848, 'Austrian Empire'], ['1805', 'Europe in 1805', NATIONS_1805, 'France']] as const) {
+for (const [id, name, all, first] of [['1938', 'World in 1938', NATIONS_1938, 'Germany'], ['1848', 'Europe in 1848', NATIONS_1848, 'Austria'], ['1805', 'Europe in 1805', NATIONS_1805, 'France']] as const) {
   test(`${id} has its card: six nations to lead, each with its ball and its word, and every other state of its day`, async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 1300 });
     await page.goto('/');

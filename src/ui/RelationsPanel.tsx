@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { NationStat, WarStat } from '../shared/protocol';
-import { t, type MessageKey } from './i18n';
+import { listName, t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
 import { buildRelationGraph, EDGE_KINDS, nationKey, type EdgeKind, type GraphEdge, type RelationGraph } from './relationGraph';
 import { layoutGraph, type Pos } from './relationLayout';
@@ -317,7 +317,7 @@ export function RelationsPanel({ nations, wars, selected, onSelect, flagUrlOf, o
           <option value="0">{t('relations.allNations')}</option>
           {sorted.map((n) => (
             <option key={n.id} value={String(n.id)}>
-              {displayName(n.name)}
+              {listName(n.name)}
             </option>
           ))}
         </select>

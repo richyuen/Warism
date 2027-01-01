@@ -174,7 +174,7 @@ export function App({
         paused={hud.paused.value}
         playing={
           player && player.nation.value !== 0
-            ? { name: nameOf(player.nation.value) ?? endedName(player.nation.value), selected: player.selectedCount.value, onOpen: () => hud.onGoToNation(player.nation.value) }
+            ? { name: byId.has(player.nation.value) ? nameOfSide(player.nation.value) : (nameOf(player.nation.value) ?? endedName(player.nation.value)), selected: player.selectedCount.value, onOpen: () => hud.onGoToNation(player.nation.value) }
             : null
         }
       />

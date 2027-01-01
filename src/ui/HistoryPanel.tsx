@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { hasArm } from '../shared/arms';
 import { dateOfTick } from '../shared/calendar';
 import { filterHistory, followsAbove, historyPlace, kindName, newestHourFirst, NO_FILTER, REPORT_KINDS, toCsv, toExport, type HistoryFilter, type HistoryRow } from '../shared/history';
-import { t, type MessageKey } from './i18n';
+import { listName, t, type MessageKey } from './i18n';
 import { historyText } from './historyText';
 import { displayName } from './NationPanel';
 
@@ -80,7 +80,7 @@ export function HistoryPanel({ load, refreshKey, startDay, nations, player = 0, 
           <option value="">{t('history.allNations')}</option>
           {sorted.map((n) => (
             <option key={n.id} value={n.id}>
-              {displayName(n.name)}
+              {listName(n.name)}
             </option>
           ))}
         </select>

@@ -557,10 +557,10 @@ async function unionSeen(page: Page, touch: boolean): Promise<void> {
   await expect(block).toContainText('The Italian states');
   await expect(id('stat-union-share')).toHaveText(/^2\d%$/);
   await expect(id('stat-union-goal')).toHaveText('65% (Italy)');
-  await expect(id('union-keepers')).toHaveText('Austrian Empire');
+  await expect(id('union-keepers')).toHaveText('Austria');
   await show(TUS);
   await expect(block).toContainText('Led by');
-  await expect(block.getByTestId('nation-chip')).toHaveText(['Sardinia', 'Austrian Empire']);
+  await expect(block.getByTestId('nation-chip')).toHaveText(['Sardinia', 'Austria']);
   await show(FRA);
   await expect(id('panel-wars')).toBeVisible();
   await expect(block).toHaveCount(0);
@@ -575,11 +575,11 @@ async function unionSeen(page: Page, touch: boolean): Promise<void> {
     }, [n, more] as const);
   await show(SRD);
   await say(SRD, { friend: { nation: FRA, against: HAB, until: '1850-05-31' } });
-  await expect(id('union-friend')).toHaveText('France stands by it against Austrian Empire until 31 May 1850. Its price: Savoy and Nice.');
+  await expect(id('union-friend')).toHaveText('France stands by it against Austria until 31 May 1850. Its price: Savoy and Nice.');
   await say(SRD, { keepers: [], comes: [TUS], beat: [NAP], share: 0.42 });
   await expect(id('stat-union-share')).toHaveText('42%');
   await expect(id('union-keepers')).toHaveCount(0);
-  await expect(block).toContainText('Will join it in timeTuscanyToo large to join of itselfTwo Sicilies');
+  await expect(block).toContainText('Will join it in timeTuscanyToo large to join of itselfNaples');
   await say(TUS, { keepers: [], comes: [TUS] });
   await show(TUS);
   await expect(id('union-comes')).toHaveText('It will join Sardinia in time.');
@@ -589,7 +589,7 @@ async function unionSeen(page: Page, touch: boolean): Promise<void> {
 
   // The menu: a war on Tuscany is one with Austria, on Naples with Naples alone.
   await show(0);
-  for (const [n, says] of [[TUS, 'Neutral · guarded by Austrian Empire'], [NAP, 'Neutral']] as const) {
+  for (const [n, says] of [[TUS, 'Neutral · guarded by Austria'], [NAP, 'Neutral']] as const) {
     const at = await groundOf(page, n);
     if (touch) await page.touchscreen.tap(...at);
     else await page.mouse.click(...at, { button: 'right' });

@@ -9,6 +9,7 @@
   "at": [216, 202],
   "without": ["air", "armour", "submarines", "nuclear"],
   "powderSmoke": true,
+  "shortNames": true,
   "commanders": true,
   "settings": {
     "combatEfficiency": "dynamic",

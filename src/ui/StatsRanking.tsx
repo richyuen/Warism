@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { NationLife, NationStat } from '../shared/protocol';
-import { t, type MessageKey } from './i18n';
+import { fullName, t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
 import { ofItsTime } from '../shared/arms';
 import { isLifeMetric, LIFE_METRICS, lifeValue, RANK_METRICS, rankLives, rankNations, rankValue, type RankList } from '../shared/ranking';
@@ -109,7 +109,7 @@ export function StatsRanking({
               <span class="rank-pos">{i + 1}.</span>
               {url ? <img class="rank-flag" data-testid="rank-flag" src={url} alt="" width={21} height={14} /> : <span class="chip-swatch" style={{ background: hex(n.color) }} />}
               <span class="rank-bar" data-testid="rank-bar" data-share={share.toFixed(4)} style={{ background: `linear-gradient(to right, ${hex(n.color)}d9 ${(share * 100).toFixed(2)}%, transparent ${(share * 100).toFixed(2)}%)` }}>
-                <span class="rank-name" title={displayName(n.name)}>
+                <span class="rank-name" title={fullName(n.name)}>
                   {displayName(n.name)}
                   {n.living ? null : <span class="rank-dagger" title={t('stats.dead')} data-testid="rank-dead"> †</span>}
                 </span>

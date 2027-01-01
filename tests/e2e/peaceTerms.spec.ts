@@ -203,7 +203,7 @@ for (const s of SCREENS) {
       const boxes = panel.locator('input[type="checkbox"]');
       await expect(boxes).toHaveCount(venetia.length);
       const given = panel.locator('input[type="checkbox"]:checked');
-      await expect(panel.locator('[data-testid*="-for-"]')).toHaveText('For Kingdom of Italy, which is bound to you:');
+      await expect(panel.locator('[data-testid*="-for-"]')).toHaveText('For Italy, which is bound to you:');
       const theirs = /^Your allies get \S.+ and (\d+) more provinces as well\. That part is not yours to choose\.$/;
       await expect(id(`${own}-theirs`)).toHaveText(theirs);
       const free = Number(theirs.exec(await id(`${own}-theirs`).innerText())![1]) + 1;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { dayOfIso } from '../../src/shared/calendar';
 import { EventKind } from '../../src/shared/events';
 import { AiLayer, PLAYER_AI_DEFAULT } from '../../src/sim/ai/layers';
@@ -14,6 +14,7 @@ import { capitalCell } from '../../src/sim/systems/capitals';
 import { declareWar, makePeace, refusesSuit, RULER_HOLDS_DAYS } from '../../src/sim/systems/war';
 import { FlipCause, navOf, PlayerOrderKind, type World } from '../../src/sim/world';
 import { historyText } from '../../src/ui/historyText';
+import { callShort } from '../../src/ui/i18n';
 import en from '../../src/ui/i18n/en.json';
 import { alertRows, directorRows, historyRows, tickerRows } from '../../src/worker/historyRows';
 import { loadAssets } from '../../tools/headless/assets';
@@ -40,6 +41,8 @@ const truce = (w: World, a: string, b: string): boolean => w.wars.truces.some((t
 const LOMBARDY = ['ITA-5450', 'ITA-5452', 'ITA-5444', 'ITA-5443', 'ITA-5445', 'ITA-5448', 'ITA-5447'];
 const MILAN: RisingDef = { id: 'milan', kind: 'people', nation: 'LOM', from: 'HAB', date: '1848-01-03', days: 0, chance: 1, seat: 'ITA-5450', provinces: LOMBARDY, over: 0.5, raises: { militia_brigade: 4 } };
 const PARIS: RisingDef = { id: 'paris', kind: 'government', nation: 'FRA', date: '1848-01-02', days: 0, chance: 1, seat: '48-seine', months: 9, as: 'FRR', ends: { date: '1848-01-04', days: 0, chance: 1 } };
+
+afterEach(() => callShort(false));
 
 describe('the draw (ROADMAP R521)', () => {
   it('ten seeds: a first rising by the end of February 1848, eight or more by the end of 1849, and no two alike', () => {
@@ -408,14 +411,16 @@ describe('what a rising does (ROADMAP R521)', () => {
     only(w, [{ ...MILAN, help: [{ nation: 'SRD', days: [2, 2], chance: 1, tell: true }, { nation: 'MOD', days: [2, 2], chance: 1 }] }]);
     const name = (n: number): string => `nation.${NATIONS_1848[n - 1]!.tag}`;
     const ticker = (): string[] => tickerRows(w, name).map(historyText);
+    // The page of 1848 calls its states by their short names (R558).
+    callShort(true);
     s.step(49);
     expect(ticker()).toEqual([en['rising.milan']]);
     s.step(48);
     expect(ticker()).toEqual([en['rising.milan'], en['rising.milan.SRD']]);
     const told = historyRows(w, name, () => '').map(historyText);
-    expect(told).toEqual(expect.arrayContaining(['Lombardy returned', 'Austrian Empire declared war on Lombardy', 'Sardinia came to the help of Lombardy', 'Modena came to the help of Lombardy']));
+    expect(told).toEqual(expect.arrayContaining(['Lombardy returned', 'Austria declared war on Lombardy', 'Sardinia came to the help of Lombardy', 'Modena came to the help of Lombardy']));
     // A headline first, then what it did.
-    expect(told.indexOf(en['rising.milan'])).toBeLessThan(told.indexOf('Austrian Empire declared war on Lombardy'));
+    expect(told.indexOf(en['rising.milan'])).toBeLessThan(told.indexOf('Austria declared war on Lombardy'));
   }, 60_000);
 
   it('the nation it befalls is alerted by its headline, once, and nobody else is; the director goes to each once', () => {

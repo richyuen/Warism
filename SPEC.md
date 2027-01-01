@@ -2520,6 +2520,10 @@ builds). Lists, boxes, sliders and swatches are drawn by the game's sheet (`src/
 list or a field are as large as their row's, in the ordinary weight; the keyboard's focus is an ink line, a paper one on a rail
 (R476, R490 [ADR-1398]).
 
+**A state's name** (ROADMAP R558, ADR-1458; `src/ui/i18n/index.ts`). In a world whose `scenario.json` has `shortNames` (1805 and 1848) every text calls a state by its short name, `nation.<TAG>.short` of `en.json` (Austria, Turkey, the Papal States), where it
+has one: `displayName`. The whole name (`fullName`) is for the map, its tooltip and the head of a panel; a list to look for a state in has both (`listName`: "Austria (Austrian Empire)"), sorted and filtered by either. A short name with an
+article keeps it inside a sentence and loses it as a label (`t()`). The worker sends the key of a name, as in 1938, where nothing of this is asked.
+
 ### 9.1 Start and settings
 - **Title screen** (`src/ui/TitleScreen.tsx`): `/` with no known `?scenario=` opens it, with no worker
   behind it. Once loaded it fetches ahead what a game of the Earth opens with, and what 1805 or 1848 does as the pointer or the keyboard comes to its card or it is chosen in the form (`src/app/fetchAhead.ts` [ADR-1406, ADR-1422]:

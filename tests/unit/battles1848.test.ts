@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FrontStance } from '../../src/shared/commands';
 import { EventKind } from '../../src/shared/events';
 import { filterHistory, NO_FILTER, TOLD_LOSSES } from '../../src/shared/history';
@@ -18,6 +18,7 @@ import { Warfare } from '../../src/sim/warfare';
 import type { War } from '../../src/sim/wars';
 import { navOf, type World } from '../../src/sim/world';
 import { historyText } from '../../src/ui/historyText';
+import { callShort } from '../../src/ui/i18n';
 import { alertRows, historyRows, tickerNews, tickerRows } from '../../src/worker/historyRows';
 import { BattleBook } from '../helpers/battleInvariants';
 import { loadAssets } from '../../tools/headless/assets';
@@ -763,6 +764,9 @@ describe('the armies of 1848 in the field', () => {
 });
 
 describe('the news of a battle', () => {
+  // The page of 1848 calls its states by their short names (R558).
+  beforeAll(() => callShort(true));
+  afterAll(() => callShort(false));
   const nation = (n: number): string => `nation.${tag1848(n)}`;
   /** The plain once a battle of `a` divisions of Austria's against `b` of Sardinia's has ended, a town's name by its row, and the men the two lost. */
   const after = (a: number, b: number): { w: World; town: (row: number) => string; lost: number } => {
@@ -778,7 +782,7 @@ describe('the news of a battle', () => {
     const { w, town } = after(6, 3);
     const rows = historyRows(w, nation, town);
     const [told] = rows.filter((r) => r.kind === EventKind.MajorBattleEnded);
-    expect(historyText(told!)).toMatch(/^Austrian Empire beat Sardinia at [A-Z][^:]+: [\d,]+ men lost against [\d,]+$/);
+    expect(historyText(told!)).toMatch(/^Austria beat Sardinia at [A-Z][^:]+: [\d,]+ men lost against [\d,]+$/);
     expect(rows.map((r) => r.kind)).not.toContain(EventKind.BattleToll);
     for (const n of [HAB, SRD]) {
       expect(filterHistory(rows, { ...NO_FILTER, nation: n }, w.startDay)).toContain(told);
@@ -800,7 +804,7 @@ describe('the news of a battle', () => {
     const great = after(12, 7);
     expect(great.lost).toBeGreaterThan(TOLD_LOSSES);
     expect(heard(great.w)).toBe(true);
-    expect(ticker(great.w, great.town)).toEqual([expect.stringMatching(/^Austrian Empire beat Sardinia at /)]);
+    expect(ticker(great.w, great.town)).toEqual([expect.stringMatching(/^Austria beat Sardinia at /)]);
     const [row] = tickerRows(great.w, nation, great.town).filter((r) => r.kind === EventKind.MajorBattleEnded);
     expect(cellDist(great.w, row!.x, row!.y, X0 + 0.5, Y0 + 0.5)).toBeLessThan(3);
     // Neither side beaten: the two part.

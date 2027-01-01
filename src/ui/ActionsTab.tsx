@@ -3,7 +3,7 @@ import { ofItsTime } from '../shared/arms';
 import { daysWith, priceWith } from '../shared/traits';
 import { FrontStance, type Command } from '../shared/commands';
 import type { NationStat, PlayerFront, PlayerWing, TemplateInfo, WarStat } from '../shared/protocol';
-import { t, type MessageKey } from './i18n';
+import { listName, t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
 import { askedFor, peaceVerdict, type PeaceTerms, weighPeace } from '../shared/peace';
 import { PeaceTermsPicker } from './PeaceTerms';
@@ -169,7 +169,7 @@ export function ActionsTab({ nation, nations, wars, templates, onCommand, wings,
             </option>
             {others.map((o) => (
               <option key={o.id} value={o.id}>
-                {displayName(o.name)}
+                {listName(o.name)}
               </option>
             ))}
           </select>

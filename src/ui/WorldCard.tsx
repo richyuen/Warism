@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
 import type { WorldId } from '../shared/scenarios';
 import { SUGGESTED, WATCH_YEAR } from '../shared/suggested';
-import { t, type MessageKey } from './i18n';
-import { NationPick, OtherNation } from './NationPick';
+import { t } from './i18n';
+import { nameIn, NationPick, OtherNation } from './NationPick';
 import type { BallUrl } from './titleBall';
 
 export interface WorldCardProps {
@@ -77,12 +77,12 @@ export function WorldCard({ id, tags, preview, ballUrl, history, onWatch, onPlay
             ))}
           </select>
         ) : null}
-        <OtherNation of={of} nations={nations} tags={tags} tag={tag} onPick={pick} />
+        <OtherNation world={id} of={of} nations={nations} tags={tags} tag={tag} onPick={pick} />
         <button type="button" class="start-btn" data-testid={`${of}-watch-go`} onClick={() => onWatch(year)}>
           {t(history ? 'start.watchHistory' : 'start.watchGo')}
         </button>
         <button type="button" class="start-btn" data-testid={`${of}-play-go`} onClick={() => onPlay(tag)}>
-          {t('start.playGo', { name: t(`nation.${tag}` as MessageKey) })}
+          {t('start.playGo', { name: nameIn(id, tag) })}
         </button>
       </div>
     </section>

@@ -22,6 +22,7 @@ import { newStrikes, nextAlerts } from '../shared/nukeAlert';
 import { speedPitch, type Heard } from '../shared/sound';
 import { installTestApi } from './testApi';
 import { ofItsTime, setWithout } from '../shared/arms';
+import { callShort } from '../ui/i18n';
 import { MAP_MODES } from '../shared/mapModes';
 import { CENTRE_PANELS, parseViewAfterLoss, VIEW_AFTER_LOSS, type ViewAfterLoss } from './viewAfterLoss';
 
@@ -53,6 +54,8 @@ export async function startGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement |
   const scenario = SCENARIO_INFO[scenarioId];
   // What its time has not got, the page shows nothing of (R522).
   setWithout(scenario.without);
+  // What its states are called (R558).
+  callShort(scenario.shortNames);
   // A scenario with a seed of its own (the historical track, ROADMAP R62a) takes it, and no option, whatever the URL.
   const seed = signal((scenario.fixedSeed ?? Number(params.get('seed') ?? 1938)) >>> 0);
   const sim = new SimClient();

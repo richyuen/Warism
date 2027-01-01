@@ -10,6 +10,7 @@
   "older": { "map": "earth", "size": "L", "part": [876, 88, 1377, 479], "at": [1092, 290] },
   "without": ["air", "armour", "submarines", "nuclear"],
   "powderSmoke": true,
+  "shortNames": true,
   "commanders": true,
   "settings": {
     "combatEfficiency": "dynamic",

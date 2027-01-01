@@ -6,7 +6,7 @@ import type { NationStat, TechInfo, UnionStat } from '../shared/protocol';
 import { ActionsTab, BuildTab, type ActionsTabProps } from './ActionsTab';
 import { CommanderList } from './Commanders';
 import { GodTab, type GodTabProps } from './GodTab';
-import { displayName, t, type MessageKey } from './i18n';
+import { displayName, fullName, t, type MessageKey } from './i18n';
 import en from './i18n/en.json';
 import { allianceTitle } from './historyText';
 
@@ -169,7 +169,7 @@ export function NationPanel({
     </div>
   );
   // How large its name is lettered, so that it stays on its line (R475): the head has room for 15 letters at its largest.
-  const nationName = displayName(nation.name);
+  const nationName = fullName(nation.name);
   const long = [15, 22, 32].filter((n) => nationName.length > n).length || undefined;
   if (compact)
     return (

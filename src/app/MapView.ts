@@ -59,7 +59,7 @@ const FLAG_MOVE_MS = 150;
 /** Further than this above its usual place a flag no longer reads as its capital's: it is left out. */
 const FLAG_MAX_RISE = 40;
 import { drawNationLabels, fadeNationLabels, GlyphSprites, landInk, layoutNationLabels, movedNationLabels, type NameInk, PHONE_GLYPHS_A_FRAME, type Measure, type NameCover, type PlacedNationLabel } from '../render/labels/nationLabels';
-import { t, type MessageKey } from '../ui/i18n';
+import { fullName, t, type MessageKey } from '../ui/i18n';
 import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook, type Worn, wornBy, wornOf } from '../shared/unitLooks';
 import { landColor, modeColor, ownColours, type MapMode, type Relation } from '../shared/mapModes';
 import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, SIEGE_STRIDE, VOYAGE_STRIDE, type FortInfo, type FortMark, type Snapshot, type SnapshotCommander } from '../shared/protocol';
@@ -768,7 +768,7 @@ export class MapView {
       this.dirty = true;
     });
     sim.onLabels((m) => {
-      this.labelData = { data: m.data, names: m.names.map((k) => (k.startsWith('=') ? k.slice(1) : t(k as MessageKey))) };
+      this.labelData = { data: m.data, names: m.names.map(fullName) };
       this.dirty = true;
     });
     sim.onFlags((custom, identities) => {

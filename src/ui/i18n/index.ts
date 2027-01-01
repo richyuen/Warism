@@ -96,11 +96,13 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
   const own = lacksArms() && `${key}.without` in en ? (`${key}.without` as MessageKey) : key;
   const msg = catalogs[locale.value][own] ?? en[own];
   if (!params) return msg;
+  const states = short ? ARTICLED : null;
   // A name ending in s takes a bare apostrophe: "United States' air force", not "United States's" (ROADMAP R55h;
   // critic run 55). Only a filled {name}'s; text written in a message keeps its own.
-  return msg.replace(/\{(\w+)\}('s\b)?/g, (m, name: string, poss?: string) => {
+  return msg.replace(/\{(\w+)\}('s\b)?/g, (m, name: string, poss: string | undefined, at: number) => {
     if (!(name in params)) return m;
-    const v = String(params[name]);
+    const plain = String(params[name]);
+    const v = states?.has(plain) ? inSentence(states.get(plain)!, plain, msg, at, at + m.length) : plain;
     return poss ? (/s$/.test(v) ? `${v}'` : `${v}'s`) : v;
   });
 }
@@ -111,7 +113,46 @@ export function touchKey(key: MessageKey, touch: boolean): MessageKey {
   return touch && k in en ? (k as MessageKey) : key;
 }
 
-/** Display name of an i18n key, or of a '=' + literal name (spawned nations). */
-export function displayName(key: string): string {
+/**
+ * Whether the game's world calls its states by their short names (`nation.<TAG>.short`, ROADMAP R558, ADR-1458): "Austria beat France at Wagram", where
+ * the map and the head of its panel have the Austrian Empire. Set once, as a game's page starts, from its scenario's file (`shortNames`).
+ */
+let short = false;
+export function callShort(on: boolean): void {
+  short = on;
+}
+
+const THE = 'the ';
+/** The states with an article in a sentence ("the Papal States"), by their short name alone, as a list has it. */
+const ARTICLED: ReadonlyMap<string, string> = new Map(Object.entries(en).filter(([k, v]) => k.startsWith('nation.') && k.endsWith('.short') && v.startsWith(THE)).map(([, v]) => [v.slice(THE.length), v]));
+
+/** A state's name put into a message from `at` to `end`: with its article, a capital's at a sentence's start; without where it stands as a label ("Papal States: 3 zones", "Dossier · Papal States"). */
+function inSentence(full: string, plain: string, msg: string, at: number, end: number): string {
+  if ((at === 0 && (end === msg.length || msg[end] === ':' || msg.startsWith(' (', end))) || msg.endsWith(' · ', at)) return plain;
+  return at === 0 || /[.!?] $/.test(msg.slice(0, at)) ? full.charAt(0).toLocaleUpperCase() + full.slice(1) : full;
+}
+
+/** A state's short name ("Austria"), whatever game is on; its own where it has none. In a sentence of the title's, `the` keeps its article. */
+export function shortName(key: string, the = false): string {
+  const k = `${key}.short`;
+  if (!(k in en)) return fullName(key);
+  const v = t(k as MessageKey);
+  return !the && v.startsWith(THE) ? v.slice(THE.length) : v;
+}
+
+/** The whole name of an i18n key, or of a '=' + literal name (spawned nations): what the map and the head of its panel call a state. */
+export function fullName(key: string): string {
   return key.startsWith('=') ? key.slice(1) : t(key as MessageKey);
+}
+
+/** Display name of an i18n key, or of a '=' + literal name: a state's short one where its world has them (`callShort`). */
+export function displayName(key: string): string {
+  return short ? shortName(key) : fullName(key);
+}
+
+/** A state in a list it is looked for in: "Austria (Austrian Empire)", to be found by either. */
+export function listName(key: string, byShort = short): string {
+  const full = fullName(key);
+  const name = byShort ? shortName(key) : full;
+  return name === full ? full : `${name} (${full})`;
 }

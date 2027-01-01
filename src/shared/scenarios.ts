@@ -84,6 +84,8 @@ export interface ScenarioInfo {
   without: readonly Arm[];
   /** Its guns fire black powder (ROADMAP R524): a shot leaves a white cloud at its muzzle (`FireFx.powder`). */
   powderSmoke: boolean;
+  /** Its states are called by their short names (ROADMAP R558): Austria for the Austrian Empire. */
+  shortNames: boolean;
 }
 
 /** A size of a map: its id and its cells across and down. */
@@ -118,6 +120,7 @@ interface ScenarioJson extends Shown {
   seed?: number;
   without?: string[];
   powderSmoke?: boolean;
+  shortNames?: boolean;
   commanders?: boolean;
   settings: { loopingMap: boolean };
 }
@@ -205,6 +208,7 @@ function info(id: ScenarioId, table: readonly NationRow[], nations = living(tabl
     commanders: scenario.commanders === true,
     without: (scenario.without ?? []) as Arm[],
     powderSmoke: scenario.powderSmoke === true,
+    shortNames: scenario.shortNames === true,
     ...(scenario.seed !== undefined ? { fixedSeed: scenario.seed } : {}),
   };
 }

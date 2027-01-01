@@ -3,7 +3,7 @@ import type { SeaHint } from '../shared/protocol';
 import type { FortHover, MapHover } from './mapHover';
 import type { CorridorHere } from '../render/fx/corridors';
 import { displayName } from './NationPanel';
-import { t } from './i18n';
+import { fullName, t } from './i18n';
 import { sameText } from './seaHintText';
 
 /**
@@ -64,7 +64,7 @@ export function MapTooltip({ hover: signal, nameOf, goneOf, unrestOf, bySea, sea
           {hover.city.capital ? <span class="map-tooltip-note"> · {t('tooltip.capital')}</span> : null}
         </div>
       ) : null}
-      {name ? <div class={hover.city ? 'map-tooltip-nation' : 'map-tooltip-name'}>{displayName(name)}</div> : null}
+      {name ? <div class={hover.city ? 'map-tooltip-nation' : 'map-tooltip-name'}>{fullName(name)}</div> : null}
       {/* A nation gone by now, on the time-lapse's map (R165, critic run 78): said so, and why a click picks nothing. */}
       {name && goneOf?.(owner ? hover.owner : hover.holder) ? (
         <div class="map-tooltip-note" data-testid="tooltip-gone">

@@ -2,7 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import { Refusal, type Command } from '../shared/commands';
 import type { NationStat, TemplateInfo, WarStat, WorldRules } from '../shared/protocol';
 import { hasArm } from '../shared/arms';
-import { t, type MessageKey } from './i18n';
+import { fullName, listName, t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
 import { PlaceSection } from './PlaceSection';
 import { TRAITS, traitsClash } from '../shared/traits';
@@ -134,7 +134,7 @@ export function GodTab({ nation, nations, wars, dead, aiEnabled, nukesEnabled, r
         </div>
       ) : null}
       <div class="god-row">
-        <input data-testid="god-rename-input" value={name} placeholder={displayName(nation.name)} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} />
+        <input data-testid="god-rename-input" value={name} placeholder={fullName(nation.name)} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} />
         {btn('god-rename', t('god.rename'), () => onCommand({ kind: 'renameNation', nation: n, name }))}
       </div>
       <div class="god-row">
@@ -255,7 +255,7 @@ export function GodTab({ nation, nations, wars, dead, aiEnabled, nukesEnabled, r
           </option>
           {others.map((o) => (
             <option key={o.id} value={o.id}>
-              {displayName(o.name)}
+              {listName(o.name)}
             </option>
           ))}
         </select>
@@ -312,7 +312,7 @@ export function GodTab({ nation, nations, wars, dead, aiEnabled, nukesEnabled, r
           <select data-testid="god-revive-target" value={toRevive} onChange={(e) => setRevive(Number((e.currentTarget as HTMLSelectElement).value))}>
             {dead.map((d) => (
               <option key={d.id} value={d.id}>
-                {displayName(d.name)}
+                {listName(d.name)}
               </option>
             ))}
           </select>
