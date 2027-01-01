@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { worktreeTree } from '../../tools/gate/check';
 import { SUITE } from '../../tools/gate/render';
 import { again, ALONE, browserPick, codeTree, kept, keyOf, SPEC_READERS, staleSpecs, stepKeys, type Keys, type Store, E2E_CHUNK, e2eRedTwice, errorRed, FILE_RED, judge, KNOWN, outOfKey, playwrightRed, reviewSteps, runRed, second, unitPick, unitRedTwice, vitestCommand, vitestRed, type ReviewRecord, type RunAt } from '../../tools/gate/review';
 
@@ -484,6 +485,41 @@ describe('npm run check:review (ADR-297)', () => {
     // The fixture's runs wrote to their own folder, not the browser suite's `test-results`.
     expect(own).toBe(true);
   }, 300_000);
+
+  // ROADMAP R517: red at first in the nightlies of 19, 22 and 27 December, on Linux, where a copy has the time of the copying.
+  it('sees a file changed in the second it was written, at the same size, with a copy of the index made later', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'review-second-'));
+    try {
+      const git = (...args: string[]): void => {
+        const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, encoding: 'utf8' });
+        expect(r.status, r.stderr).toBe(0);
+      };
+      /** The one second in which all of it is written. */
+      const at = new Date(Math.floor(Date.now() / 1000 - 60) * 1000);
+      const put = (text: string): void => {
+        writeFileSync(path.join(dir, 'a.ts'), text);
+        utimesSync(path.join(dir, 'a.ts'), at, at);
+      };
+      git('init', '-q');
+      // (The time of a file's last change of any kind cannot be set: it tells such a change on a machine where the second is over.)
+      git('config', 'core.trustctime', 'false');
+      writeFileSync(path.join(dir, '.gitignore'), '.cache/\n');
+      put('one\n');
+      git('add', '-A');
+      utimesSync(path.join(dir, '.git/index'), at, at);
+      /** A copy as Linux makes it: its time is the copying's. */
+      const late = (from: string, to: string): void => writeFileSync(to, readFileSync(from));
+      const [code, tree] = [codeTree(dir, late), worktreeTree(dir, late)];
+      expect(code).not.toBeNull();
+      expect(tree).not.toBeNull();
+      expect([codeTree(dir, late), worktreeTree(dir, late)]).toEqual([code, tree]);
+      put('two\n');
+      expect(codeTree(dir, late)).not.toBe(code);
+      expect(worktreeTree(dir, late)).not.toBe(tree);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   // ROADMAP R402 (ADR-1324): a step's key is the tree without what the step cannot read.
   it('a step\'s key moves with what the step reads: a spec moves its own and the plain stages\', a unit test the unit step\'s, a source file every one', () => {

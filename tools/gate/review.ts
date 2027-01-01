@@ -29,6 +29,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import path from 'node:path';
 import { onPerformanceCores } from './cores';
 import { CLOCK, CLOCK_SPECS, GPU, SUITE, suiteOf } from './render';
+import { type Copy, copyIndex } from './scratch';
 import { ERRORS_ENV, type RunError } from './vitestErrors';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -311,7 +312,7 @@ export interface Keys {
 }
 
 /** The scratch index of the working tree at `root` without what is out of every key, or null when git cannot tell. */
-function scratchIndex(root: string): { index: string; env: NodeJS.ProcessEnv } | null {
+function scratchIndex(root: string, copy?: Copy): { index: string; env: NodeJS.ProcessEnv } | null {
   const dir = path.join(root, '.cache/gate');
   mkdirSync(dir, { recursive: true });
   const index = path.join(dir, 'index-review');
@@ -319,7 +320,7 @@ function scratchIndex(root: string): { index: string; env: NodeJS.ProcessEnv } |
   try {
     // From the real index, so files that did not change are not hashed again.
     if (real === null) throw new Error();
-    copyFileSync(path.resolve(root, real), index);
+    copyIndex(path.resolve(root, real), index, copy);
   } catch {
     rmSync(index, { force: true });
   }
@@ -331,9 +332,9 @@ function scratchIndex(root: string): { index: string; env: NodeJS.ProcessEnv } |
   return { index, env };
 }
 
-/** The code key of the working tree of the repository at `root` (see the head of the file), or null when git cannot tell. */
-export function codeTree(root = ROOT): string | null {
-  const at = scratchIndex(root);
+/** The code key of the working tree of the repository at `root` (see the head of the file), or null when git cannot tell. `copy`: how the index is copied, for a test. */
+export function codeTree(root = ROOT, copy?: Copy): string | null {
+  const at = scratchIndex(root, copy);
   return at === null ? null : git(['write-tree'], at.env, root);
 }
 

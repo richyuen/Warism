@@ -61,9 +61,10 @@
  * a pull or rebase, and whenever in doubt. If git cannot tell what changed, everything runs.
  */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ALONE, e2eRedTwice, e2eRuns, KNOWN, knownRed, splitKnown, unitRedTwice } from './review';
+import { type Copy, copyIndex } from './scratch';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const STAMP_DIR = path.join(ROOT, '.cache/gate');
@@ -324,30 +325,31 @@ export function changedFiles(): string[] | null {
   return out.filter((f) => f !== '');
 }
 
-const git = (args: string[], env?: NodeJS.ProcessEnv): string | null => {
-  const r = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', env: env ?? process.env });
+const git = (args: string[], env?: NodeJS.ProcessEnv, root = ROOT): string | null => {
+  const r = spawnSync('git', args, { cwd: root, encoding: 'utf8', env: env ?? process.env });
   return r.status === 0 && !r.error ? r.stdout.trim() : null;
 };
 
 /**
  * The tree a commit of the working tree would have (everything but `critic/`, as the builder
  * commits), or null when git cannot tell. Written through a scratch index, so the real index and
- * the working tree are untouched.
+ * the working tree are untouched. `root` and `copy` (how the index is copied): another repository's, for a test.
  */
-export function worktreeTree(): string | null {
-  const real = git(['rev-parse', '--git-path', 'index']);
+export function worktreeTree(root = ROOT, copy?: Copy): string | null {
+  const real = git(['rev-parse', '--git-path', 'index'], undefined, root);
   if (real === null) return null;
-  mkdirSync(STAMP_DIR, { recursive: true });
-  const index = path.join(STAMP_DIR, 'index');
+  const dir = path.join(root, path.relative(ROOT, STAMP_DIR));
+  mkdirSync(dir, { recursive: true });
+  const index = path.join(dir, 'index');
   try {
     // From the real index, so files that did not change are not hashed again.
-    copyFileSync(path.resolve(ROOT, real), index);
+    copyIndex(path.resolve(root, real), index, copy);
   } catch {
     rmSync(index, { force: true });
   }
   const env = { ...process.env, GIT_INDEX_FILE: index };
-  if (git(['add', '-A', '--', '.', ':!critic'], env) === null) return null;
-  return git(['write-tree'], env);
+  if (git(['add', '-A', '--', '.', ':!critic'], env, root) === null) return null;
+  return git(['write-tree'], env, root);
 }
 
 /** The trees the gate has passed on this machine (oldest first). */

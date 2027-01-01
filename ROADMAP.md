@@ -231,10 +231,11 @@ were found on 27 December while the live site and the nightly runs were looked a
   risen, which is what the test needs and not what it judges. AT: pressed by the page itself while the map rises, at any pace of the machine: 20 of 20 at 8 workers beside other
   specs; red with R406's fix taken out.
   Done 2027-01-01: the page closes the battle and, in the first frame in which the map rises, presses "Fight this battle" again by itself. 20 of 20 at 8 workers beside four other specs; with the fix of R406 switched off both sizes red (the map stood at a scale of 6.67 and 8.70 where it had been at 0.35 and 0.79).
-- [ ] R517 **The gate's keys see a file changed in the second it was written** (`scratchIndex` in `tools/gate/review.ts`, `worktreeTree` in `tools/gate/check.ts`; nothing a player sees). "a step's key moves
+- [x] R517 **The gate's keys see a file changed in the second it was written** (`scratchIndex` in `tools/gate/review.ts`, `worktreeTree` in `tools/gate/check.ts`; nothing a player sees). "a step's key moves
   with what the step reads" (`gateReview.test.ts`) was red at first in the nightlies of 19, 22 and 27 December and green alone. The likely cause, its mechanism seen in a repository made
   for it and not proven on GitHub's machine: there the copy of git's index takes the time of the copying (Windows keeps the index's own), so git does not read again a file changed in the same second at the
   same size. AT: the copy keeps the index's time in both places; a test that makes the copy late, red before and green after on Windows too; the first nightlies after it read, a line in PROGRESS.
+  Done 2027-01-01: the copy of git's index keeps the index's own time, in both places (`copyIndex`, `tools/gate/scratch.ts`). The new test makes the copy late itself: red without the mend on Windows too (the key stayed), green with it. What only GitHub's machine can show, the nightlies after it, is read as they come: a line in PROGRESS.
 
 ## Batch 96: the flaws found on the way (31 December 2026; the user, with Batch 95 in hand: "Are we working on Roadmap items still? Can we add the found items to the roadmap as well?" and, the same day, "Let's add the found items to roadmap and keep adding found items to roadmap as we go along.")
 

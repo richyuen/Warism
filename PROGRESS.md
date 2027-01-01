@@ -706,3 +706,11 @@
 - **What changed.** The test asked the page from outside, every 5 ms, whether the map was rising, and pressed in a second call; beside 75 specs the map had risen in between. Now one script in the page closes the battle, waits frame by frame for the rise and presses in its first frame.
 - **Checks.** 20 of 20 (ten times each size, 8 workers, 40 runs of four other specs beside them, 6.3 minutes), the second press always in the rise. With the line of `dive` that R406 put in switched off (`MapView.ts`) both sizes red: the map came to rest where the second press had found it. Of the 40 others one was red: `countersRest1938` counted three frames drawn in its two seconds at rest where two are let be; it goes to R579's list (nothing of R514 is read at that zoom).
 - Gate green in 102 seconds: 11 unit test files (223 tests), the build, the changed spec (2 browser tests).
+
+## 2027-01-01 · R517: the gate's keys see a file changed in the second it was written (Batch 89)
+
+- R516 is a test alone: nothing of it is to be seen on the live site; its deploy went through in under 3 minutes.
+- **The cause** (its mechanism seen here; that it was this on GitHub's machine is likely, not proven). Git takes a file for unchanged when its size and time are those its index has, unless that time is not before the index's own (then it reads the file again). The gate asks git on a copy of the index; on Linux a copy has the time of the copying, later than every file, so a file changed in the same second at the same size went unseen and a step's key stayed. Windows keeps the original's time.
+- **What changed.** `copyIndex` (`tools/gate/scratch.ts`) copies the index with its time; `codeTree` (`review.ts`) and `worktreeTree` (`check.ts`) use it. The third copy, `index-step` in `stepKeys`, is made of the first and only ever has names taken out of it: nothing is added by it, so no file is looked at.
+- **Checks.** With the copy's time let be (`copyIndex` without its `utimesSync`) the new test is red on the key that stayed, for a file of four letters changed in its second; with it green. `gateReview` and `gate.test`: 52 of 52. Nothing was seen on GitHub's machine itself: the next nightlies tell whether it was this.
+- Gate green in 3 min 14 s: 13 unit test files (275 tests), the build; no browser spec (none changed).
