@@ -36,7 +36,7 @@ import { navOf, type World } from '../world';
 import { bleedFormation, cellDist, CONTACT_CELLS, wrapDx } from './elements';
 import { END_CELLS, MAJOR_END_HOURS, MATCH_CELLS, nearestCity, strongest } from './majorBattles';
 import { orderMove } from './movement';
-import { breakOff, RETREAT_ORG } from './retreat';
+import { breakOff, RETREAT_ORG, standFast } from './retreat';
 import { blocOf } from './supply';
 
 const SALT_LUCK = 0x1c4;
@@ -201,6 +201,23 @@ function decided(world: World, mb: MajorBattle, lost: 0 | 1, lull: boolean): voi
   if (winner !== 0 && loser !== 0) world.out.emit(world.tick, EventKind.BattleToll, winner, loser, toll[1 - lost]!, toll[lost]!);
 }
 
+/**
+ * The formations `ids` were fought to an end by hand (ROADMAP R560, `battleResult.ts`), and `beaten` of them are to fall back: they broke. Where their camp of the
+ * battle they are in is beaten with that, by the measure of every hour (`beatenCamp`), the battle is decided as the game decides it: the army goes back together
+ * and leaves its stragglers, and the war and the news have it. False: it is not (a skirmish; or others of the army stand beside them and fight on), or this is a world without.
+ */
+export function decidedByHand(world: World, ids: readonly number[], beaten: readonly number[]): boolean {
+  if (!world.warfare) return false;
+  const mb = world.battles.majors.find((m) => m.fought?.some(([id]) => ids.includes(id)));
+  const first = beaten.find((id) => world.formations.has(id));
+  if (!mb || first === undefined || mb.camps.some((camp) => camp.length === 0)) return false;
+  for (const x of mb.fought ?? []) if (beaten.includes(x[0])) x[3] = 1;
+  const lost = beatenCamp(world, mb, false);
+  if (lost < 0 || lost !== campOf(world, mb, world.formations.cols.nation[first]!)) return false;
+  decided(world, mb, lost, false);
+  return true;
+}
+
 /** Orders the formations `ids` of the camp `lost` of `mb` back together (the head of this file). */
 function goBack(world: World, mb: MajorBattle, lost: 0 | 1, ids: readonly number[], loser: number): void {
   if (ids.length === 0) return;
@@ -252,9 +269,7 @@ function goBack(world: World, mb: MajorBattle, lost: 0 | 1, ids: readonly number
     }
     if (went) f.retreat[id] = rules.hours;
     else if (f.retreat[id] === 0 && !breakOff(world, id)) {
-      // No way back, and none on: it was marching at the enemy.
-      f.moving[id] = 0;
-      world.paths.delete(id);
+      standFast(world, id);
       return;
     }
     f.org[id] = Math.min(f.org[id]!, rules.order);

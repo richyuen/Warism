@@ -48,6 +48,8 @@ export interface BattleNames {
   tagOf(nation: number): string;
   templates: readonly string[];
   units: readonly string[];
+  /** The world whose tables those are, where they are not 1938's (ROADMAP R560). */
+  world?: '1805' | '1848';
 }
 /** For who needs the battle's members and not their names. */
 export const NO_NAMES: BattleNames = { tagOf: String, templates: [], units: [] };
@@ -229,6 +231,18 @@ export function gameBattleOf(world: World, id: number, names: BattleNames): Game
   const ec = world.elements.cols;
   const templateOf = (f: number): string => names.templates[c.template[f]!] ?? '';
   const unitIndex: Record<string, number> = {};
+  /** What the men of a side are worth beside others', in a time of battles (`fieldBattles.ts` has the same of each nation in its fire); 1 is not told. */
+  const worthOf = (s: 0 | 1): { worth?: number } => {
+    if (!world.warfare) return {};
+    let men = 0;
+    let sum = 0;
+    for (const f of members[s]) {
+      men += c.strength[f]!;
+      sum += c.strength[f]! * world.warfare.worthOf(world, c.nation[f]!);
+    }
+    const worth = men > 0 ? Math.round((1000 * sum) / men) / 1000 : 1;
+    return worth === 1 ? {} : { worth };
+  };
   /** A formation's live strength by unit, in the order a unit first has an element. */
   const unitsOf = (f: number): { unit: string; strength: number; wound?: number }[] => {
     const out: { unit: string; strength: number; wound?: number }[] = [];
@@ -286,6 +300,7 @@ export function gameBattleOf(world: World, id: number, names: BattleNames): Game
     if (by.length === 0) return null;
     sides[s].tag = by[0]![0];
     sides[s].nations = by.map(([tag]) => tag);
+    Object.assign(sides[s], worthOf(s));
   }
   // The country about the place, and the way the fight runs on the map: side 0's men to side 1's, the short way round.
   const around: string[] = [];
@@ -342,7 +357,7 @@ export function gameBattleOf(world: World, id: number, names: BattleNames): Game
   }
   return {
     ground: cell + 1, around, facing, ...(landing === undefined ? {} : { landing }),
-    v: 1, tick: world.tick, date: `${date.year}-${two(date.month)}-${two(date.day)}`, hour: (((date.hour + Math.round(lon / 15)) % 24) + 24) % 24,
+    v: 1, ...(names.world ? { world: names.world } : {}), tick: world.tick, date: `${date.year}-${two(date.month)}-${two(date.day)}`, hour: (((date.hour + Math.round(lon / 15)) % 24) + 24) % 24,
     x: Math.floor(px), y: Math.floor(py), lat: Math.round(lat * 10) / 10, terrain: TERRAIN_IDS[terrain] ?? 'plains', town, climate, holder, sides, units: unitIndex, seed: (world.tick * 7919 + cell) % 1_000_000,
   };
 }

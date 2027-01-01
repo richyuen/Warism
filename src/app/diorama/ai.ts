@@ -1,7 +1,7 @@
 /**
  * The diorama's operational AI (ADR-1265, ADR-1266): once an hour each element of a side it runs weighs the
  * places it could march to (the points of the march's grid within its look) and goes to the best. Rifles close
- * to their reach and take cover; tanks look for the unarmoured in the open and keep off close ground; guns
+ * to their reach and take cover; tanks, and horse in its time, look for the unarmoured in the open and keep off close ground; guns
  * come up until they bear and stay out of the rifles' reach. Pure, and the same for the same battle: no draw
  * but by the seed.
  */
@@ -49,6 +49,10 @@ const GUN_CLEAR = 3.2;
 const GUARD_AA = 10;
 const GUARD_BACK = 2.5;
 const GUARD_SLACK = 1.5;
+/** What a battery in reach, and foot half broken, are worth to horse over anything else (ROADMAP R560). */
+const HORSE_GUNS = 1.2;
+const HORSE_SHAKEN = 0.8;
+const SHAKEN = 0.6;
 /** No two of a side are sent within this of one place. */
 const APART = 0.95;
 
@@ -65,6 +69,7 @@ function score(b: Battle, e: Element, x: number, y: number, key: number, marchHo
   let prey = 0;
   let threats = 0;
   let tanks = 0;
+  let quarry = 0;
   let nearest = Infinity;
   // As far as each can fire in this weather.
   const sighted = reachOf(b, e.rule);
@@ -80,6 +85,7 @@ function score(b: Battle, e: Element, x: number, y: number, key: number, marchHo
     nearest = Math.min(nearest, d);
     if (d <= (e.rule.gun && seen ? e.rule.range : sighted)) {
       inReach++;
+      if (e.rule.model === 'horse') quarry = Math.max(quarry, t.rule.gun ? HORSE_GUNS : t.org < SHAKEN ? HORSE_SHAKEN : 0);
       prey = Math.max(prey, (effectiveness(e.rule, t.rule) * terrainAttack(e.rule, ground)) / (isMoving(t) ? 1 : terrainDefense(t.rule, ground)) / t.rule.hpPerUnit);
     }
     if (!t.rule.gun && d <= reachOf(b, t.rule)) threats++;
@@ -95,25 +101,26 @@ function score(b: Battle, e: Element, x: number, y: number, key: number, marchHo
   // To where it bears; from there, on what it hurts most.
   if (inReach > 0) s += 3 + 0.2 * Math.min(inReach, 3) + 0.12 * Math.min(prey, 10);
   else if (nearest < Infinity) s -= 0.6 * (nearest - range);
+  s += quarry;
   s -= 1.1 * tanks;
   // Higher ground: fire from it carries farther and tells more.
-  if (e.rule.arm !== 'armour') s += 0.6 * Math.min(1.5, Math.max(0, heightAt(b.land, x, y) - 0.5));
+  if (!e.rule.rides) s += 0.6 * Math.min(1.5, Math.max(0, heightAt(b.land, x, y) - 0.5));
   // A town held is not left.
   if (home) {
     const out = Math.hypot(x - home.x, y - home.y);
     s -= HOME_PULL * Math.max(0, out - HOME_REACH);
     // Its prepared ground is cover as the ground's own is.
-    if (out <= WORKS_REACH) s += (WORKS - 1) * (e.rule.arm === 'armour' ? 1.5 : 5);
+    if (out <= WORKS_REACH) s += (WORKS - 1) * (e.rule.rides ? 1.5 : 5);
   }
   // A town to take is pressed on to: it is not won by standing off.
   if (prize && !e.rule.gun) s -= PRIZE_PULL * Math.max(0, Math.hypot(x - prize.x, y - prize.y) - TOWN_REACH);
   // Cover: the ground's defence, worth most to those on foot.
-  s += (terrainDefense(e.rule, terrain) - 1) * (e.rule.arm === 'armour' ? 1.5 : 5);
+  s += (terrainDefense(e.rule, terrain) - 1) * (e.rule.rides ? 1.5 : 5);
   s -= 0.3 * threats * (e.rule.gun ? 3 : 1);
   s -= 0.12 * marchHours;
   // Together: not far from the side's middle.
   s -= 0.08 * Math.hypot(x - centre.x, y - centre.y);
-  if (e.rule.arm === 'armour' && (isClose(terrain) || terrain === Terrain.marsh || terrain === Terrain.mountains)) s -= 1.2;
+  if (e.rule.rides && (isClose(terrain) || terrain === Terrain.marsh || terrain === Terrain.mountains)) s -= 1.2;
   // No one stops in a ford, nor on a bridge: it is the way over for the rest.
   if (terrain === Terrain.crossing || deckAt(b.land, x, y) !== null) s -= 1.5;
   // Guns keep clear of the enemy, but not farther off than they can see to fire (fog).

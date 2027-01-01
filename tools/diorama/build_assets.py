@@ -258,6 +258,21 @@ class Part:
         bmesh.ops.transform(tmp, matrix=m, verts=v)
         self._take(tmp, mat, flat=True, **kw)
 
+    def ring(self, mat, m, inner, outline=0.0, segs=24, **kw):
+        """A ring of radius 1 and height 1 along Z about the origin through `m`, open to `inner` of its radius: a wheel's rim."""
+        tmp = bmesh.new()
+        rows = []
+        for i in range(segs):
+            c, s = math.cos(math.tau * i / segs), math.sin(math.tau * i / segs)
+            rows.append([tmp.verts.new((c * k, s * k, z)) for k, z in ((1.0, 0.5), (inner, 0.5), (inner, -0.5), (1.0, -0.5))])
+        for i in range(segs):
+            a, b = rows[i], rows[(i + 1) % segs]
+            for k in range(4):
+                tmp.faces.new([a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]])
+        bmesh.ops.transform(tmp, matrix=m, verts=tmp.verts[:])
+        bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
+        self._take(tmp, mat, outline, **kw)
+
     def build(self, parent=None, at=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), sharp=38.0, normals=None, tint=None):
         """
         The part as an object: smooth but at edges sharper than `sharp` degrees. `normals`: of a vertex's
@@ -479,49 +494,8 @@ def ball(root_name, r, lift=0.0):
     return root, rig, base, head
 
 
-def infantry(rng, grenadier=False):
-    """
-    A rifleman: the ball under a steel helmet tipped back, its rifle afloat at its right. A grenadier (the
-    game's anti-tank troops, drawn as the diorama's own) is told from it at a glance and from above: a red beret
-    for the helmet, a launcher's fat tube for the rifle, stick grenades at its side.
-    """
-    r = 0.3
-    root, rig, base, head = ball("Grenadier" if grenadier else "Infantry", r)
-
-    helmet = Part("Helmet")
-    if grenadier:
-        # A beret pulled down to one side, its band, a badge at the front.
-        helmet.sphere("Beret", T(0.1 * r, 0.04 * r, 0.7 * r) @ R(-14, "Y") @ S(1.02 * r, 0.98 * r, 0.3 * r), outline=OUTLINE * r * 0.85, segs=24, rings=10)
-        helmet.cyl("BeretBand", T(0, 0, 0.56 * r) @ S(0.84 * r, 0.84 * r, 0.1 * r), outline=OUTLINE * r * 0.6, segs=24)
-        helmet.cyl("Brass", T(-0.3 * r, -0.74 * r, 0.62 * r) @ R(78, "X") @ S(0.13 * r, 0.13 * r, 0.04 * r), outline=0.02 * r, segs=10)
-        # Two stick grenades in its belt, at its left.
-        for k, lean in enumerate((16, -12)):
-            m = T((0.98 + 0.05 * k) * r, (-0.12 + 0.26 * k) * r, -0.2 * r) @ R(lean, "X") @ R(12, "Y")
-            helmet.cyl("Wood", m @ S(0.05 * r, 0.05 * r, 0.6 * r), outline=0.03 * r, segs=6)
-            helmet.cyl("SteelDark", m @ T(0, 0, 0.38 * r) @ S(0.11 * r, 0.11 * r, 0.26 * r), outline=0.035 * r, segs=8)
-    else:
-        helmet.sphere("Helmet", T(0, 0, 0.5 * r) @ S(0.86 * r, 0.86 * r, 0.6 * r), outline=OUTLINE * r * 0.85, segs=24, rings=12)
-        helmet.cyl("Helmet", T(0, 0, 0.5 * r) @ S(1.1 * r, 1.1 * r, 0.1 * r), outline=OUTLINE * r * 0.85, segs=24, bevel=0.035 * r, segments=1)
-        helmet.cyl("HelmetBand", T(0, 0, 0.6 * r) @ S(0.87 * r, 0.87 * r, 0.1 * r), segs=24)
-    helmet_ob = helmet.build(head, rot=(-16, 0, 0))
-
-    rifle = Part("Rifle")
-    if grenadier:
-        # A launcher: a fat tube half as long again as a rifle, a shield at its mouth, a flare at its tail, a grip under it.
-        rifle.cyl("Helmet", T(0, -0.35 * r, 0.06 * r) @ R(90, "X") @ S(0.15 * r, 0.15 * r, 2.3 * r), outline=0.045 * r, segs=12)
-        rifle.cyl("SteelDark", T(0, -1.5 * r, 0.06 * r) @ R(90, "X") @ S(0.19 * r, 0.19 * r, 0.16 * r), outline=0.04 * r, segs=12)
-        rifle.cyl("SteelDark", T(0, 0.86 * r, 0.06 * r) @ R(-90, "X") @ S(0.24 * r, 0.24 * r, 0.3 * r), outline=0.04 * r, segs=12, top=0.55)
-        rifle.box("Steel", T(0, -0.95 * r, 0.3 * r) @ S(0.36 * r, 0.05 * r, 0.3 * r), outline=0.035 * r, bevel=0.02 * r, segments=1)
-        rifle.box("Wood", T(0, -0.3 * r, -0.2 * r) @ R(-14, "X") @ S(0.11 * r, 0.14 * r, 0.3 * r), outline=0.04 * r, bevel=0.03 * r, segments=1)
-        rifle_ob = rifle.build(rig, at=(-1.22 * r, -0.15 * r, 0.78 * r))
-        empty("Muzzle", rifle_ob, at=(0, -1.6 * r, 0.06 * r))
-    else:
-        rifle.box("Wood", T(0, 0.3 * r, -0.07 * r) @ R(-12, "X") @ S(0.15 * r, 0.75 * r, 0.24 * r), outline=0.045 * r, bevel=0.035 * r, segments=1)
-        rifle.box("Wood", T(0, -0.25 * r, 0.0) @ S(0.13 * r, 0.6 * r, 0.14 * r), outline=0.045 * r, bevel=0.03 * r, segments=1)
-        rifle.cyl("SteelDark", T(0, -0.72 * r, 0.035 * r) @ R(90, "X") @ S(0.05 * r, 0.05 * r, 0.75 * r), outline=0.04 * r, segs=8)
-        rifle_ob = rifle.build(rig, at=(-1.2 * r, -0.15 * r, 0.7 * r))
-        empty("Muzzle", rifle_ob, at=(0, -1.1 * r, 0.035 * r))
-
+def foot_clips(r, rig, base, helmet_ob, rifle_ob):
+    """How one on foot moves: a ball of radius `r`, what it wears and what it carries."""
     # Idle: it breathes.
     bake("Idle", 2.0, {
         base: lambda t: {"scale": squash(0.035 * wave(t))},
@@ -570,6 +544,52 @@ def infantry(rng, grenadier=False):
         helmet_ob: lambda t: {"loc": (0, 0, 0.22 * r * hop(t, 1, phase=-0.1)), "rot": (-7 * hop(t, 1, phase=-0.1), 0, 0)},
         rifle_ob: lambda t: {"loc": (0, 0.1 * r, 0.45 * r + 0.3 * r * hop(t, 1, phase=-0.08)), "rot": (-68 - 10 * hop(t, 1), 0, 0)},
     })
+
+
+def infantry(rng, grenadier=False):
+    """
+    A rifleman: the ball under a steel helmet tipped back, its rifle afloat at its right. A grenadier (the
+    game's anti-tank troops, drawn as the diorama's own) is told from it at a glance and from above: a red beret
+    for the helmet, a launcher's fat tube for the rifle, stick grenades at its side.
+    """
+    r = 0.3
+    root, rig, base, head = ball("Grenadier" if grenadier else "Infantry", r)
+
+    helmet = Part("Helmet")
+    if grenadier:
+        # A beret pulled down to one side, its band, a badge at the front.
+        helmet.sphere("Beret", T(0.1 * r, 0.04 * r, 0.7 * r) @ R(-14, "Y") @ S(1.02 * r, 0.98 * r, 0.3 * r), outline=OUTLINE * r * 0.85, segs=24, rings=10)
+        helmet.cyl("BeretBand", T(0, 0, 0.56 * r) @ S(0.84 * r, 0.84 * r, 0.1 * r), outline=OUTLINE * r * 0.6, segs=24)
+        helmet.cyl("Brass", T(-0.3 * r, -0.74 * r, 0.62 * r) @ R(78, "X") @ S(0.13 * r, 0.13 * r, 0.04 * r), outline=0.02 * r, segs=10)
+        # Two stick grenades in its belt, at its left.
+        for k, lean in enumerate((16, -12)):
+            m = T((0.98 + 0.05 * k) * r, (-0.12 + 0.26 * k) * r, -0.2 * r) @ R(lean, "X") @ R(12, "Y")
+            helmet.cyl("Wood", m @ S(0.05 * r, 0.05 * r, 0.6 * r), outline=0.03 * r, segs=6)
+            helmet.cyl("SteelDark", m @ T(0, 0, 0.38 * r) @ S(0.11 * r, 0.11 * r, 0.26 * r), outline=0.035 * r, segs=8)
+    else:
+        helmet.sphere("Helmet", T(0, 0, 0.5 * r) @ S(0.86 * r, 0.86 * r, 0.6 * r), outline=OUTLINE * r * 0.85, segs=24, rings=12)
+        helmet.cyl("Helmet", T(0, 0, 0.5 * r) @ S(1.1 * r, 1.1 * r, 0.1 * r), outline=OUTLINE * r * 0.85, segs=24, bevel=0.035 * r, segments=1)
+        helmet.cyl("HelmetBand", T(0, 0, 0.6 * r) @ S(0.87 * r, 0.87 * r, 0.1 * r), segs=24)
+    helmet_ob = helmet.build(head, rot=(-16, 0, 0))
+
+    rifle = Part("Rifle")
+    if grenadier:
+        # A launcher: a fat tube half as long again as a rifle, a shield at its mouth, a flare at its tail, a grip under it.
+        rifle.cyl("Helmet", T(0, -0.35 * r, 0.06 * r) @ R(90, "X") @ S(0.15 * r, 0.15 * r, 2.3 * r), outline=0.045 * r, segs=12)
+        rifle.cyl("SteelDark", T(0, -1.5 * r, 0.06 * r) @ R(90, "X") @ S(0.19 * r, 0.19 * r, 0.16 * r), outline=0.04 * r, segs=12)
+        rifle.cyl("SteelDark", T(0, 0.86 * r, 0.06 * r) @ R(-90, "X") @ S(0.24 * r, 0.24 * r, 0.3 * r), outline=0.04 * r, segs=12, top=0.55)
+        rifle.box("Steel", T(0, -0.95 * r, 0.3 * r) @ S(0.36 * r, 0.05 * r, 0.3 * r), outline=0.035 * r, bevel=0.02 * r, segments=1)
+        rifle.box("Wood", T(0, -0.3 * r, -0.2 * r) @ R(-14, "X") @ S(0.11 * r, 0.14 * r, 0.3 * r), outline=0.04 * r, bevel=0.03 * r, segments=1)
+        rifle_ob = rifle.build(rig, at=(-1.22 * r, -0.15 * r, 0.78 * r))
+        empty("Muzzle", rifle_ob, at=(0, -1.6 * r, 0.06 * r))
+    else:
+        rifle.box("Wood", T(0, 0.3 * r, -0.07 * r) @ R(-12, "X") @ S(0.15 * r, 0.75 * r, 0.24 * r), outline=0.045 * r, bevel=0.035 * r, segments=1)
+        rifle.box("Wood", T(0, -0.25 * r, 0.0) @ S(0.13 * r, 0.6 * r, 0.14 * r), outline=0.045 * r, bevel=0.03 * r, segments=1)
+        rifle.cyl("SteelDark", T(0, -0.72 * r, 0.035 * r) @ R(90, "X") @ S(0.05 * r, 0.05 * r, 0.75 * r), outline=0.04 * r, segs=8)
+        rifle_ob = rifle.build(rig, at=(-1.2 * r, -0.15 * r, 0.7 * r))
+        empty("Muzzle", rifle_ob, at=(0, -1.1 * r, 0.035 * r))
+
+    foot_clips(r, rig, base, helmet_ob, rifle_ob)
     return {"kind": "ball", "radius": r, "centre": r, "top": 2.2 * r, "flag": [0.0, 0.64], "faceMax": 14}
 
 
@@ -642,49 +662,8 @@ def armour(rng):
     return {"kind": "ball", "radius": r, "centre": lift + r, "top": lift + 2.05 * r, "flag": [0.08, 1.0], "faceMax": 40}
 
 
-def artillery(rng, name="Artillery", rise=24, twin=False):
-    """A field gun: the ball between two wheels, the barrel out of its brow, a trail behind. `twin`: an anti-aircraft
-    gun, two thin barrels laid high."""
-    r = 0.27
-    wheel_r = 0.9 * r
-    lift = 0.2 * r
-    root, rig, base, head = ball(name, r, lift)
-    axle = lift + 0.72 * r
-
-    wheels = []
-    for side, tag in ((1, "L"), (-1, "R")):
-        w = Part("Wheel" + tag)
-        w.cyl("Tread", R(90, "Y") @ S(wheel_r, wheel_r, 0.2 * r), outline=0.05 * r, segs=16, bevel=0.03 * r, segments=1)
-        w.cyl("Wood", R(90, "Y") @ S(0.72 * wheel_r, 0.72 * wheel_r, 0.23 * r), segs=16)
-        w.cyl("Steel", R(90, "Y") @ S(0.22 * wheel_r, 0.22 * wheel_r, 0.32 * r), outline=0.03 * r, segs=8)
-        # Spokes: dark bars across the wooden disc, on both of its sides.
-        for k in range(3):
-            w.box("WoodDark", R(k * 60, "X") @ S(0.245 * r, 0.08 * wheel_r, 1.4 * wheel_r))
-        wheels.append(w.build(rig, at=(side * 1.12 * r, 0, wheel_r)))
-
-    carriage = Part("Carriage")
-    carriage.cyl("SteelDark", T(0, 0, wheel_r) @ R(90, "Y") @ S(0.07 * r, 0.07 * r, 2.2 * r), segs=8)
-    for side in (1, -1):
-        # A trail leg: from under the ball back to the ground, a spade at its end.
-        carriage.box("Hull", T(side * 0.34 * r, 1.05 * r, 0.3 * r) @ R(side * -11, "Z") @ R(-17, "X") @ S(0.15 * r, 1.5 * r, 0.14 * r), outline=0.045 * r, bevel=0.03 * r)
-        carriage.box("SteelDark", T(side * 0.5 * r, 1.78 * r, 0.1 * r) @ S(0.3 * r, 0.08 * r, 0.22 * r), outline=0.04 * r, bevel=0.02 * r)
-    carriage.build(rig)
-
-    # The barrel: out of the ball above its eyes, raised; a collar where it leaves the skin.
-    up = 44 if not twin else 58
-    seat = on_ball(r, 0, up)
-    barrel = Part("Barrel")
-    barrel.sphere("Steel", S(0.34 * r, 0.26 * r, 0.3 * r), outline=0.05 * r, segs=12, rings=6)
-    for off in ((-0.14, 0.14) if twin else (0.0,)):
-        wide = 0.085 if twin else 0.15
-        barrel.cyl("SteelDark", T(off * r, -0.85 * r, 0) @ R(90, "X") @ S(wide * r, wide * r, 1.75 * r), outline=0.05 * r, segs=12, top=0.82)
-        barrel.cyl("Steel", T(off * r, -1.7 * r, 0) @ R(90, "X") @ S((wide + 0.03) * r, (wide + 0.03) * r, 0.2 * r), outline=0.045 * r, segs=12, bevel=0.02 * r, segments=1)
-    if twin:
-        # A ring sight over the breech.
-        barrel.cyl("Steel", T(0, 0.05 * r, 0.3 * r) @ R(90, "X") @ S(0.14 * r, 0.14 * r, 0.03 * r), outline=0.03 * r, segs=10)
-    barrel_ob = barrel.build(base)
-    barrel_ob.matrix_local = T(0, 0, r) @ T(*seat.translation) @ R(-rise, "X")
-    empty("Muzzle", barrel_ob, at=(0, -1.85 * r, 0))
+def gun_clips(r, rig, base, barrel_ob, wheels, rise):
+    """How a gun on two wheels moves, its barrel laid `rise` degrees high."""
     e = math.radians(rise)
     back = Vector((0, math.cos(e), -math.sin(e)))  # back along the barrel
 
@@ -728,6 +707,52 @@ def artillery(rng, name="Artillery", rise=24, twin=False):
         wheels[0]: lambda t: {"rot": (20 * wave(t, 1), 0, 0)},
         wheels[1]: lambda t: {"rot": (-20 * wave(t, 1), 0, 0)},
     })
+
+
+def artillery(rng, name="Artillery", rise=24, twin=False):
+    """A field gun: the ball between two wheels, the barrel out of its brow, a trail behind. `twin`: an anti-aircraft
+    gun, two thin barrels laid high."""
+    r = 0.27
+    wheel_r = 0.9 * r
+    lift = 0.2 * r
+    root, rig, base, head = ball(name, r, lift)
+    axle = lift + 0.72 * r
+
+    wheels = []
+    for side, tag in ((1, "L"), (-1, "R")):
+        w = Part("Wheel" + tag)
+        w.cyl("Tread", R(90, "Y") @ S(wheel_r, wheel_r, 0.2 * r), outline=0.05 * r, segs=16, bevel=0.03 * r, segments=1)
+        w.cyl("Wood", R(90, "Y") @ S(0.72 * wheel_r, 0.72 * wheel_r, 0.23 * r), segs=16)
+        w.cyl("Steel", R(90, "Y") @ S(0.22 * wheel_r, 0.22 * wheel_r, 0.32 * r), outline=0.03 * r, segs=8)
+        # Spokes: dark bars across the wooden disc, on both of its sides.
+        for k in range(3):
+            w.box("WoodDark", R(k * 60, "X") @ S(0.245 * r, 0.08 * wheel_r, 1.4 * wheel_r))
+        wheels.append(w.build(rig, at=(side * 1.12 * r, 0, wheel_r)))
+
+    carriage = Part("Carriage")
+    carriage.cyl("SteelDark", T(0, 0, wheel_r) @ R(90, "Y") @ S(0.07 * r, 0.07 * r, 2.2 * r), segs=8)
+    for side in (1, -1):
+        # A trail leg: from under the ball back to the ground, a spade at its end.
+        carriage.box("Hull", T(side * 0.34 * r, 1.05 * r, 0.3 * r) @ R(side * -11, "Z") @ R(-17, "X") @ S(0.15 * r, 1.5 * r, 0.14 * r), outline=0.045 * r, bevel=0.03 * r)
+        carriage.box("SteelDark", T(side * 0.5 * r, 1.78 * r, 0.1 * r) @ S(0.3 * r, 0.08 * r, 0.22 * r), outline=0.04 * r, bevel=0.02 * r)
+    carriage.build(rig)
+
+    # The barrel: out of the ball above its eyes, raised; a collar where it leaves the skin.
+    up = 44 if not twin else 58
+    seat = on_ball(r, 0, up)
+    barrel = Part("Barrel")
+    barrel.sphere("Steel", S(0.34 * r, 0.26 * r, 0.3 * r), outline=0.05 * r, segs=12, rings=6)
+    for off in ((-0.14, 0.14) if twin else (0.0,)):
+        wide = 0.085 if twin else 0.15
+        barrel.cyl("SteelDark", T(off * r, -0.85 * r, 0) @ R(90, "X") @ S(wide * r, wide * r, 1.75 * r), outline=0.05 * r, segs=12, top=0.82)
+        barrel.cyl("Steel", T(off * r, -1.7 * r, 0) @ R(90, "X") @ S((wide + 0.03) * r, (wide + 0.03) * r, 0.2 * r), outline=0.045 * r, segs=12, bevel=0.02 * r, segments=1)
+    if twin:
+        # A ring sight over the breech.
+        barrel.cyl("Steel", T(0, 0.05 * r, 0.3 * r) @ R(90, "X") @ S(0.14 * r, 0.14 * r, 0.03 * r), outline=0.03 * r, segs=10)
+    barrel_ob = barrel.build(base)
+    barrel_ob.matrix_local = T(0, 0, r) @ T(*seat.translation) @ R(-rise, "X")
+    empty("Muzzle", barrel_ob, at=(0, -1.85 * r, 0))
+    gun_clips(r, rig, base, barrel_ob, wheels, rise)
     return {"kind": "ball", "radius": r, "centre": lift + r, "top": lift + 2.5 * r, "flag": [0.0, 1.0], "faceMax": 30}
 
 
@@ -1465,6 +1490,288 @@ ASSETS.update({
     "carrier": carrier,
     "submarine": submarine,
     "transport": transport,
+})
+
+
+# ---------------------------------------------------------------------------------------------------
+# The arms of 1805 and 1848 (ROADMAP R560): what the map's balls wear and ride (`src/render/units/dress.ts`)
+# ---------------------------------------------------------------------------------------------------
+
+PALETTE.update({
+    # `dress.ts`: FELT, BLACK, CLOTH, RED, HAT, FUR, WOOL, MADDER, FELTED, BAY, MANE, BRONZE, OAK, OCHRE.
+    "Shako": "#3d4562", "Bicorne": "#33333d", "Lace": "#ede6cf", "Plume": "#c2332a", "Felt": "#785c40", "Fur": "#857666",
+    "Wool": "#5c4533", "Madder": "#bd2626", "Felted": "#f2f0e6",
+    "Bay": "#804f2e", "Mane": "#3d291c", "Hoof": "#2c211a", "Bronze": "#bd8f42", "Spoke": "#b8a88f",
+    "Tar": "#26262a", "Port": "#1e1b1a",
+})
+
+
+def hat_of(kind, r):
+    """The hat a foot soldier has on, on a ball of radius `r`: a part for its `Head`, and how far it is tipped back."""
+    line = OUTLINE * r * 0.85
+    p = Part("Helmet")
+
+    def visor():
+        # Out and down from the foot of the hat, where that comes out of the ball.
+        p.cyl("Tar", T(0, -0.33 * r, 0.785 * r) @ R(15, "X") @ S(0.66 * r, 0.66 * r, 0.06 * r), outline=0.04 * r, segs=24)
+
+    if kind == "shako":
+        # A stiff cap wider at its top, its white lace, a brass plate, a pompon and the visor.
+        p.cyl("Shako", T(0, 0, 1.0 * r) @ S(0.62 * r, 0.62 * r, 0.78 * r), outline=line, segs=24, top=1.1, bevel=0.03 * r, segments=1)
+        p.cyl("Lace", T(0, 0, 1.33 * r) @ S(0.69 * r, 0.69 * r, 0.1 * r), segs=24)
+        p.cyl("Brass", T(0, -0.665 * r, 1.06 * r) @ R(85, "X") @ S(0.17 * r, 0.17 * r, 0.06 * r), outline=0.03 * r, segs=14)
+        p.sphere("Plume", T(0, -0.42 * r, 1.52 * r) @ S(0.15 * r), outline=0.045 * r, segs=12, rings=8)
+        visor()
+        return p, -8
+    if kind == "bicorne":
+        # A felt hat turned up before and behind, its points to either side, a white edge, a cockade and a plume.
+        def flap(mat, m, bend, outline=0.0):
+            # Its two ends bent toward the other flap's, so that the hat comes to a point on either side.
+            p.sphere(mat, m, outline, segs=28, rings=12, warp=lambda v: Vector((v.x, v.y + bend * v.x * v.x / r, v.z)))
+
+        p.sphere("Bicorne", T(0, -0.05 * r, 0.8 * r) @ S(1.02 * r, 0.44 * r, 0.44 * r), outline=line, segs=24, rings=12)
+        flap("Bicorne", T(0, 0.34 * r, 0.84 * r) @ R(13, "X") @ S(1.3 * r, 0.13 * r, 0.56 * r), -0.235, outline=line)
+        front = T(0, -0.48 * r, 0.8 * r) @ R(-15, "X")
+        flap("Bicorne", front @ S(1.25 * r, 0.13 * r, 0.47 * r), 0.25, outline=line)
+        flap("Lace", front @ T(0, 0, 0.02 * r) @ S(1.28 * r, 0.06 * r, 0.495 * r), 0.25)
+        p.cyl("Lace", front @ T(-0.36 * r, -0.125 * r, 0.12 * r) @ R(90, "X") @ S(0.15 * r, 0.15 * r, 0.05 * r), outline=0.025 * r, segs=14)
+        p.cyl("Plume", front @ T(-0.36 * r, -0.155 * r, 0.12 * r) @ R(90, "X") @ S(0.075 * r, 0.075 * r, 0.05 * r), segs=12)
+        p.sphere("Plume", front @ T(-0.36 * r, -0.02 * r, 0.62 * r) @ S(0.12 * r, 0.12 * r, 0.24 * r), outline=0.045 * r, segs=12, rings=8)
+        return p, -8
+    if kind == "felt":
+        # The broad hat of the risen and of militia, its band and its feather.
+        p.sphere("Felt", T(0, 0, 0.86 * r) @ S(0.66 * r, 0.66 * r, 0.44 * r), outline=line, segs=24, rings=10)
+        p.cyl("Felt", T(0, 0, 0.77 * r) @ S(1.2 * r, 1.2 * r, 0.09 * r), outline=line, segs=28, bevel=0.03 * r, segments=1)
+        p.cyl("Plume", T(0, 0, 0.87 * r) @ S(0.675 * r, 0.675 * r, 0.1 * r), segs=24)
+        p.sphere("Lace", T(0.64 * r, 0.24 * r, 1.24 * r) @ R(26, "Y") @ R(-24, "X") @ S(0.07 * r, 0.16 * r, 0.46 * r), outline=0.04 * r, segs=12, rings=8)
+        return p, -12
+    if kind == "spiked":
+        # The leather helmet of Prussia, Russia and Sweden: high in the crown, a visor before, and of brass its plate, the foot of its spike and the spike.
+        p.cyl("Bicorne", T(0, 0.02 * r, 0.78 * r) @ S(0.74 * r, 0.77 * r, 0.44 * r), outline=line, segs=24, top=0.92, bevel=0.03 * r, segments=1)
+        p.sphere("Bicorne", T(0, 0.02 * r, 0.98 * r) @ S(0.68 * r, 0.71 * r, 0.3 * r), outline=line, segs=24, rings=12)
+        p.cyl("Brass", T(0, 0.02 * r, 0.71 * r) @ S(0.755 * r, 0.785 * r, 0.07 * r), segs=24)
+        p.sphere("Brass", T(0, -0.7 * r, 0.9 * r) @ R(-10, "X") @ S(0.29 * r, 0.09 * r, 0.25 * r), outline=0.035 * r, segs=18, rings=10)
+        p.cyl("Brass", T(0, 0.02 * r, 1.29 * r) @ S(0.23 * r, 0.23 * r, 0.09 * r), outline=0.035 * r, segs=18, top=0.8)
+        p.cyl("Brass", T(0, 0.02 * r, 1.6 * r) @ S(0.1 * r, 0.1 * r, 0.6 * r), outline=0.035 * r, segs=12, top=0.18)
+        visor()
+        return p, -8
+    if kind == "crested":
+        # The leather helmet of Bavaria, and of Austria in 1805: low, a brass plate at the brow, and over it from the brow to the neck a crest of wool.
+        p.sphere("Bicorne", T(0, 0.02 * r, 0.64 * r) @ S(0.76 * r, 0.8 * r, 0.52 * r), outline=line, segs=24, rings=12)
+        p.box("Brass", T(0, -0.765 * r, 0.81 * r) @ R(-24, "X") @ S(0.44 * r, 0.07 * r, 0.2 * r), outline=0.03 * r, bevel=0.03 * r, segments=1)
+        for k in range(8):
+            a = math.radians(-52 + 23 * k)
+            big = 0.2 * r * (1 + 0.16 * math.sin(math.pi * k / 7))
+            p.sphere("Wool", T(0, (0.02 + 0.92 * math.sin(a)) * r, (0.52 + 0.72 * math.cos(a)) * r) @ S(0.82 * big, big, big), outline=0.045 * r, segs=14, rings=8)
+        visor()
+        return p, -8
+    if kind == "fez":
+        # The Ottomans' red cap without a brim, its tassel from the middle of its top down behind.
+        p.cyl("Madder", T(0, 0.02 * r, 0.98 * r) @ S(0.68 * r, 0.68 * r, 0.78 * r), outline=line, segs=26, top=0.76, bevel=0.03 * r, segments=1)
+        p.cyl("Tar", T(0.18 * r, 0.26 * r, 1.385 * r) @ R(-37, "Z") @ R(90, "X") @ S(0.035 * r, 0.035 * r, 0.6 * r), segs=8)
+        p.cyl("Tar", T(0.38 * r, 0.53 * r, 1.13 * r) @ S(0.085 * r, 0.085 * r, 0.52 * r), outline=0.03 * r, segs=10, top=0.5)
+        return p, -12
+    if kind == "cap":
+        # The Janissaries' tall cap of white felt: up from a band of gilt, over, and down upon the neck; at the brow the case of the spoon.
+        p.cyl("Felted", T(0, -0.02 * r, 1.05 * r) @ S(0.7 * r, 0.62 * r, 0.8 * r), outline=line, segs=24, top=0.86, bevel=0.06 * r, segments=2)
+        p.box("Felted", T(0, 0.72 * r, 1.08 * r) @ R(37, "X") @ S(1.0 * r, 0.17 * r, 0.94 * r), outline=line, bevel=0.07 * r, segments=2)
+        p.box("Felted", T(0, 1.055 * r, 0.43 * r) @ R(13, "X") @ S(0.92 * r, 0.15 * r, 0.74 * r), outline=line, bevel=0.07 * r, segments=2)
+        p.cyl("Brass", T(0, -0.02 * r, 0.8 * r) @ S(0.73 * r, 0.65 * r, 0.14 * r), outline=0.03 * r, segs=24)
+        p.cyl("Brass", T(0, -0.66 * r, 1.1 * r) @ S(0.075 * r, 0.075 * r, 0.62 * r), outline=0.03 * r, segs=10, top=0.9)
+        return p, -8
+    # The mountaineers': a tall hat of fur and no brim.
+    p.cyl("Fur", T(0, 0, 0.98 * r) @ S(0.66 * r, 0.66 * r, 0.72 * r), outline=line, segs=20, top=0.94, bevel=0.14 * r, segments=2)
+    for k in range(10):
+        a = math.tau * k / 10
+        for z, s in ((0.78, 0.2), (1.12, 0.18)):
+            b = a + (0.31 if z > 1 else 0.0)
+            p.ico("Fur", T(0.62 * r * math.cos(b), 0.62 * r * math.sin(b), z * r) @ S(s * r), outline=0.04 * r, subdivisions=1)
+    return p, -8
+
+
+def musket(r, bayonet=True):
+    """A musket as long as its ball is broad: a stock to the muzzle, brass bands, the bayonet on it."""
+    p = Part("Rifle")
+    p.box("Wood", T(0, 0.42 * r, -0.09 * r) @ R(-11, "X") @ S(0.14 * r, 0.62 * r, 0.24 * r), outline=0.045 * r, bevel=0.035 * r, segments=1)
+    p.box("Wood", T(0, -0.42 * r, 0.0) @ S(0.12 * r, 1.2 * r, 0.12 * r), outline=0.04 * r, bevel=0.03 * r, segments=1)
+    p.cyl("Steel", T(0, -0.62 * r, 0.07 * r) @ R(90, "X") @ S(0.05 * r, 0.05 * r, 1.7 * r), outline=0.035 * r, segs=8)
+    for y in (-0.3, -0.8):
+        p.box("Brass", T(0, y * r, 0.02 * r) @ S(0.15 * r, 0.07 * r, 0.17 * r), outline=0.02 * r)
+    p.box("SteelDark", T(0.07 * r, 0.12 * r, 0.05 * r) @ S(0.06 * r, 0.16 * r, 0.13 * r), outline=0.02 * r)
+    if bayonet:
+        p.cyl("Steel", T(0.05 * r, -1.72 * r, 0.09 * r) @ R(90, "X") @ S(0.032 * r, 0.032 * r, 0.62 * r), outline=0.028 * r, segs=6, top=0.3)
+    return p
+
+
+def musketeer(hat, name):
+    """A foot soldier of a time of lines: the ball in its hat, its musket at its right with the bayonet on."""
+    def make(rng):
+        r = 0.3
+        root, rig, base, head = ball(name, r)
+        part, tip = hat_of(hat, r)
+        hat_ob = part.build(head, rot=(tip, 0, 0))
+        rifle_ob = musket(r, bayonet=hat not in ("felt", "fur")).build(rig, at=(-1.2 * r, -0.05 * r, 0.7 * r))
+        empty("Muzzle", rifle_ob, at=(0, -1.5 * r, 0.07 * r))
+        foot_clips(r, rig, base, hat_ob, rifle_ob)
+        return {"kind": "ball", "radius": r, "centre": r, "top": (3.05 if hat == "spiked" else 2.75) * r, "flag": [0.0, 0.66], "faceMax": 14}
+    return make
+
+
+def cavalry(rng):
+    """Horse: the ball in the saddle, a brass helmet and its crest on it, a sabre in the air at its right."""
+    r = 0.26
+    lift = 0.46
+    root, rig, base, head = ball("Cavalry", r, lift)
+    line = 0.02
+
+    horse = Part("Horse")
+    horse.sphere("Bay", T(0, 0.02, 0.4) @ S(0.15, 0.36, 0.145), outline=line, segs=20, rings=10)
+    # The chest and the quarters, the neck up to its head, the long head, the muzzle and the ears.
+    horse.sphere("Bay", T(0, -0.24, 0.42) @ S(0.135, 0.15, 0.15), outline=line, segs=16, rings=8)
+    horse.sphere("Bay", T(0, 0.27, 0.42) @ S(0.15, 0.16, 0.155), outline=line, segs=16, rings=8)
+    horse.cyl("Bay", T(0, -0.39, 0.58) @ R(32, "X") @ S(0.09, 0.115, 0.34), outline=line, segs=12, top=0.72)
+    horse.sphere("Bay", T(0, -0.53, 0.72) @ R(-34, "X") @ S(0.072, 0.165, 0.082), outline=line, segs=14, rings=8)
+    horse.sphere("Mane", T(0, -0.64, 0.645) @ S(0.055, 0.06, 0.05), outline=0.014, segs=12, rings=6)
+    for side in (1, -1):
+        horse.cyl("Bay", T(side * 0.042, -0.44, 0.82) @ S(0.022, 0.018, 0.075), outline=0.012, segs=6, top=0.1)
+        horse.sphere("Outline", T(side * 0.062, -0.52, 0.745) @ S(0.016, 0.02, 0.024), segs=8, rings=6)
+        horse.box("Mane", T(side * 0.0005, -0.33, 0.655) @ R(32, "X") @ S(0.04, 0.08, 0.34), outline=0.012, bevel=0.012, segments=1)
+    # The saddle cloth with its edge, and the bridle.
+    horse.box("Lace", T(0, 0.05, 0.478) @ S(0.315, 0.3, 0.11), bevel=0.03, segments=1)
+    horse.box("Plume", T(0, 0.05, 0.482) @ S(0.322, 0.25, 0.115), bevel=0.03, segments=1)
+    horse.box("Tar", T(0, -0.585, 0.69) @ R(-34, "X") @ S(0.15, 0.022, 0.15))
+    horse_ob = horse.build(rig, sharp=46)
+    legs = []
+    for y, x, tag in ((-0.25, 0.08, "FL"), (-0.25, -0.08, "FR"), (0.27, 0.085, "BL"), (0.27, -0.085, "BR")):
+        leg = Part("Leg" + tag)
+        leg.cyl("Bay", T(0, 0, -0.11) @ S(0.048, 0.055, 0.24), outline=0.016, segs=8, top=1.35)
+        leg.cyl("Bay", T(0, 0, -0.25) @ S(0.032, 0.036, 0.16), outline=0.014, segs=8)
+        leg.cyl("Hoof", T(0, -0.006, -0.335) @ S(0.045, 0.052, 0.06), outline=0.014, segs=8, top=0.8)
+        legs.append(leg.build(horse_ob, at=(x, y, 0.365)))
+    tail = Part("Tail")
+    tail.sphere("Mane", T(0, 0.07, -0.13) @ R(-24, "X") @ S(0.045, 0.055, 0.19), outline=0.014, segs=10, rings=8)
+    tail_ob = tail.build(horse_ob, at=(0, 0.4, 0.47))
+
+    helmet = Part("Helmet")
+    helmet.sphere("Brass", T(0, 0, 0.56 * r) @ S(0.82 * r, 0.82 * r, 0.62 * r), outline=OUTLINE * r * 0.85, segs=24, rings=12)
+    helmet.cyl("Tar", T(0, 0, 0.56 * r) @ S(0.86 * r, 0.86 * r, 0.14 * r), segs=24)
+    helmet.cyl("Tar", T(0, -0.3 * r, 0.62 * r) @ R(12, "X") @ S(0.72 * r, 0.72 * r, 0.06 * r), outline=0.04 * r, segs=20)
+    helmet.sphere("Mane", T(0, 0.2 * r, 1.2 * r) @ R(-18, "X") @ S(0.13 * r, 0.72 * r, 0.24 * r), outline=0.05 * r, segs=14, rings=8)
+    helmet_ob = helmet.build(head, rot=(-8, 0, 0))
+
+    sabre = Part("Rifle")
+    sabre.cyl("Tar", T(0, 0, 0.0) @ S(0.055 * r, 0.055 * r, 0.3 * r), outline=0.03 * r, segs=8)
+    sabre.sphere("Brass", T(0, -0.1 * r, 0.12 * r) @ S(0.09 * r, 0.17 * r, 0.06 * r), outline=0.03 * r, segs=10, rings=6)
+    sabre.box("Steel", T(0, 0.02 * r, 0.62 * r) @ S(0.035 * r, 0.13 * r, 0.85 * r), outline=0.03 * r, warp=lambda co: Vector((co.x, co.y + 0.35 * (co.z - 0.3 * r) ** 2 / r, co.z)))
+    sabre.box("Steel", T(0, 0.02 * r, 1.22 * r) @ S(0.035 * r, 0.1 * r, 0.38 * r), outline=0.03 * r, warp=lambda co: Vector((co.x, co.y + 0.35 * (co.z - 0.3 * r) ** 2 / r, co.z)))
+    sabre_ob = sabre.build(rig, at=(-1.24 * r, -0.2 * r, lift + 0.75 * r), rot=(28, 0, 0))
+    empty("Muzzle", sabre_ob, at=(0, 0, 1.4 * r))
+
+    def leg_track(front, side):
+        # A gallop: the two pairs a half turn apart, each leg of a pair a little after the other.
+        phase = (0.0 if front else 0.45) + (0.08 if side < 0 else 0.0)
+        return lambda t: {"rot": (40 * wave(t, 1, phase), 0, 0)}
+
+    gait = {legs[0]: leg_track(True, 1), legs[1]: leg_track(True, -1), legs[2]: leg_track(False, 1), legs[3]: leg_track(False, -1)}
+    bake("Idle", 2.4, {
+        base: lambda t: {"scale": squash(0.03 * wave(t))},
+        horse_ob: lambda t: {"rot": (1.2 * wave(t, 1, 0.2), 0, 0)},
+        tail_ob: lambda t: {"rot": (0, 10 * wave(t, 2), 0)},
+        sabre_ob: lambda t: {"rot": (3 * wave(t, 1, -0.1), 0, 0)},
+    })
+    bake("March", 0.6, {
+        rig: lambda t: {"loc": (0, 0, 0.09 * hop(t, 1)), "rot": (6 * wave(t, 1, 0.1), 0, 0)},
+        base: lambda t: {"scale": squash(0.1 * landing(t, 1) - 0.06 * hop(t, 1)), "loc": (0, 0, 0.05 * hop(t, 1, -0.12))},
+        helmet_ob: lambda t: {"rot": (-5 * hop(t, 1, -0.15), 0, 0)},
+        tail_ob: lambda t: {"rot": (-34 + 8 * wave(t, 2), 0, 0)},
+        sabre_ob: lambda t: {"rot": (6 * wave(t, 1, -0.1), 0, 0)},
+        **gait,
+    })
+    # Fire: horse has no shot worth the name: it is the blow, the horse up and the sabre down.
+    bake("Fire", 0.6, {
+        rig: lambda t: {"loc": (0, -0.12 * pulse(t, 0.05, 0.4, 0.95), 0.05 * pulse(t, 0, 0.2, 0.5)), "rot": (-14 * pulse(t, 0, 0.2, 0.5) + 7 * pulse(t, 0.4, 0.6, 1.0), 0, 0)},
+        base: lambda t: {"scale": squash(0.1 * pulse(t, 0.35, 0.5, 0.8) - 0.06 * pulse(t, 0, 0.2, 0.42))},
+        sabre_ob: lambda t: {"rot": (-34 * pulse(t, 0, 0.2, 0.42) + 92 * pulse(t, 0.3, 0.5, 0.95), 0, 0), "loc": (0, -0.1 * pulse(t, 0.3, 0.5, 0.95), 0)},
+        tail_ob: lambda t: {"rot": (-24 * pulse(t, 0, 0.3, 1.0), 0, 0)},
+    })
+    bake("Hit", 0.45, {
+        rig: lambda t: {"rot": (0, 7 * shake(t), 0), "loc": (0.03 * shake(t), 0, 0)},
+        base: lambda t: {"scale": squash(0.2 * pulse(t, 0, 0.12, 0.6))},
+        helmet_ob: lambda t: {"rot": (0, 14 * shake(t, phase=-0.1), 0)},
+        horse_ob: lambda t: {"rot": (-6 * pulse(t, 0, 0.2, 0.8), 0, 0)},
+        sabre_ob: lambda t: {"rot": (0, 12 * shake(t, phase=-0.2), 0)},
+    })
+    # Die: the horse goes down on its side, and the ball off it.
+    bake("Die", 1.2, {
+        horse_ob: lambda t: {"rot": (0, 84 * ramp(t, 0.12, 0.6) - 5 * pulse(t, 0.6, 0.7, 0.85), 0), "loc": (0.12 * ramp(t, 0.12, 0.6), 0, 0.15 * ramp(t, 0.12, 0.6))},
+        base: lambda t: {"loc": (-0.42 * ramp(t, 0.1, 0.65), 0.05 * ramp(t, 0.1, 0.6), 0.16 * pulse(t, 0, 0.2, 0.45) - lift * ramp(t, 0.22, 0.68)), "rot": (-62 * ramp(t, 0.15, 0.7), 0, 0), "scale": squash(0.2 * pulse(t, 0.6, 0.7, 0.9) + 0.1 * ramp(t, 0.75, 1.0))},
+        helmet_ob: lambda t: {"loc": (0.1 * r * ramp(t, 0.4, 0.8), 0, 0.25 * r * pulse(t, 0.3, 0.5, 0.8)), "rot": (-14 * ramp(t, 0.3, 0.8), 18 * ramp(t, 0.3, 0.8), 0)},
+        sabre_ob: lambda t: {"loc": (-0.2 * ramp(t, 0.1, 0.6), -0.1 * ramp(t, 0.1, 0.6), -(lift + 0.55 * r) * ramp(t, 0.15, 0.65)), "rot": (64 * ramp(t, 0.1, 0.65), 0, 0)},
+        **{leg: (lambda k: lambda t: {"rot": ((26 if k % 2 else -22) * ramp(t, 0.2, 0.7), 0, 0)})(k) for k, leg in enumerate(legs)},
+    })
+    bake("Cheer", 1.0, {
+        rig: lambda t: {"rot": (-24 * pulse(t, 0.05, 0.4, 0.95), 0, 0), "loc": (0, 0.1 * pulse(t, 0.05, 0.4, 0.95), 0.02 * pulse(t, 0.05, 0.4, 0.95))},
+        base: lambda t: {"scale": squash(0.1 * landing(t, 1) - 0.08 * hop(t, 1))},
+        sabre_ob: lambda t: {"rot": (-26 - 8 * wave(t, 2), 0, 0), "loc": (0, 0, 0.06)},
+        legs[0]: lambda t: {"rot": (-46 * pulse(t, 0.05, 0.4, 0.95) + 12 * wave(t, 3), 0, 0)},
+        legs[1]: lambda t: {"rot": (-34 * pulse(t, 0.05, 0.4, 0.95) - 12 * wave(t, 3), 0, 0)},
+    })
+    return {"kind": "ball", "radius": r, "centre": lift + r, "top": lift + 2.6 * r, "flag": [0.0, 0.7], "faceMax": 16}
+
+
+def field_gun(rng):
+    """A field gun of bronze on two high wheels of wood, its trail on the ground behind; the ball between them."""
+    r = 0.27
+    wheel_r = 1.12 * r
+    lift = 0.3 * r
+    root, rig, base, head = ball("FieldGun", r, lift)
+
+    wheels = []
+    for side, tag in ((1, "L"), (-1, "R")):
+        w = Part("Wheel" + tag)
+        w.ring("Wood", R(90, "Y") @ S(wheel_r, wheel_r, 0.13 * r), 0.8, outline=0.045 * r, segs=24)
+        w.ring("SteelDark", R(90, "Y") @ S(1.03 * wheel_r, 1.03 * wheel_r, 0.11 * r), 0.95, segs=24)
+        for k in range(5):
+            w.box("Spoke", R(k * 36, "X") @ S(0.075 * r, 0.075 * r, 1.66 * wheel_r), outline=0.022 * r)
+        w.cyl("Wood", R(90, "Y") @ S(0.2 * wheel_r, 0.2 * wheel_r, 0.3 * r), outline=0.035 * r, segs=12)
+        w.cyl("Bronze", R(90, "Y") @ S(0.09 * wheel_r, 0.09 * wheel_r, 0.36 * r), outline=0.02 * r, segs=8)
+        wheels.append(w.build(rig, at=(side * 1.14 * r, 0, wheel_r)))
+
+    carriage = Part("Carriage")
+    carriage.cyl("Wood", T(0, 0, wheel_r) @ R(90, "Y") @ S(0.09 * r, 0.09 * r, 2.1 * r), segs=8)
+    # The trail: one beam from under the ball to the ground, its iron shoe and ring; a bucket under the axle.
+    carriage.box("Wood", T(0, 1.32 * r, 0.42 * r) @ R(-21, "X") @ S(0.3 * r, 1.9 * r, 0.19 * r), outline=0.045 * r, bevel=0.03 * r)
+    carriage.box("SteelDark", T(0, 2.14 * r, 0.11 * r) @ R(-21, "X") @ S(0.33 * r, 0.24 * r, 0.2 * r), outline=0.035 * r, bevel=0.02 * r)
+    carriage.cyl("Wood", T(0.62 * r, 0.1 * r, 0.62 * r) @ S(0.13 * r, 0.13 * r, 0.26 * r), outline=0.03 * r, segs=10, top=1.2)
+    carriage.build(rig)
+
+    rise = 11
+    seat = on_ball(r, 0, 40)
+    barrel = Part("Barrel")
+    barrel.sphere("Bronze", S(0.3 * r, 0.26 * r, 0.27 * r), outline=0.05 * r, segs=14, rings=8)
+    barrel.cyl("Bronze", T(0, -0.86 * r, 0) @ R(90, "X") @ S(0.19 * r, 0.19 * r, 1.75 * r), outline=0.05 * r, segs=14, top=0.76)
+    for y, k in ((-0.42, 0.21), (-1.02, 0.185)):
+        barrel.cyl("Bronze", T(0, y * r, 0) @ R(90, "X") @ S(k * r, k * r, 0.09 * r), outline=0.03 * r, segs=14)
+    barrel.cyl("Bronze", T(0, -1.7 * r, 0) @ R(90, "X") @ S(0.19 * r, 0.19 * r, 0.14 * r), outline=0.045 * r, segs=14, bevel=0.03 * r, segments=1)
+    barrel.cyl("Port", T(0, -1.775 * r, 0) @ R(90, "X") @ S(0.095 * r, 0.095 * r, 0.02 * r), segs=12)
+    barrel_ob = barrel.build(base)
+    barrel_ob.matrix_local = T(0, 0, r) @ T(*seat.translation) @ R(-rise, "X")
+    empty("Muzzle", barrel_ob, at=(0, -1.85 * r, 0))
+    gun_clips(r, rig, base, barrel_ob, wheels, rise)
+    return {"kind": "ball", "radius": r, "centre": lift + r, "top": lift + 2.3 * r, "flag": [0.0, 1.0], "faceMax": 30}
+
+
+ASSETS.update({
+    "line-foot": musketeer("shako", "LineFoot"),
+    "line-foot-bicorne": musketeer("bicorne", "LineFootBicorne"),
+    "line-foot-spiked": musketeer("spiked", "LineFootSpiked"),
+    "line-foot-crested": musketeer("crested", "LineFootCrested"),
+    "line-foot-fez": musketeer("fez", "LineFootFez"),
+    "line-foot-cap": musketeer("cap", "LineFootCap"),
+    "militia": musketeer("felt", "Militia"),
+    "mountaineer": musketeer("fur", "Mountaineer"),
+    "cavalry": cavalry,
+    "field-gun": field_gun,
 })
 
 

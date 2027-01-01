@@ -12,9 +12,10 @@ export const gameText = (key: string): string => GAME[key] ?? key;
 export const unitName = (id: string): string => gameText(`unit.${id}`);
 /** The names a battle of the game brought: a nation's as the game has it now (renamed, or founded there). */
 const NAMED = new Map<string, string>();
-/** `name` is a key of the game's text, or `=` and a name given in the game. */
-export function nameNation(tag: string, name: string): void {
+/** `name` is a key of the game's text, or `=` and a name given in the game. `short`: a state of 1805 or 1848 is called as a list of that game has it (ROADMAP R558): "Austria", "Papal States". */
+export function nameNation(tag: string, name: string, short = false): void {
   if (name.startsWith('=')) NAMED.set(tag, name.slice(1));
+  else if (short && GAME[`${name}.short`] !== undefined) NAMED.set(tag, GAME[`${name}.short`]!.replace(/^the /, ''));
   else if (GAME[name] !== undefined) NAMED.set(tag, GAME[name]);
 }
 export const nationName = (tag: string): string => NAMED.get(tag) ?? GAME[`nation.${tag}`] ?? tag;
@@ -46,9 +47,16 @@ export const TEXT = {
     clear: 'Clear: nothing is in anyone\'s way.',
     fog: 'Fog: no one sees farther than 3. Guns fire to their full range only at what one of their side sees; rifles lose nothing.',
     rain: 'Rain: mud. Guns march at 60%, tanks at 70%, men on foot at 90%; shells tell 15% less.',
+    // Of the time of powder: all on foot or on horse, and wet cartridges.
+    fogPowder: 'Fog: no one sees farther than 3. Field guns fire to their full range only at what one of their side sees; muskets lose nothing.',
+    heatPowder: 'Heat: every march is at 80%, and foot and horse fight a tenth worse. Field guns fire as ever.',
+    snowPowder: 'Snow: every march is at 75%, and no one sees farther than 4.5: field guns fire past that only at what one of their side sees.',
+    rainPowder: 'Rain: mud. Every march is a tenth slower, one musket in three misses fire, and round shot tells 15% less.',
     heat: 'Heat: men on foot march at 80% and fire 10% less. Tanks and guns are as ever.',
     snow: 'Snow: every march is slower (guns 60%, men on foot 75%, tanks 85%), and no one sees farther than 4.5: guns fire past that only at what one of their side sees.',
   } as Readonly<Record<string, string>>,
+  /** The kinds of ball of a battle of 1805 or 1848, as their buttons call them: each stands for more than one unit of the game's. */
+  powderKinds: { foot: 'Foot', horse: 'Horse', fieldGun: 'Field guns' } as Readonly<Record<string, string>>,
   night: 'Night',
   nightTitle: 'Night: no one sees farther than 4. Guns fire past that only at what one of their side sees.',
   org: 'Organisation',
@@ -99,8 +107,8 @@ export const TEXT = {
   wingResult: (name: string, lost: number, aircraft: number, off: boolean): string => `${name}: ${lost} of ${aircraft} aircraft lost${off ? ', driven off' : ''}`,
   wingOff: (nation: string): string => `${nation}: a wing driven off`,
   landed: (nation: string): string => `${nation} lands: half strength at first`,
-  sideResult: (name: string, men: number, menStart: number, out: number, fled: number, fielded: number): string =>
-    `${name}: ${men.toLocaleString('en')} of ${menStart.toLocaleString('en')} men left · ${out} of ${fielded} balls knocked out${fled > 0 ? `, ${fled} off the field` : ''}`,
+  sideResult: (name: string, men: number, menStart: number, out: number, fled: number, fielded: number, powder = false): string =>
+    `${name}: ${men.toLocaleString('en')} of ${menStart.toLocaleString('en')} men left · ${out} of ${fielded} balls ${powder ? 'broken' : 'knocked out'}${fled > 0 ? `, ${fled} off the field` : ''}`,
   hintAuto: 'Auto-battle: the AI orders each ball until you do. Pick balls and right-click to take them over · WASD or right-drag to slide · Q E to turn · wheel to zoom',
   hintIdle: 'Click a ball or drag a box to select · WASD or right-drag to slide · Q E or middle-drag to turn · wheel to zoom',
   hintOrders: 'Right-click: move and attack (Ctrl: march on) · right-drag: draw the line they form · right-click an enemy: attack it · H: hold · U: back to the AI',
@@ -125,7 +133,7 @@ export const TEXT = {
   letGo: 'Let them go',
   endPursuit: 'Call off',
   endPursuitTitle: 'End the pursuit: the rest of them get away',
-  pursued: (out: number, men: number, fled: number): string => `The pursuit cost them ${men} more men${out > 0 ? ` and ${out} more knocked out` : ''}; ${fled === 0 ? 'none' : fled} got away.`,
+  pursued: (out: number, men: number, fled: number, powder = false): string => `The pursuit cost them ${men} more men${out > 0 ? ` and ${out} more ${powder ? 'broken' : 'knocked out'}` : ''}; ${fled === 0 ? 'none' : fled} got away.`,
   pursuitOn: 'Run them down!',
   townLost: (name: string, town: string, time: string): string => `${name} lost ${town} after ${time}.`,
   hintGod: (unit: string, nation: string): string => `God Mode: click the ground to set down ${unit.toLowerCase()} for ${nation} · Esc to stop`,
@@ -146,6 +154,8 @@ export const TEXT = {
   retreat: (name: string, time: string): string => `${name} broke and fell back after ${time}.`,
   destroyed: (name: string, time: string): string => `${name} had no ball left standing after ${time}.`,
   knockedOut: 'K.O.!',
+  /** A ball of the time of powder is not knocked out: it runs (ROADMAP R560). */
+  routed: 'Broken!',
   ping: 'ping!',
   broke: 'Retreat!',
   reserve: 'Reinforcements',

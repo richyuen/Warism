@@ -10,6 +10,7 @@ import { declareWar, forceWar, whyNotWar } from '../../src/sim/systems/war';
 import { seaLift, sidesTouch } from '../../src/sim/ai/seaLift';
 import { transportGroupsAtPort } from '../../src/sim/systems/amphibious';
 import { navOf, PlayerOrderKind, type World } from '../../src/sim/world';
+import { battleTables } from '../../src/worker/server';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
 import { ArmsBook } from './armsInvariants';
 import { BattleBook } from './battleInvariants';
@@ -17,6 +18,7 @@ import { SiegeBook } from './siegeInvariants';
 import { UnionBook } from './unionInvariants';
 import { PeaceBook } from './peaceInvariants';
 import { RailBook } from './railInvariants';
+import { RandomHands } from './randomHands';
 import { RandomPeaces } from './randomPeaces';
 import { ShippingBook } from './shippingInvariants';
 import { europeOf, type OldWorld } from './europeFiles';
@@ -365,9 +367,9 @@ export function massBreaks(w: World, was: Map<number, number>, opening: Opening 
 /**
  * Steps `s` by `ticks` hours, checking `exit`, `rise`, `pile`, `lift` and `mass` every hour and `held` and `realm` each day.
  * `book`: what the peaces of the run gave before, of a world with rules of war of its own; a copy begins one of its own. There its battles are checked too, every hour. `player`: who makes
- * peace at random there.
+ * peace at random there. `hands`: who fights its battles by hand.
  */
-function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book = new PeaceBook(tag, start), player: RandomPeaces | null = null): void {
+function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book = new PeaceBook(tag, start), player: RandomPeaces | null = null, hands: RandomHands | null = null): void {
   let before = membersOf(s.world);
   let bonds = bondsOf(s.world);
   // The lifts before a day's first hour, when the strategic AI declares; none known before the run's first hour.
@@ -422,6 +424,14 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
     w.out.fires.length = 0;
     before = membersOf(w);
     bonds = bondsOf(w);
+    if (hands) {
+      breaks.add(where, hands.hour(w));
+      // Its battle's end is looked at as it is told: an hour on the beaten have begun to rest.
+      if (w.out.events.length > 0) {
+        breaks.add(where, battles.check(w, w.out.events, true));
+        battles.open(w);
+      }
+    }
   });
 }
 
@@ -482,6 +492,8 @@ export interface DiploCase {
   hand?: { attacker: string; defender: string; day: number };
   /** A player makes peace at random in the run itself, on terms of its own (ROADMAP R554); `told`: gets what came of it. */
   peaces?: { told?: RandomPeaces['told'] };
+  /** A player fights battles by hand in the run itself, in a world with rules of war of its own (ROADMAP R560); `told`: gets what came of it. */
+  battles?: { told?: RandomHands['told'] };
 }
 
 /** The world of a case in its lines, with a comma after it: nothing of 1938 at its own size. */
@@ -517,6 +529,8 @@ export function diploBreaks(c: DiploCase): string[] {
   const book = new PeaceBook(tag, start);
   const player = c.peaces ? new RandomPeaces(s, rng(c.seed * 7919 + 554)) : null;
   if (c.peaces && player) c.peaces.told = player.told;
+  const hands = c.battles ? new RandomHands({ tagOf: tag, ...battleTables(s.world)! }, rng(c.seed * 104_729 + 560)) : null;
+  if (c.battles && hands) c.battles.told = hands.told;
   if (player) {
     book.byHand = (war) => player.offers === war;
     book.asked = (war) => (player.offers === war ? player.asked : null);
@@ -524,14 +538,14 @@ export function diploBreaks(c: DiploCase): string[] {
   if (c.hand) {
     const { attacker, defender } = c.hand;
     day = c.hand.day;
-    stepChecked(s, 24 * day, breaks, label, book, player);
+    stepChecked(s, 24 * day, breaks, label, book, player, hands);
     const [a, b] = [attacker, defender].map((t) => s.world.nations.ids().find((n) => tag(n) === t));
     if (!a || !b) throw new Error(`no ${attacker} or no ${defender} to go to war`);
     actChecked(s, (w) => void (forceWar(w, a, b) === Refusal.None && callUp(w, w.wars.between(a, b)?.war)), breaks, `${label} day ${day}`);
     if (!s.world.wars.atWar(a, b)) throw new Error(`${attacker} may not go to war with ${defender} on day ${day}`);
   }
   for (const probe of [...c.probeDays, c.days]) {
-    stepChecked(s, 24 * (probe - day), breaks, label, book, player);
+    stepChecked(s, 24 * (probe - day), breaks, label, book, player, hands);
     day = probe;
     if (probe === c.days && !c.probeDays.includes(probe)) break;
     const bytes = s.save();

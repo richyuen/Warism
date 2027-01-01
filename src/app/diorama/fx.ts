@@ -2,10 +2,14 @@
  * What flies and bursts over the field (ADR-1265): shots in the air, as long as the battle's clock has them
  * there, and the page's own short-lived marks of what the battle tells: a flash at a muzzle, a burst where a
  * shell lands, dust, sparks off armour, a figure for men lost.
+ *
+ * And the smoke of black powder (ROADMAP R560): a bank of it before each line that has fired, slow to go, all drifting the way the
+ * wind goes. A volley leaves a few blobs of it for some seconds and there are forty volleys a second in a large battle, so it is drawn
+ * as one thing (`Smoke`): the blobs are its instances, and each thins by growing smaller.
  */
 import {
-  BoxGeometry, CanvasTexture, Group, IcosahedronGeometry, LinearFilter, Mesh, MeshBasicMaterial, OctahedronGeometry, RingGeometry, Sprite, SpriteMaterial, SRGBColorSpace,
-  Vector3, type BufferGeometry, type Object3D,
+  BoxGeometry, CanvasTexture, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, OctahedronGeometry, Quaternion,
+  RingGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type BufferGeometry, type Object3D,
 } from 'three';
 
 interface Item {
@@ -53,10 +57,129 @@ function textMap(text: string, colour: string): { map: CanvasTexture; aspect: nu
   return made;
 }
 
+/** The most blobs of smoke there are at once: the oldest goes for a new one. */
+export const SMOKE_MOST = 420;
+interface Blob {
+  x: number;
+  y: number;
+  z: number;
+  size: number;
+  /** Seconds of its life gone, and of all of it. */
+  age: number;
+  seconds: number;
+}
+
+/** The powder's smoke: every blob an instance of one mesh. */
+class Smoke {
+  readonly mesh = new InstancedMesh(BLOB, new MeshBasicMaterial({ color: 0xf4f1e8, transparent: true, opacity: 0.42, depthWrite: false }), SMOKE_MOST);
+  private blobs: Blob[] = [];
+  private readonly at = new Matrix4();
+  private readonly turn = new Quaternion();
+  private readonly place = new Vector3();
+  private readonly scale = new Vector3();
+  /** The wind: the field's units a second, east and south. */
+  wind: readonly [number, number] = [0.16, 0.07];
+
+  constructor() {
+    this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    this.mesh.count = 0;
+    this.mesh.renderOrder = 2;
+  }
+
+  get count(): number {
+    return this.blobs.length;
+  }
+
+  add(x: number, y: number, z: number, size: number, seconds: number): void {
+    if (this.blobs.length >= SMOKE_MOST) this.blobs.shift();
+    this.blobs.push({ x, y, z, size, age: 0, seconds });
+  }
+
+  step(dt: number): void {
+    if (this.blobs.length === 0) {
+      this.mesh.count = 0;
+      return;
+    }
+    this.blobs = this.blobs.filter((b) => (b.age += dt) < b.seconds);
+    this.blobs.forEach((b, i) => {
+      const t = b.age / b.seconds;
+      b.x += this.wind[0] * dt;
+      b.z += this.wind[1] * dt;
+      b.y += 0.05 * dt;
+      // Out of the barrels at once, hanging, then gone thin from its edges in.
+      const s = b.size * (0.3 + 0.7 * ease(Math.min(1, t * 5))) * (t > 0.55 ? 1 - ease((t - 0.55) / 0.45) : 1);
+      this.mesh.setMatrixAt(i, this.at.compose(this.place.set(b.x, b.y, b.z), this.turn, this.scale.set(s, s * 0.7, s)));
+    });
+    this.mesh.count = this.blobs.length;
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  clear(): void {
+    this.blobs = [];
+    this.mesh.count = 0;
+  }
+}
+
 export class Effects {
   readonly group = new Group();
+  private readonly smoke = new Smoke();
   private items: Item[] = [];
   private readonly v = new Vector3();
+
+  constructor() {
+    this.group.add(this.smoke.mesh);
+  }
+
+  /** The blobs of powder's smoke over the field now (tests, and the page's debug state). */
+  get smokes(): number {
+    return this.smoke.count;
+  }
+
+  /** The wind the smoke goes by: the field's units a second, east and south. */
+  setWind(x: number, z: number): void {
+    this.smoke.wind = [x, z];
+  }
+
+  /** A line's volley from about `at` along `dir`: flashes across its front, one after another, and the bank of smoke they leave. `vary`: a number of the line's own. */
+  volley(at: Vector3, dir: Vector3, vary: number): void {
+    const [px, pz] = [-dir.z, dir.x];
+    for (let i = -1; i <= 1; i++) {
+      this.v.set(at.x + px * i * 0.2, at.y, at.z + pz * i * 0.2);
+      const { mesh, material } = this.add(SPIKE, 0xffe08a);
+      mesh.position.copy(this.v).addScaledVector(dir, 0.1);
+      mesh.quaternion.setFromUnitVectors(UP, dir);
+      let t = -0.35 * ((i + 1 + vary) % 3);
+      this.items.push({
+        node: mesh,
+        material,
+        step: (dt) => {
+          t += dt / 0.11;
+          const k = t < 0 ? 0 : Math.sin(Math.min(1, t) * Math.PI);
+          mesh.scale.set(0.06 * k + 0.0001, 0.2 * k + 0.0001, 0.06 * k + 0.0001);
+          return t < 1;
+        },
+      });
+    }
+    for (let i = 0; i < 2; i++) {
+      const side = (i - 0.5) * 0.42 + 0.1 * Math.sin(vary * 2.3 + i);
+      this.smoke.add(at.x + dir.x * 0.32 + px * side, at.y + 0.04 * ((vary + i) % 3), at.z + dir.z * 0.32 + pz * side, 0.24 + 0.05 * ((vary + i) % 3), 2.6 + 0.35 * ((vary + i) % 4));
+    }
+  }
+
+  /** A field gun's: one great flash, and more smoke than a line's. */
+  cannon(at: Vector3, dir: Vector3, vary: number): void {
+    this.flash(at, dir, 0.24);
+    for (let i = 0; i < 3; i++) this.smoke.add(at.x + dir.x * (0.3 + 0.22 * i), at.y + 0.03 * i, at.z + dir.z * (0.3 + 0.22 * i), 0.26 + 0.06 * ((vary + i) % 3), 3 + 0.4 * ((vary + i) % 3));
+  }
+
+  /** Where round shot comes down: earth thrown up, and no fire. */
+  thud(at: Vector3): void {
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + at.x * 3;
+      this.puff(this.v.set(at.x + Math.cos(a) * 0.1, at.y, at.z + Math.sin(a) * 0.1), 0.15 + 0.03 * i, i % 2 ? 0x8b8478 : 0xb7ab94, 0.55 + 0.1 * i, new Vector3(Math.cos(a) * 0.35, 0.7, Math.sin(a) * 0.35), 0.85);
+    }
+  }
 
   private add(geometry: BufferGeometry, colour: number, opacity = 1): { mesh: Mesh; material: MeshBasicMaterial } {
     const material = new MeshBasicMaterial({ color: colour, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 });
@@ -141,12 +264,12 @@ export class Effects {
     });
   }
 
-  /** A shell: a dark ball in an arc from `from` to `to`, smoke behind it. */
-  shell(from: Vector3, to: Vector3, start: number, end: number): void {
+  /** A shell: a dark ball in an arc from `from` to `to`, smoke behind it. `round`: round shot, which flies low and leaves none. */
+  shell(from: Vector3, to: Vector3, start: number, end: number, round = false): void {
     const { mesh, material } = this.add(BLOB, 0x2b2b30);
     const a = from.clone();
     const b = to.clone();
-    const rise = 0.7 + 0.22 * a.distanceTo(b);
+    const rise = round ? 0.12 + 0.06 * a.distanceTo(b) : 0.7 + 0.22 * a.distanceTo(b);
     mesh.scale.setScalar(0.075);
     let smoke = 0;
     this.items.push({
@@ -157,7 +280,7 @@ export class Effects {
         mesh.position.lerpVectors(a, b, t);
         mesh.position.y += rise * 4 * t * (1 - t);
         smoke += dt;
-        if (smoke > 0.05 && t > 0.03) {
+        if (!round && smoke > 0.05 && t > 0.03) {
           smoke = 0;
           this.puff(mesh.position, 0.085, 0xe9e6dd, 0.5, new Vector3(0, 0.08, 0), 0.6);
         }
@@ -292,6 +415,7 @@ export class Effects {
 
   /** Steps what is in the air: by the page's seconds, and by the battle's hour for its shots. */
   update(dt: number, hour: number): void {
+    this.smoke.step(dt);
     if (this.items.length === 0) return;
     // An item may add others as it steps: those wait for the next frame.
     const now = this.items;
@@ -308,6 +432,7 @@ export class Effects {
   }
 
   clear(): void {
+    this.smoke.clear();
     for (const item of this.items) {
       item.node.removeFromParent();
       item.material?.dispose();

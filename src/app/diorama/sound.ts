@@ -11,12 +11,12 @@
 import { volumeGain, VOLUME_DEFAULT } from '../../shared/sound';
 import type { Weather } from './rules';
 
-export type SoundKind = 'rifle' | 'heavy' | 'gun' | 'burst' | 'ping' | 'out' | 'air' | 'bugle' | 'broke' | 'town' | 'won' | 'lost' | 'order' | 'stamp';
-export const SOUND_KINDS: readonly SoundKind[] = ['rifle', 'heavy', 'gun', 'burst', 'ping', 'out', 'air', 'bugle', 'broke', 'town', 'won', 'lost', 'order', 'stamp'];
+export type SoundKind = 'rifle' | 'volley' | 'cannon' | 'sabres' | 'heavy' | 'gun' | 'burst' | 'ping' | 'out' | 'air' | 'bugle' | 'broke' | 'town' | 'won' | 'lost' | 'order' | 'stamp';
+export const SOUND_KINDS: readonly SoundKind[] = ['volley', 'cannon', 'sabres', 'rifle', 'heavy', 'gun', 'burst', 'ping', 'out', 'air', 'bugle', 'broke', 'town', 'won', 'lost', 'order', 'stamp'];
 
 /** The least seconds between two of a kind: a volley of forty rifles is a rattle, not forty clicks at once. */
 export const GAP: Readonly<Record<SoundKind, number>> = {
-  rifle: 0.045, heavy: 0.07, gun: 0.12, burst: 0.1, ping: 0.15, out: 0.2, air: 1.5, bugle: 1, broke: 1, town: 1, won: 1, lost: 1, order: 0.06, stamp: 0.5,
+  volley: 0.09, cannon: 0.14, sabres: 0.25, rifle: 0.045, heavy: 0.07, gun: 0.12, burst: 0.1, ping: 0.15, out: 0.2, air: 1.5, bugle: 1, broke: 1, town: 1, won: 1, lost: 1, order: 0.06, stamp: 0.5,
 };
 /** The most voices begun in any second, whatever their kinds: the clock at its fourth speed asks for four times as many. */
 export const VOICES_A_SECOND = 18;
@@ -116,7 +116,7 @@ export class DioramaSound {
   private on: boolean;
   private hidden = false;
   /** The sounds made, by kind (tests, and the page's debug state). */
-  readonly made: Record<SoundKind, number> = { rifle: 0, heavy: 0, gun: 0, burst: 0, ping: 0, out: 0, air: 0, bugle: 0, broke: 0, town: 0, won: 0, lost: 0, order: 0, stamp: 0 };
+  readonly made: Record<SoundKind, number> = { volley: 0, cannon: 0, sabres: 0, rifle: 0, heavy: 0, gun: 0, burst: 0, ping: 0, out: 0, air: 0, bugle: 0, broke: 0, town: 0, won: 0, lost: 0, order: 0, stamp: 0 };
 
   constructor(
     private readonly make: () => SoundContext | null,
@@ -287,6 +287,23 @@ export class DioramaSound {
     switch (kind) {
       case 'rifle':
         hiss('bandpass', 1500 + v * 900, 900, t, 0.07, 0.7, 1.4);
+        break;
+      case 'volley':
+        // A line's muskets, not together: a ripple of them along it, deeper than a rifle and longer.
+        for (let i = 0; i < 5; i++) hiss('bandpass', 950 + ((v * 7 + i * 0.37) % 1) * 500, 420, t + i * 0.028 + ((v * 3 + i * 0.61) % 1) * 0.02, 0.13, 0.34, 0.9);
+        hiss('lowpass', 700, 200, t, 0.3, 0.3);
+        break;
+      case 'cannon':
+        // A bronze piece: a blow, and its roll over the country.
+        tone('sine', 88 + v * 16, 38, t, 0.42, 0.85, 0.003);
+        hiss('lowpass', 1300, 260, t, 0.16, 0.6);
+        hiss('lowpass', 320, 110, t + 0.08, 0.8, 0.26);
+        break;
+      case 'sabres':
+        // Horse at close quarters: hooves, and steel on steel.
+        for (let i = 0; i < 4; i++) tone('sine', 120 + 20 * (i % 2), 62, t + i * 0.085, 0.07, 0.3, 0.003);
+        tone('triangle', 2700 + v * 500, 2500, t + 0.1, 0.2, 0.13, 0.002);
+        tone('triangle', 3500 + v * 400, 3300, t + 0.23, 0.17, 0.1, 0.002);
         break;
       case 'heavy':
         hiss('lowpass', 1400, 500, t, 0.13, 0.4);

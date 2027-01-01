@@ -84,6 +84,25 @@
       "top": 1.23,
       "turrets": 0
     },
+    "cavalry": {
+      "centre": 0.72,
+      "clips": {
+        "Cheer": 1,
+        "Die": 1.2,
+        "Fire": 0.6,
+        "Hit": 0.4667,
+        "Idle": 2.4,
+        "March": 0.6
+      },
+      "faceMax": 16,
+      "flag": [
+        0.0,
+        0.7
+      ],
+      "kind": "ball",
+      "radius": 0.26,
+      "top": 1.1360000000000001
+    },
     "church": {
       "clips": {},
       "kind": "scenery"
@@ -130,6 +149,25 @@
       "radius": 0.17,
       "top": 0.6100000000000001,
       "turrets": 2
+    },
+    "field-gun": {
+      "centre": 0.35100000000000003,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.2,
+        "Fire": 0.9,
+        "Hit": 0.4667,
+        "Idle": 2.2,
+        "March": 0.8
+      },
+      "faceMax": 30,
+      "flag": [
+        0.0,
+        1.0
+      ],
+      "kind": "ball",
+      "radius": 0.27,
+      "top": 0.702
     },
     "flagpole": {
       "clips": {},
@@ -500,9 +538,161 @@
       "radius": 0.3,
       "top": 0.66
     },
+    "line-foot": {
+      "centre": 0.3,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.1,
+        "Fire": 0.5,
+        "Hit": 0.4667,
+        "Idle": 2,
+        "March": 0.8
+      },
+      "faceMax": 14,
+      "flag": [
+        0.0,
+        0.66
+      ],
+      "kind": "ball",
+      "radius": 0.3,
+      "top": 0.825
+    },
+    "line-foot-bicorne": {
+      "centre": 0.3,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.1,
+        "Fire": 0.5,
+        "Hit": 0.4667,
+        "Idle": 2,
+        "March": 0.8
+      },
+      "faceMax": 14,
+      "flag": [
+        0.0,
+        0.66
+      ],
+      "kind": "ball",
+      "radius": 0.3,
+      "top": 0.825
+    },
+    "line-foot-cap": {
+      "centre": 0.3,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.1,
+        "Fire": 0.5,
+        "Hit": 0.4667,
+        "Idle": 2,
+        "March": 0.8
+      },
+      "faceMax": 14,
+      "flag": [
+        0.0,
+        0.66
+      ],
+      "kind": "ball",
+      "radius": 0.3,
+      "top": 0.825
+    },
+    "line-foot-crested": {
+      "centre": 0.3,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.1,
+        "Fire": 0.5,
+        "Hit": 0.4667,
+        "Idle": 2,
+        "March": 0.8
+      },
+      "faceMax": 14,
+      "flag": [
+        0.0,
+        0.66
+      ],
+      "kind": "ball",
+      "radius": 0.3,
+      "top": 0.825
+    },
+    "line-foot-fez": {
+      "centre": 0.3,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.1,
+        "Fire": 0.5,
+        "Hit": 0.4667,
+        "Idle": 2,
+        "March": 0.8
+      },
+      "faceMax": 14,
+      "flag": [
+        0.0,
+        0.66
+      ],
+      "kind": "ball",
+      "radius": 0.3,
+      "top": 0.825
+    },
+    "line-foot-spiked": {
+      "centre": 0.3,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.1,
+        "Fire": 0.5,
+        "Hit": 0.4667,
+        "Idle": 2,
+        "March": 0.8
+      },
+      "faceMax": 14,
+      "flag": [
+        0.0,
+        0.66
+      ],
+      "kind": "ball",
+      "radius": 0.3,
+      "top": 0.9149999999999999
+    },
+    "militia": {
+      "centre": 0.3,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.1,
+        "Fire": 0.5,
+        "Hit": 0.4667,
+        "Idle": 2,
+        "March": 0.8
+      },
+      "faceMax": 14,
+      "flag": [
+        0.0,
+        0.66
+      ],
+      "kind": "ball",
+      "radius": 0.3,
+      "top": 0.825
+    },
     "mill": {
       "clips": {},
       "kind": "scenery"
+    },
+    "mountaineer": {
+      "centre": 0.3,
+      "clips": {
+        "Cheer": 0.9,
+        "Die": 1.1,
+        "Fire": 0.5,
+        "Hit": 0.4667,
+        "Idle": 2,
+        "March": 0.8
+      },
+      "faceMax": 14,
+      "flag": [
+        0.0,
+        0.66
+      ],
+      "kind": "ball",
+      "radius": 0.3,
+      "top": 0.825
     },
     "oak": {
       "clips": {},

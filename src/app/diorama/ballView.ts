@@ -4,7 +4,8 @@
  * as the game's ball shows its flag whole and unturned, with a glance to where the ball is headed, a tank's gun
  * to its target, and shows the brows of a ball in a fight, the plasters of a hurt one and the crossed eyes of one
  * out. It stands on the ground where the battle has it, hill or hollow: a tank and a gun lie as the slope lies,
- * and the ring of its side lies on the ground about it.
+ * and the ring of its side lies on the ground about it. A ball of the time of powder that is out has not been knocked
+ * out: it broke, and runs for its own edge until it is lost to sight (ROADMAP R560).
  */
 import {
   AnimationMixer, Group, LoopOnce, LoopRepeat, MathUtils, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Sprite, SpriteMaterial, Vector3,
@@ -23,6 +24,8 @@ const TURN_HULL = 4.5;
 /** Seconds a ball out lies where it fell, and seconds it takes to go. */
 const LINGER = 2.6;
 const GO = 0.45;
+/** The field's units a second a ball that broke runs. */
+const RUN = 1.5;
 
 /** A ball smaller than this on the page (its radius, in pixels) is drawn without the dark line round its parts: the line is thinner than a pixel there. */
 const LINE_FROM = 11;
@@ -96,6 +99,8 @@ export class BallView {
   private angryUntil = 0;
   private outAt = -1;
   private goneAt = -1;
+  /** How far a ball that broke has run from where it stood. */
+  private ran = 0;
   private seconds = 0;
   private selected = false;
   /** Hidden for good: out and gone, or off the field. */
@@ -106,7 +111,7 @@ export class BallView {
   constructor(readonly element: Element, private readonly modelOf: Model, tag: string, private readonly land: LandView) {
     const info = modelOf.info;
     // What stands on tracks or wheels lies as the slope lies; a ball on its own feet stands upright.
-    this.tilts = element.rule.model !== 'infantry';
+    this.tilts = !['infantry', 'foot', 'horse'].includes(element.rule.model);
     this.model = modelOf.scene.clone(true);
     this.root.add(this.model);
     this.model.traverse((o) => {
@@ -220,15 +225,21 @@ export class BallView {
     return this.element.rule.radius + 0.3;
   }
 
+  /** It broke, and runs: of the time of powder, and out. */
+  private get broke(): boolean {
+    return this.element.out && this.element.rule.powder;
+  }
+
   /** Puts it where the battle has it, on the ground there; `k`: how much of the way its height and its lean go at once. */
   private place(k: number): void {
     const e = this.element;
-    const y = this.land.surface(e.x, e.y);
+    const x = e.x + (e.side === 0 ? -1 : 1) * this.ran;
+    const y = this.land.surface(x, e.y);
     const p = this.root.position;
-    p.set(e.x, p.y + (y - p.y) * k, e.y);
-    this.land.normal(e.x, e.y, _normal);
+    p.set(x, p.y + (y - p.y) * k, e.y);
+    this.land.normal(x, e.y, _normal);
     this.lean.lerp(_normal, k).normalize();
-    this.foot.position.set(e.x, p.y + RING_LIFT, e.y);
+    this.foot.position.set(x, p.y + RING_LIFT, e.y);
     this.foot.quaternion.setFromUnitVectors(UP, this.lean);
   }
 
@@ -253,8 +264,17 @@ export class BallView {
   }
 
   knockOut(): void {
-    this.play('Die');
     this.outAt = this.seconds;
+    if (this.broke) {
+      this.shot = null;
+      this.want.clear();
+      this.want.set(this.base, 1);
+      for (const o of this.brows) o.visible = false;
+      this.foot.visible = false;
+      this.over.visible = false;
+      return;
+    }
+    this.play('Die');
     for (const o of this.eyes) o.visible = false;
     for (const o of this.brows) o.visible = false;
     for (const o of this.dead) o.visible = true;
@@ -324,11 +344,13 @@ export class BallView {
       this.root.scale.setScalar(1 - ease(k));
     }
 
-    const marching = isMoving(e) && !e.out;
-    if (!e.out) {
+    const runs = this.broke;
+    if (runs) this.ran += dt * RUN;
+    const marching = runs || (isMoving(e) && !e.out);
+    if (!e.out || runs) {
       this.place(Math.min(1, dt * 14));
       this.setBase(marching ? 'March' : cheers ? 'Cheer' : 'Idle');
-      const want = Math.PI / 2 - e.heading;
+      const want = Math.PI / 2 - (runs ? (e.side === 0 ? Math.PI : 0) : e.heading);
       if (marching || !this.turret) this.yaw += wrap(want - this.yaw) * Math.min(1, dt * (this.turret ? TURN_HULL : TURN));
       if (this.turret && marching) this.turretYaw += wrap(0 - this.turretYaw) * Math.min(1, dt * 3);
       this.apply(this.yaw);
@@ -349,7 +371,7 @@ export class BallView {
       a.weight = Math.abs(w - target) < 0.004 ? target : w;
     }
     // A march stands still with the clock; a flight is hurried.
-    this.mixer.update(marching && !running ? 0 : dt * (fleeing && marching ? 1.5 : 1));
+    this.mixer.update(marching && !running && !runs ? 0 : dt * ((fleeing || runs) && marching ? 1.5 : 1));
 
     // The flag and the eyes to the camera.
     const mid = this.root.position.y + (info.centre ?? 0.3);
@@ -357,7 +379,7 @@ export class BallView {
     const cz = camera.position.z - this.root.position.z;
     const bearing = wrap(Math.atan2(cx, cz) - this.yaw);
     const up = Math.atan2(camera.position.y - mid, Math.hypot(cx, cz));
-    if (!e.out) {
+    if (!e.out || runs) {
       this.body.rotation.set(-up, bearing, 0, 'YXZ');
       // The head: to the camera, less a glance toward where the ball is headed.
       const glance = Math.sign(bearing) * Math.min(Math.abs(bearing), GLANCE);
@@ -383,7 +405,7 @@ export class BallView {
       // Its health over its head, once it is hurt or picked.
       // A hero's own health is always over it: it is the one of its kind, and what it loses here it keeps.
       const hero = this.heroBar;
-      const show = (health < 0.995 || this.selected || hero !== null) && !fleeing;
+      const show = (health < 0.995 || this.selected || hero !== null) && !fleeing && !runs;
       this.over.visible = show;
       this.heroShown = -1;
       if (show) {

@@ -36,6 +36,9 @@ function canvasOfPixels(px: Uint32Array): HTMLCanvasElement {
   return c;
 }
 
+/** The flag of `tag` in the scenarios' tables as its layers: for the diorama's page, which has 1938's alone (ROADMAP R560). */
+export const flagSpecOf = (tag: string): FlagSpec | undefined => SPECS[tag];
+
 /** The flag of `tag` in the scenarios' tables, with no game running (the title's countryballs, R287); null for a tag with none. */
 export function tagFlagCanvas(tag: string): HTMLCanvasElement | null {
   const spec = SPECS[tag];

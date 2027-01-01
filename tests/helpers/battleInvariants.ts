@@ -448,15 +448,15 @@ export class BattleBook {
     return out;
   }
 
-  /** After it: the lines the hour broke, `events` its events. */
-  check(w: World, events: readonly number[]): string[] {
+  /** After it: the lines the hour broke, `events` its events. `hand`: not an hour but a battle fought by hand was between the two looks (ROADMAP R560): what goes by the day is not counted again. */
+  check(w: World, events: readonly number[], hand = false): string[] {
     const was = this.was;
     this.was = null;
     if (!was || !w.warfare) return [];
-    const out: string[] = w.tick % 24 === 0 && w.wars.list.length > 0 ? [...this.forgotten(w), ...this.idle(w)] : [];
-    if (w.tick % (24 * SHUT.every) === 0) out.push(...this.shut(w));
-    if (w.tick % (24 * EMPTY.every) === 0) out.push(...this.empty(w));
-    out.push(...this.quiet(w), ...this.kept(w, was.bound));
+    const out: string[] = !hand && w.tick % 24 === 0 && w.wars.list.length > 0 ? [...this.forgotten(w), ...this.idle(w)] : [];
+    if (!hand && w.tick % (24 * SHUT.every) === 0) out.push(...this.shut(w));
+    if (!hand && w.tick % (24 * EMPTY.every) === 0) out.push(...this.empty(w));
+    if (!hand) out.push(...this.quiet(w), ...this.kept(w, was.bound));
     const { tag } = this;
     const f = w.formations.cols;
     const nc = w.nations.cols;

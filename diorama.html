@@ -276,6 +276,12 @@
         border-radius: 3px;
         width: 14px;
       }
+      /* Horse and field guns, of 1805 and 1848 (ROADMAP R560): a low dome, and the lozenge of 1938's guns. */
+      #hud .pip.horse {
+        border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+        width: 15px;
+      }
+      #hud .pip.fieldGun,
       #hud .pip.artillery {
         border-radius: 2px;
         transform: rotate(45deg) scale(0.86);
@@ -663,7 +669,8 @@
           height: 9px;
           border-width: 1.5px;
         }
-        #hud .pip.armour {
+        #hud .pip.armour,
+        #hud .pip.horse {
           width: 10px;
         }
       }
@@ -962,7 +969,8 @@
           height: 7px;
           border-width: 1px;
         }
-        #hud .pip.armour {
+        #hud .pip.armour,
+        #hud .pip.horse {
           width: 8px;
         }
       }

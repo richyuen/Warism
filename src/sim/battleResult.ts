@@ -13,12 +13,17 @@
  * ball for). No new state: the columns the game's battle writes.
  *
  * No hour of the game passes: the battle of the diorama's hours is over in the game's one.
+ *
+ * In a world with battles of a time of its own (`World.warfare`, ROADMAP R560) the battle has an end that an army goes home from: with one of them
+ * fought by hand the beaten go back as one, with what that does in the war and in the news (`decidedByHand`); a skirmish's fall back each by itself,
+ * and one with no ground to go back to stands.
  */
 import type { BattleResultCommand } from '../shared/commands';
 import { Refusal } from '../shared/commands';
 import { handedBattle, NO_NAMES } from './systems/gameBattle';
 import { elementIndex, settleFormation } from './systems/elements';
-import { breakOff } from './systems/retreat';
+import { decidedByHand } from './systems/fieldBattles';
+import { breakOff, standFast } from './systems/retreat';
 import type { World } from './world';
 
 /** Leaves `left` of the formation's elements of `unit`, the loss off each by its share, the rest off the first that have any. */
@@ -58,6 +63,7 @@ export function battleResult(world: World, cmd: BattleResultCommand): Refusal {
   }
   if (cmd.formations.some((f) => !fighting.has(f.id)) || cmd.wings.some((w) => !flying.has(w.id))) return Refusal.NoSuch;
   const c = world.formations.cols;
+  const beaten: number[] = [];
   for (const f of [...cmd.formations].sort((a, b) => a.id - b.id)) {
     for (const u of f.left) leave(world, f.id, u.unit, u.strength);
     // A hero left alive keeps what it took (ADR-1341): its wound only goes up, as strength only goes down.
@@ -71,8 +77,11 @@ export function battleResult(world: World, cmd: BattleResultCommand): Refusal {
     settleFormation(world, f.id);
     if (!world.formations.has(f.id)) continue;
     c.org[f.id] = Math.min(c.org[f.id]!, Math.max(0, f.org));
-    if (f.retreats && c.retreat[f.id] === 0) breakOff(world, f.id);
+    if (!f.retreats || c.retreat[f.id] !== 0) continue;
+    if (world.warfare) beaten.push(f.id);
+    else breakOff(world, f.id);
   }
+  if (beaten.length > 0 && !decidedByHand(world, [...fighting], beaten)) for (const id of beaten) if (!breakOff(world, id)) standFast(world, id);
   for (const w of [...cmd.wings].sort((a, b) => a.id - b.id || a.unit - b.unit)) {
     if (!world.formations.has(w.id)) continue;
     leave(world, w.id, w.unit, w.aircraft);

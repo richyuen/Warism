@@ -18,13 +18,14 @@
  * RETREAT_ORG it is knocked out where it stands (a quarter of its men lost). Its formation counts it lost with
  * all its men, and stands twice as long as one on the map (`GROUP_LOSS_TO_BREAK`): a battle here is fought to
  * a finish, three or four balls of ten out, where a rout after the first two would be over before an order
- * was given.
+ * was given. A ball of the time of powder (ROADMAP R560) is out with a tenth of its men lost (`UnitRule.breaks`): it broke, and
+ * runs from the field with the rest, so that what its formation has left is what the ball had left.
  */
 import { HERO_DUEL_SHARE } from '../../shared/gameBattle';
 import { canStand, hash01, heightAt, kindAt, navCost, navX, navY, openNode, reachFrom, routeTo, SOLID_SHARE, solidsNear, type Land, type Point, type Reach, type Solid } from './land';
 import {
   COMBINED_ARMS, CONTACT_CELLS, COOLDOWN, effectiveness, enterHours, FIRE_SCALE, FLIGHT_HOURS, FLIGHT_HOURS_GUN, GROUP_LOSS_TO_BREAK, IN_THE_OPEN, isClose, isOpen,
-  AA_FIRE, AA_REACH, AIR_FIGHT_HOURS, AIR_FIRE, AIR_STRIKE, FLAK_BLUNT, airRule, ATTACK_SUPPLY_LOSS, BREAK_OFF, DISPERSED_STRIKE, HEIGHT_FIRE, STRIKE_EVERY, STRIKE_FIRE, STRIKE_FIRST, STRIKE_RADIUS, type AirRule, LANDING_HOURS, LANDING_ORG, LIMIT_HOURS, NIGHT_SIGHT, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, LOSS_TO_BREAK, ORG_FIRE, READY_HOURS, READY_HOURS_GUN,
+  AA_FIRE, AA_REACH, AIR_FIGHT_HOURS, AIR_FIRE, AIR_STRIKE, FLAK_BLUNT, airRule, ATTACK_SUPPLY_LOSS, BREAK_OFF, DISPERSED_STRIKE, HEIGHT_FIRE, STRIKE_EVERY, STRIKE_FIRE, STRIKE_FIRST, STRIKE_RADIUS, type AirRule, LANDING_HOURS, LANDING_ORG, LIMIT_HOURS, NIGHT_SIGHT, HEIGHT_FIRE_MAX, HEIGHT_FIRE_MIN, HEIGHT_REACH, HEIGHT_REACH_MAX, ORG_FIRE, POWDER_FIRE, READY_HOURS, READY_HOURS_GUN,
   RESERVE_HOURS, RETREAT_ORG, STALL_HOURS, SUPPLY_FIRE, SUPPRESSED, Terrain, terrainAttack, terrainDefense, TOWN_HOURS, TOWN_REACH, unitRule, UNSCREENED, VOLLEY_HOURS, WEATHER, WORKS, WORKS_REACH,
   HERO_UNITS, WITHDRAW_SPEED, type Arm, type Group, type UnitRule, type Weather,
 } from './rules';
@@ -99,6 +100,10 @@ export interface Side {
   menStart: number;
   menHour: number;
   lostHour: number;
+  /** Of the time of powder: its men killed, wounded and missing. One that broke is out of the fight with all its men (`men`), and most of them are alive. */
+  fallen: number;
+  /** What its men are worth beside others' (the game's `worthOf`: the Grande Armée's, who leads them): its fire is as much more. */
+  worth: number;
   /** Its arms with an element left, taken at the hour's start. */
   arms: ReadonlySet<Arm>;
   broke: boolean;
@@ -124,6 +129,8 @@ export interface Plan {
    * and the reserve (reinforcements on the march are not fought yet).
    */
   forces?: readonly [Forces, Forces];
+  /** What each side's men are worth beside others' (1 with none named): the game's own figure for a battle of the time of powder. */
+  worth?: readonly [number, number];
   /** The wings each side has over the battle (`forces.ts`): they strike of themselves; no one orders them (ADR-1277). */
   air?: readonly [Wings, Wings];
 }
@@ -246,24 +253,29 @@ function armsOf(b: Battle, side: SideId): Set<Arm> {
  * at the back. Across the line (files to the south positive), and ranks back from it.
  */
 const DEPLOY_FILES: Readonly<Record<string, readonly number[]>> = {
+  // An army of powder: its line, the batteries between its battalions a step behind, horse on both wings.
+  foot: [-0.5, 0.5, -1.5, 1.5, -2.5, 2.5, -3.5, 3.5, -4.5, 4.5, -5.5, 5.5, -6.5, 6.5, -7.5, 7.5],
+  fieldGun: [-3, 3, -1, 1, -5, 5, -7, 7],
+  horse: [-9.5, 9.5, -10.8, 10.8, -12, 12],
   flak: [-7, 7, -9, 9, -11, 11],
   infantry: [-0.5, 0.5, -1.5, 1.5, -2.5, 2.5, -3.5, 3.5, -6.5, 6.5, -7.5, 7.5, -8.5, 8.5, -10.5, 10.5],
   grenadier: [-4.5, 4.5, -5.5, 5.5, -9.5, 9.5],
   armour: [-2, 2, 0, -4, 4, -6, 6, -8, 8, -1, 1],
   artillery: [-1, 1, -3, 3, 0, -5, 5],
 };
-const DEPLOY_RANK: Readonly<Record<string, number>> = { infantry: 0, grenadier: 0, armour: 1, artillery: 2, flak: 2 };
+const DEPLOY_RANK: Readonly<Record<string, number>> = { infantry: 0, grenadier: 0, armour: 1, artillery: 2, flak: 2, foot: 0, fieldGun: 1, horse: 1 };
 
 /** The share of its org a side fires with for having come from the sea: half as it lands, all of it in time. */
 export const ashore = (b: Battle, side: SideId): number =>
   b.landing === side ? Math.min(1, LANDING_ORG + ((1 - LANDING_ORG) * b.hour) / LANDING_HOURS) : 1;
 
 export function newBattle(land: Land, tags: readonly [string, string], group: Group, seed = 1, plan: Plan = {}): Battle {
-  const side = (tag: string, ai: boolean): Side => ({ tag, ai, org: 1, men: 0, menStart: 0, menHour: 0, lostHour: 0, arms: new Set(), broke: false, supply: 1, reserve: [], reserveAt: RESERVE_HOURS });
+  const side = (tag: string, ai: boolean): Side => ({ tag, ai, org: 1, men: 0, menStart: 0, menHour: 0, lostHour: 0, fallen: 0, worth: 1, arms: new Set(), broke: false, supply: 1, reserve: [], reserveAt: RESERVE_HOURS });
   const defender = plan.defender ?? null;
   // The west's town is the land's; the east's is that turned half about.
   const town = defender === null ? null : { x: land.town.x * (defender === 0 ? 1 : -1), y: land.town.y * (defender === 0 ? 1 : -1) };
   const b: Battle = { seed, land, elements: [], sides: [side(tags[0], false), side(tags[1], true)], hour: 0, shots: [], serial: 0, events: [], over: null, pursuit: false, pursued: null, weather: plan.weather ?? 'clear', night: plan.night ?? false, landing: plan.landing ?? null, forces: plan.forces ?? null, scale: 1, steps: 0, arrivals: [], air: [wingsOf(plan.air?.[0]), wingsOf(plan.air?.[1])], conceded: null, defender, town, held: 0, taken: false, lastFire: -1 };
+  for (const s of [0, 1] as const) b.sides[s].worth = plan.worth?.[s] ?? 1;
   if (plan.forces) {
     fieldBalls(b, plan.forces, town, defender);
     return b;
@@ -928,7 +940,7 @@ export function volley(b: Battle, e: Element, t: Element): number {
   const theirs = b.sides[t.side];
   const allArms = mine.arms.has('infantry') && mine.arms.has('artillery') && mine.arms.has('armour');
   // By its supply (the sim's 0.5 + 0.5 × supply), by its org, with its side's three arms; from above or below; in the weather.
-  const shooter = (SUPPLY_FIRE + (1 - SUPPLY_FIRE) * mine.supply) * (ORG_FIRE + (1 - ORG_FIRE) * mine.org * ashore(b, e.side) * e.lead) * (allArms ? COMBINED_ARMS : 1) * heightFire(b, e, t) * (WEATHER[b.weather].fire[us.arm] ?? 1);
+  const shooter = (SUPPLY_FIRE + (1 - SUPPLY_FIRE) * mine.supply) * (ORG_FIRE + (1 - ORG_FIRE) * mine.org * ashore(b, e.side) * e.lead) * (allArms ? COMBINED_ARMS : 1) * heightFire(b, e, t) * ((us.model === 'foot' ? WEATHER[b.weather].musket : undefined) ?? WEATHER[b.weather].fire[us.arm] ?? 1) * mine.worth * (us.powder ? POWDER_FIRE : 1);
   const def = (isMoving(t) ? 1 : terrainDefense(ut, terrain) * (inWorks(b, t) ? WORKS : 1)) / (b.pursuit && theirs.broke ? ROUTED : 1);
   const screen = ut.arm === 'armour' && isClose(terrain) && !theirs.arms.has('infantry') ? UNSCREENED : 1;
   const guns = us.arm === 'at' && theirs.arms.has('artillery') ? SUPPRESSED : 1;
@@ -983,13 +995,14 @@ function lose(b: Battle, t: Element, dmg: number, serial: number): { units: numb
   lost = Math.min(lost, t.units);
   if (lost <= 0) return { units: 0, men: 0, out: false };
   t.units -= lost;
-  t.org = Math.max(0, 1 - (1 - t.units / t.rule.size) / LOSS_TO_BREAK);
+  t.org = Math.max(0, 1 - (1 - t.units / t.rule.size) / t.rule.breaks);
   const men = lost * t.rule.menPerUnit;
   const out = t.org < RETREAT_ORG;
   // A ball out is lost to its formation with the men it has left.
   const gone = men + (out ? t.units * t.rule.menPerUnit : 0);
   const side = b.sides[t.side];
   side.men = Math.max(0, side.men - gone);
+  side.fallen += men;
   side.lostHour += gone;
   if (b.pursuit && b.pursued) b.pursued.men += gone;
   if (out) {
@@ -1275,9 +1288,9 @@ export function resultOf(b: Battle): BattleResult | null {
   const winner = b.over.winner;
   const formations = (b.forces ?? []).flatMap((force, s) => {
     const side = s as SideId;
-    // The share of its strength a set of balls lost: one knocked out is lost whole.
+    // The share of its strength a set of balls lost: one knocked out is lost whole. One of the time of powder that broke is not: it ran, with most of its men.
     const lostOf = (balls: readonly Element[]): number | null =>
-      balls.length === 0 ? null : balls.reduce((sum, e) => sum + (e.out ? 1 : 1 - e.units / e.rule.size), 0) / balls.length;
+      balls.length === 0 ? null : balls.reduce((sum, e) => sum + (e.out && !e.rule.powder ? 1 : 1 - e.units / e.rule.size), 0) / balls.length;
     // Of the game's own: what God Mode set down (of no formation) is not theirs to lose (ROADMAP R431).
     const sideLoss = lostOf(b.elements.filter((e) => e.side === side && e.formation >= 0)) ?? 0;
     return force.map((f) => {

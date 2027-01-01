@@ -63,10 +63,14 @@ export interface GameSide {
    */
   pixels?: number[];
   flies?: string;
+  /** What its men are worth beside others', in a world with rules of war of its own (`Warfare.worthOf`, by its nations' men): its fire is as much more. None: 1. */
+  worth?: number;
 }
 
 export interface GameBattle {
   v: 1;
+  /** The world whose arms, looks and flags are its own (ROADMAP R560). None: 1938's. */
+  world?: '1805' | '1848';
   /** The game's hour, and the day it is (`YYYY-MM-DD`), with the hour of the day where the battle is (by its longitude). */
   tick: number;
   date: string;

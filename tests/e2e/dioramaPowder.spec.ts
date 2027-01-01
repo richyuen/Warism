@@ -1,0 +1,154 @@
+import { mkdirSync } from 'node:fs';
+import { expect, test, type Frame, type Page } from '@playwright/test';
+import { fieldForces } from '../../src/app/diorama/forces';
+import { wornIn } from '../../src/app/diorama/hats';
+import { POWDER_LOOK, POWDER_UNITS, powderLook } from '../../src/app/diorama/rules';
+import type {} from '../../src/app/testApi';
+import type { GameBattle } from '../../src/shared/gameBattle';
+import { Sim } from '../../src/sim/sim';
+import { loadAssets, tagsOf } from '../../tools/headless/assets';
+import type { OldWorld } from '../helpers/europeFiles';
+import texts from '../../src/ui/i18n/en.json' with { type: 'json' };
+
+// ROADMAP R560 (ADR-1461): a land battle of 1848 or 1805 is opened from its army's panel, fought in the diorama by the arms of its time and brought back, on a desk and on a phone.
+// Which battle is asked of the same world stepped here, so that a change of the rules moves the test to another battle and not to red.
+
+const SHOTS = 'docs/evidence/R560';
+const en: Record<string, string> = texts;
+const PHONE = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
+
+interface Ball { side: 0 | 1; unit: string; look: string; units: number; out: boolean; fled: boolean }
+interface Result { final: boolean; winner: number; formations: { id: number; lost: number; retreats: boolean; elements: { strength: number }[] }[] }
+interface Diorama {
+  ready: boolean;
+  step(seconds: number): void;
+  result(): Result | null;
+  state(): { title: string; tags: [string, string]; balls: Ball[]; sound: { made: Record<string, number> }; start: number; over: unknown };
+}
+const diorama = (f: Frame | Page): Promise<ReturnType<Diorama['state']>> => f.evaluate(() => (window as unknown as { __diorama: Diorama }).__diorama.state());
+const ready = (f: Frame | Page): Promise<unknown> => f.waitForFunction(() => (window as unknown as { __diorama?: Diorama }).__diorama?.ready === true, null, { timeout: 120_000 });
+/** The battle by its two AIs to its end, the beaten let go. */
+const fight = (f: Frame | Page): Promise<Result | null> =>
+  f.evaluate(async () => {
+    const d = (window as unknown as { __diorama: Diorama }).__diorama;
+    for (let i = 0; i < 6000 && !d.result()?.final; i++) {
+      d.step(1);
+      const letGo = document.querySelector<HTMLElement>('[data-testid="diorama-let-go"]');
+      if (d.result() && letGo && !letGo.classList.contains('hidden')) letGo.click();
+      if (i % 50 === 0) await new Promise((r) => setTimeout(r, 0));
+    }
+    return d.result();
+  });
+
+/** The first noon of a world's games at which an army of `tag`'s is in a battle; one of its divisions there, in good order. */
+function firstBattle(scenario: OldWorld, tag: string): { hours: number; id: number; nation: number } {
+  const sim = new Sim({ scenario, seed: 1, assets: loadAssets(scenario, 'M'), options: { size: 'M' } });
+  const { world } = sim;
+  const nation = Array.from({ length: 200 }, (_, i) => i + 1).find((n) => tagsOf(scenario)(n) === tag)!;
+  sim.step(12);
+  for (let day = 0; day < 500; day++) {
+    for (const mb of world.battles.majors) {
+      const all = (mb.fought ?? []).map(([id]) => id).filter((id) => world.formations.has(id) && world.formations.cols.retreat[id] === 0);
+      const its = all.find((id) => world.formations.cols.nation[id] === nation && world.formations.cols.org[id]! > 0.3);
+      if (its !== undefined && all.length >= 2) return { hours: world.tick, id: its, nation };
+    }
+    sim.step(24);
+  }
+  throw new Error(`no battle of ${tag}'s in 500 days of ${scenario}`);
+}
+
+/** `hat`: the model of the player's line foot. */
+async function byHand(page: Page, scenario: OldWorld, tag: string, hat: string, shot: string): Promise<void> {
+  const { hours, id, nation } = firstBattle(scenario, tag);
+  await page.goto(`/?scenario=${scenario}&seed=1&size=M&paused=1`);
+  await page.waitForFunction(() => (window.__warsim?.view?.frames ?? 0) > 0 && window.__warsim!.hud.stats.value !== null, null, { timeout: 120_000 });
+  await page.evaluate(async (n) => {
+    const w = window.__warsim!;
+    const target = w.view!.lastTick + n;
+    await w.sim.step(n);
+    await new Promise<void>((done) => {
+      const wait = (): void => void (w.view!.lastTick >= target ? done() : setTimeout(wait, 10));
+      wait();
+    });
+  }, hours);
+  await page.evaluate((n) => window.__warsim!.hud.command({ kind: 'setPlayer', nation: n }), nation);
+  await expect.poll(() => page.evaluate(() => window.__warsim!.hud.stats.value?.player ?? 0)).toBe(nation);
+  await page.evaluate((n) => window.__warsim!.hud.selectFormation(n), id);
+  const button = page.getByTestId('formation-diorama');
+  await expect(button).toBeVisible();
+  await button.click();
+  const overlay = page.getByTestId('battle-overlay');
+  await expect(overlay).toHaveAttribute('data-shown', '1', { timeout: 120_000 });
+  const battle = (await page.evaluate(() => window.__warsim!.hud.diorama.value!.battle)) as GameBattle;
+  expect(battle.world).toBe(scenario);
+  expect(battle.sides[0].formations.map((f) => f.id)).toContain(id);
+  const inner = page.frames().find((f) => f.url().includes('diorama.html'))!;
+  await ready(inner);
+
+  // The same men on both sides of the way, each drawn as his arm and in the hat of his nation that year, as on the map, under its flag.
+  const at = await diorama(inner);
+  expect(at.title).toBe(`Battle of ${battle.place}`);
+  expect(at.tags).toEqual(battle.sides.map((s) => s.tag));
+  expect(new Set(at.balls.map((b) => b.look)).size).toBeGreaterThan(1);
+  for (const b of at.balls) {
+    expect(POWDER_UNITS).toContain(b.unit);
+    expect(b.look, `${at.tags[b.side]}'s ${b.unit}`).toBe(powderLook(b.unit, scenario, wornIn(scenario, at.tags[b.side]!, Number(battle.date.slice(0, 4)))));
+    if (b.side === 0 && b.unit === 'line_infantry') expect(b.look).toBe(hat);
+  }
+  // (Those still on the march to the battle come as it goes on.)
+  const due = fieldForces([battle.sides[0].formations, battle.sides[1].formations]).balls;
+  for (const s of [0, 1] as const) {
+    const here = at.balls.filter((b) => b.side === s);
+    for (const unit of new Set([...due[s], ...here].map((b) => b.unit))) {
+      const of = due[s].filter((b) => b.unit === unit);
+      const there = here.filter((b) => b.unit === unit).length;
+      expect(there, `${at.tags[s]}'s ${unit}`).toBeGreaterThanOrEqual(of.filter((b) => b.arrives === 0).length);
+      expect(there, `${at.tags[s]}'s ${unit}`).toBeLessThanOrEqual(of.length);
+    }
+    expect(here.length).toBeGreaterThan(0);
+  }
+  mkdirSync(SHOTS, { recursive: true });
+  await inner.evaluate(() => (window as unknown as { __diorama: Diorama }).__diorama.step(20));
+  await page.screenshot({ path: `${SHOTS}/${shot}-fight.jpg`, quality: 85 });
+
+  // Fought: volleys and guns are heard, not rifles; one side is beaten.
+  const result = (await fight(inner))!;
+  expect(result.final).toBe(true);
+  const { made } = (await diorama(inner)).sound;
+  expect(made['volley'] ?? 0).toBeGreaterThan(0);
+  expect((made['rifle'] ?? 0) + (made['gun'] ?? 0)).toBe(0);
+  // (The stamp of the end comes down on its card: once it lies there.)
+  const won = battle.sides[result.winner]!.name!;
+  await expect(inner.locator('.card h1')).toHaveText(`${(en[`${won}.short`] ?? en[won])!.replace(/^the /, '')} holds the field`);
+  await inner.waitForFunction(() => document.querySelector('.card h1')!.getAnimations().every((a) => a.playState === 'finished'));
+  await page.screenshot({ path: `${SHOTS}/${shot}-end.jpg`, quality: 85 });
+  const before = new Map(battle.sides.flatMap((s) => s.formations.map((f) => [f.id, f] as const)));
+  expect(result.formations.map((f) => f.id).sort()).toEqual([...before.keys()].sort());
+
+  // Back in the game: each has what the field left it, and the beaten go back.
+  await page.frameLocator('[data-testid="battle-overlay-frame"]').getByTestId('diorama-back').click();
+  await expect(overlay).toHaveCount(0);
+  await expect(page.getByTestId('battle-summary')).toBeVisible();
+  const left = await page.evaluate(async (ids) => {
+    const { sim } = window.__warsim!;
+    return Promise.all(ids.map(async (n) => ({ id: n, again: await sim.gameBattle(n) })));
+  }, battle.sides[0].formations.map((f) => f.id));
+  expect(left.filter((f) => f.again !== null)).toEqual([]);
+  await page.screenshot({ path: `${SHOTS}/${shot}-back.jpg`, quality: 85 });
+}
+
+test.describe('a battle of its world by hand', () => {
+  test('1848, on a desk: Austria\'s', async ({ page }) => {
+    test.setTimeout(900_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await byHand(page, '1848', 'HAB', POWDER_LOOK.shako!, '1848-desk');
+  });
+
+  test.describe('on a phone', () => {
+    test.use(PHONE);
+    test('1805: Napoleon\'s, in the bicorne', async ({ page }) => {
+      test.setTimeout(900_000);
+      await byHand(page, '1805', 'FRA', POWDER_LOOK.bicorne!, '1805-phone');
+    });
+  });
+});

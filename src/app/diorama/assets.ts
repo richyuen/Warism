@@ -15,6 +15,7 @@ import nationsJson from '../../../data/scenarios/1938/nations.json' with { type:
 import { rasterizeFlag, type FlagPresets, type FlagSpec } from '../../shared/flags';
 import manifestJson from './models/manifest.json' with { type: 'json' };
 import { sceneryMaterial, treeMaterial } from './nature';
+import type { BallModel } from './rules';
 
 // One literal URL a file: the bundler takes each for an asset of the page.
 const URLS = {
@@ -73,6 +74,21 @@ const HERO_URLS: Readonly<Record<string, string>> = {
 };
 export const HERO_MODELS: readonly string[] = Object.keys(HERO_URLS);
 
+/** The arms of 1805 and 1848 (ROADMAP R560): fetched only for a battle of that time. */
+const POWDER_URLS: Readonly<Record<string, string>> = {
+  'line-foot': new URL('./models/line-foot.glb', import.meta.url).href,
+  'line-foot-bicorne': new URL('./models/line-foot-bicorne.glb', import.meta.url).href,
+  'line-foot-spiked': new URL('./models/line-foot-spiked.glb', import.meta.url).href,
+  'line-foot-crested': new URL('./models/line-foot-crested.glb', import.meta.url).href,
+  'line-foot-fez': new URL('./models/line-foot-fez.glb', import.meta.url).href,
+  'line-foot-cap': new URL('./models/line-foot-cap.glb', import.meta.url).href,
+  militia: new URL('./models/militia.glb', import.meta.url).href,
+  mountaineer: new URL('./models/mountaineer.glb', import.meta.url).href,
+  cavalry: new URL('./models/cavalry.glb', import.meta.url).href,
+  'field-gun': new URL('./models/field-gun.glb', import.meta.url).href,
+};
+export const POWDER_MODELS: readonly string[] = Object.keys(POWDER_URLS);
+
 /** What `manifest.json` tells of a piece. */
 export interface ModelInfo {
   kind: 'ball' | 'prop' | 'tree' | 'tuft' | 'scenery' | 'ship';
@@ -102,9 +118,12 @@ export interface Model {
 
 export type Models = Readonly<Record<ModelName, Model>>;
 
-/** The model named `look`: one of the page's own, or a hero's that was asked for at the load; `fallback` where it was not. */
-export function lookOf(models: Models, look: string, fallback: ModelName): Model {
-  return (models as Readonly<Record<string, Model | undefined>>)[look] ?? models[fallback];
+/** What stands for a ball of the time of powder whose own model was not asked for at the load. */
+const INSTEAD: Readonly<Record<string, ModelName>> = { foot: 'infantry', horse: 'infantry', fieldGun: 'artillery' };
+
+/** The model named `look`: one of the page's own, or a hero's or an old arm's that was asked for at the load; that of its kind where it was not. */
+export function lookOf(models: Models, look: string, kind: BallModel | ModelName): Model {
+  return (models as Readonly<Record<string, Model | undefined>>)[look] ?? models[INSTEAD[kind] ?? (kind as ModelName)];
 }
 
 const MANIFEST = manifestJson as unknown as { fps: number; models: Record<string, ModelInfo> };
@@ -185,10 +204,11 @@ function dress(name: string, scene: Group, info: ModelInfo): void {
   });
 }
 
-/** The page's models, and of the heroes' own those named in `heroes` (others are not fetched). */
-export async function loadModels(heroes: readonly string[] = []): Promise<Models> {
+/** The page's models, and of the heroes' own and the old arms' those named in `more` (others are not fetched). */
+export async function loadModels(more: readonly string[] = []): Promise<Models> {
   const loader = new GLTFLoader();
-  const urls: Readonly<Record<string, string>> = { ...URLS, ...Object.fromEntries(heroes.filter((h) => h in HERO_URLS).map((h) => [h, HERO_URLS[h]!])) };
+  const own = { ...HERO_URLS, ...POWDER_URLS };
+  const urls: Readonly<Record<string, string>> = { ...URLS, ...Object.fromEntries(more.filter((h) => h in own).map((h) => [h, own[h]!])) };
   const names = Object.keys(urls) as ModelName[];
   const loaded = await Promise.all(names.map((n) => loader.loadAsync(urls[n]!)));
   const out = {} as Record<ModelName, Model>;
@@ -220,9 +240,9 @@ const NATIONS = nationsJson.nations as unknown as readonly NationRow[];
 
 /** The flags a battle of the game brought with it: of nations founded there, by the tag the game gave them. */
 const BROUGHT: Record<string, FlagSpec> = {};
-/** A flag the game gave for `tag`. One of the scenario's own stays. */
-export function bringFlag(tag: string, flag: FlagSpec): void {
-  if (FLAGS[tag] === undefined) BROUGHT[tag] = flag;
+/** A flag the game gave for `tag`. One of 1938's own stays, but in a battle of another world (`over`): what flies there is the game's to say. */
+export function bringFlag(tag: string, flag: FlagSpec, over = false): void {
+  if (over || FLAGS[tag] === undefined) BROUGHT[tag] = flag;
 }
 /** A flag drawn in the game for `tag` (`w` by `h` pixels, 0xRRGGBB): it flies in place of any other, each pixel a block. */
 export function bringPixels(tag: string, pixels: Uint32Array, w: number, h: number): void {

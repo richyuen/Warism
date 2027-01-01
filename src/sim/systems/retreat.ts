@@ -167,3 +167,9 @@ export function breakOff(world: World, id: number): boolean {
   world.out.emit(world.tick, EventKind.FormationRetreated, id, c.nation[id]!, x, y);
   return true;
 }
+
+/** One that broke with no way back stands where it is: its march went at the enemy (a time of battles, ROADMAP R527, R560). */
+export function standFast(world: World, id: number): void {
+  world.formations.cols.moving[id] = 0;
+  world.paths.delete(id);
+}

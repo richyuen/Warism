@@ -210,19 +210,28 @@ export const WAIT_TOLD_HOURS = 24;
 /** The running game pauses for a fleet of the player's newly in a sea battle at most once in this many hours (ADR-1295): a beaten fleet at its own port, or two that part and touch again, are found anew each time. */
 const SEA_PAUSE_EVERY = 24;
 
-/** The scenario whose units the diorama has models of. */
-const BY_HAND = contentOf('1938');
+/** The scenarios whose units the diorama has models of: 1938's, and those of the time of powder (ROADMAP R560), by the name a battle of theirs is handed over with. */
+const BY_HAND = [contentOf('1938'), contentOf('1848'), contentOf('1805')] as const;
+const WORLD_OF = [undefined, '1848', '1805'] as const;
 
 /**
- * The ids a battle handed to the diorama names its templates and units by (ROADMAP R356): only where the world's tables
- * are 1938's (the random world's and the replay's are). Null: the world's tables are others, or none (the toy world), and
- * no battle is handed over.
+ * The ids a battle handed to the diorama names its templates and units by (ROADMAP R356): where the world's tables
+ * are 1938's (the random world's and the replay's are), 1848's or 1805's (`world` says which of the two). Null: the
+ * world's tables are others, or none (the toy world), and no battle is handed over.
  */
-export function battleTables(world: World): { templates: readonly string[]; units: readonly string[] } | null {
+export function battleTables(world: World): { templates: readonly string[]; units: readonly string[]; world?: '1805' | '1848' } | null {
   const r = world.rules;
-  if (!r || r.units !== BY_HAND.rules.units || r.templates !== BY_HAND.rules.templates) return null;
-  return { templates: r.templates.map((t) => t.id), units: r.units.map((u) => u.id) };
+  const k = BY_HAND.findIndex((c) => r && r.units === c.rules.units && r.templates === c.rules.templates);
+  if (!r || k < 0) return null;
+  const of = WORLD_OF[k];
+  return { templates: r.templates.map((t) => t.id), units: r.units.map((u) => u.id), ...(of ? { world: of } : {}) };
 }
+
+/** Whether a sea battle of `world` is handed over: the diorama has no ships under sail yet. */
+const seaByHand = (world: World): boolean => {
+  const t = battleTables(world);
+  return t !== null && t.world === undefined;
+};
 
 export class SimServer {
   sim: Sim | null = null;
@@ -668,7 +677,7 @@ export class SimServer {
         const { world } = sim;
         const tags = SCENARIO_INFO[sim.scenario].nationTags;
         const tagOf = (n: number): string => tags[n - 1] ?? `N${n}`;
-        let battle = Number.isInteger(msg.fleet) && battleTables(world) ? gameSeaBattleOf(world, msg.fleet, { tagOf, ...battleTables(world)! }) : null;
+        let battle = Number.isInteger(msg.fleet) && seaByHand(world) ? gameSeaBattleOf(world, msg.fleet, { tagOf, ...battleTables(world)! }) : null;
         if (battle && this.fought.tick === world.tick && battle.sides.some((s) => s.fleets.some((f) => this.fought.ids.has(f.id)))) battle = null;
         if (battle && world.settings.player !== 0 && battle.sides[1].nations.includes(tagOf(world.settings.player)) && !battle.sides[0].nations.includes(tagOf(world.settings.player))) battle = seaTurned(battle);
         if (battle) {
@@ -1691,7 +1700,7 @@ export class SimServer {
       fight,
       // A land formation's: the battle the worker would hand over (R364: 18 of 13,923 offers opened none, an enemy on
       // the retreat being in no battle; R366: only a battle the game's hour fought).
-      byHand: fight !== null && battleTables(world) !== null && fc.retreat[id] === 0 && !(this.fought.tick === world.tick && this.fought.ids.has(id)) && (fleet || handedBattle(world, id, NO_NAMES) !== null),
+      byHand: fight !== null && battleTables(world) !== null && fc.retreat[id] === 0 && !(this.fought.tick === world.tick && this.fought.ids.has(id)) && (fleet ? seaByHand(world) : handedBattle(world, id, NO_NAMES) !== null),
       units: [...units.values()],
       deck: fleet ? this.deckOf(world, id) : null,
       voyage: this.voyageOf(world, id),
@@ -2071,7 +2080,7 @@ export class SimServer {
       if (mine.length === 0) continue;
       const foe = rec.fleets.filter((f) => world.formations.has(f) && world.wars.atWar(player, c.nation[f]!)).sort((a, b) => a - b)[0];
       if (foe === undefined) continue;
-      this.seaMeet = { fleet: mine[0]!, tick: world.tick, x: rec.x, y: rec.y, enemy: this.nameOf(c.nation[foe]!), byHand: battleTables(world) !== null };
+      this.seaMeet = { fleet: mine[0]!, tick: world.tick, x: rec.x, y: rec.y, enemy: this.nameOf(c.nation[foe]!), byHand: seaByHand(world) };
       return true;
     }
     return false;

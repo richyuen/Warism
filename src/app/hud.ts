@@ -4,7 +4,8 @@
  * and are applied to the sim worker on start. Keyboard: Space toggles pause, `,` / `.` change speed
  * (+/− already zoom the camera).
  */
-import { leftBySide, resultCommand, summaryOf, type BattleSummary, type GameBattle } from '../shared/gameBattle';
+import { flagSpecOf } from './flagStore';
+import { leftBySide, resultCommand, summaryOf, type BattleSummary, type GameBattle, type GameSide } from '../shared/gameBattle';
 import type { BattleHandover } from '../shared/battleHandover';
 import { seaResultCommand, seaSummaryOf, type GameSeaBattle, type SeaResult } from '../shared/gameSeaBattle';
 import { TimeLapsePlayer } from '../shared/timeLapse';
@@ -31,6 +32,12 @@ import { SEA_PAIR_MARGIN } from './battleView';
 import { EventKind } from '../shared/events';
 import type { TickerRow } from '../shared/history';
 import { nextPlayerAlerts, type PlayerAlert } from '../shared/playerAlert';
+
+/** A side of a battle handed to the diorama with the flag its nation flies in the game: its own, or that of the identity it has taken. One founded in the game brings its own. */
+const withFlag = (s: GameSide): GameSide => {
+  const flag = s.flag ?? flagSpecOf(s.flies ?? s.tag);
+  return flag ? { ...s, flag } : s;
+};
 
 /** Order news kept on the screen at most (PLAN 4.9c), a loss told of several in one hour counted once (`keepOrderNews`). */
 const ORDER_NEWS_KEPT = 4;
@@ -291,7 +298,9 @@ export class Hud {
       void this.onDive(sx, sy, true).then(() => this.dioramaLanded(sea));
       return true;
     }
-    const battle = await this.sim.gameBattle(id);
+    const read = await this.sim.gameBattle(id);
+    // Of 1805 and 1848 each side's flag goes with it (ROADMAP R560): the diorama's page has the tables of 1938.
+    const battle = read?.world ? { ...read, sides: [withFlag(read.sides[0]), withFlag(read.sides[1])] as [GameSide, GameSide] } : read;
     if (!battle) {
       // Left paused, the panel saying the battle is over until the player resumes (ROADMAP R383; critic run 100,
       // R100-N4: resumed by itself, the words were gone in 1.7 s).

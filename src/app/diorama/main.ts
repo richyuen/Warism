@@ -47,7 +47,8 @@ import { warmScene } from './warm';
 import { boardAloft, layBoard } from './board';
 import { CameraRig } from './cameraRig';
 import { Effects } from './fx';
-import { Hud, KINDS as HUD_KINDS, SPEEDS, type HudState } from './hud';
+import { wornIn } from './hats';
+import { Hud, KINDS as HUD_KINDS, POWDER_KINDS, SPEEDS, type HudState } from './hud';
 import { hash01, kindAt } from './land';
 import { LandView } from './landView';
 import { countryOf, isMap, landingOf, mapOfSeed } from './maps';
@@ -57,7 +58,7 @@ import { battleOfAddress, planOf, type HandedOver } from './handover';
 import { CLIMATES, fieldOf, isSpecTerrain, STANCES, TOWNS, type Field } from './spec';
 import { Markers, type Hover } from './markers';
 import { ENV, setClimate, SKY, snowLying, WINDOWS, type Climate } from './nature';
-import { ATTACK_GROUPS, BATTLE_GROUP, HERO_LOOK, inClimate, isNight, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, WEATHERS, type BallModel, type Weather } from './rules';
+import { ATTACK_GROUPS, BATTLE_GROUP, HERO_LOOK, inClimate, isNight, POWDER_UNITS, powderLook, RESERVE_GROUP, Terrain, TERRAIN, terrainDefense, UNITS, unitRule, WEATHERS, type BallModel, type Weather } from './rules';
 import { stampLands } from './stamp';
 import { DioramaSound, hearAt, HERE, KEY_ON, type Heard, type SoundKind } from './sound';
 import { TAP_SLOP, TwoFingers } from './touch';
@@ -215,10 +216,10 @@ const handed = ((): HandedOver | null => {
   if (!g) return null;
   const plan = planOf(g);
   for (const n of plan.nations) {
-    if (n.flag) bringFlag(n.tag, n.flag);
+    if (n.flag) bringFlag(n.tag, n.flag, plan.world !== undefined);
     if (n.flies) bringIdentity(n.tag, n.flies);
     if (n.pixels) bringPixels(n.tag, n.pixels, GAME_FLAG_W, GAME_FLAG_H);
-    if (n.name) nameNation(n.tag, n.name);
+    if (n.name) nameNation(n.tag, n.name, plan.world !== undefined);
   }
   params.delete('map');
   for (const [key, value] of Object.entries({ terrain: plan.spec.terrain, town: plan.spec.town, climate: plan.spec.climate, stance: plan.spec.stance, date: plan.date, hour: String(plan.hour), seed: String(plan.seed), west: plan.tags[0], east: plan.tags[1] })) {
@@ -233,6 +234,13 @@ const handed = ((): HandedOver | null => {
  * around this one, of this page's own origin.
  */
 const ofGame = handed !== null && window.parent !== window;
+/** The battle is of the time of powder (ROADMAP R560): its forces are of 1805's and 1848's arms. */
+let powder = false;
+/** The units God Mode sets down in it. */
+const setUnits = (): readonly string[] => (powder ? POWDER_UNITS : UNITS);
+/** The model a ball of `unit` is drawn as in the army of `tag` in `year`: in a battle of the time of powder its foot wears its nation's hat of that year, as it does on the game's map. */
+const lookFor = (unit: string, tag: string, year: number): string => (POWDER_UNITS.includes(unit) ? powderLook(unit, handed?.world, wornIn(handed?.world, tag, year)) : unitRule(unit).look);
+const yearOf = (ms: number): number => new Date(ms).getUTCFullYear();
 /** God Mode's hand is offered: in a battle of the page's own, and in the game's when its God Mode is on (`?godmode=1`, ROADMAP R431). */
 const godOffered = !ofGame || params.get('godmode') === '1';
 let resultSent = false;
@@ -493,8 +501,12 @@ function newGame(seed: number, tags: [string, string]): void {
     ...(defender === null ? {} : { defender, attack: ATTACK_GROUPS[map] ?? BATTLE_GROUP, reserve: RESERVE_GROUP, landing: landingOf(map, defender) }),
     ...(forcesParam ? { forces: forcesParam } : {}),
     ...(airParam ? { air: airParam } : {}),
+    ...(handed?.worth ? { worth: handed.worth } : {}),
     weather, night,
   });
+  // The smoke goes the way the day's wind does: the stronger, the worse the weather.
+  const windward = hash01(seed, 5, 0x3a) * Math.PI * 2;
+  fx.setWind(Math.cos(windward) * WIND[weather], Math.sin(windward) * WIND[weather]);
   battle.sides[0].ai = auto;
   // The town is one side's: its flag flies on that side's bank.
   const holder: 0 | 1 = defender ?? (hash01(seed, 7, 0x70) < 0.5 ? 0 : 1);
@@ -541,7 +553,9 @@ function newGame(seed: number, tags: [string, string]): void {
 }
 
 /** A formation's name: its template's, or its unit's where it is a unit by itself (`formationOf`). */
-const templateName = (id: string): string => ((UNITS as readonly string[]).includes(id) ? unitName(id) : gameText(`template.${id}`));
+const templateName = (id: string): string => ((UNITS as readonly string[]).includes(id) || POWDER_UNITS.includes(id) ? unitName(id) : gameText(`template.${id}`));
+/** The field's units a second the smoke drifts, by the weather. */
+const WIND: Readonly<Record<Weather, number>> = { clear: 0.16, fog: 0.05, rain: 0.28, heat: 0.07, snow: 0.34 };
 
 /** The aircraft in the air over the field: each flies a straight pass and is gone. */
 interface Flight {
@@ -600,7 +614,7 @@ function muster(): void {
   const { battle, balls, view, tags } = game;
   for (let i = balls.length; i < battle.elements.length; i++) {
     const e = battle.elements[i]!;
-    const ball = new BallView(e, lookOf(models, e.rule.look, e.rule.model), tags[e.side], view);
+    const ball = new BallView(e, lookOf(models, lookFor(e.rule.id, tags[e.side], yearOf(game.start)), e.rule.model), tags[e.side], view);
     ball.onGone = (at) => fx.puff(at, 0.34, 0xf2efe6, 0.6);
     scene.add(ball.root, ball.over, ball.foot);
     balls.push(ball);
@@ -657,7 +671,18 @@ function tell(events: readonly BattleEvent[]): void {
       const from = shooter.muzzleAt(b);
       const rule = shooter.element.rule;
       const dir = c.copy(to).sub(from).normalize();
-      if (rule.gun) {
+      if (rule.model === 'fieldGun') {
+        fx.cannon(from, dir.setY(0.12).normalize(), ev.shooter + battle.serial);
+        say('cannon', from, ev.shooter);
+        fx.shell(from, to.setY(target.root.position.y + 0.05), battle.hour, battle.hour + ev.hours, true);
+      } else if (rule.model === 'horse') {
+        // At a sabre's length: no shot flies.
+        fx.sparks(c.copy(from).lerp(to, 0.5), 0xf2f4f8, 4, 0.3);
+        say('sabres', from, ev.shooter);
+      } else if (rule.model === 'foot') {
+        fx.volley(from, dir.setY(0).normalize(), ev.shooter + battle.serial);
+        say('volley', from, ev.shooter);
+      } else if (rule.gun) {
         fx.flash(from, dir.setY(0.5).normalize(), 0.3);
         say('gun', from, ev.shooter);
         fx.shell(from, to.setY(target.root.position.y + 0.05), battle.hour, battle.hour + ev.hours);
@@ -672,10 +697,11 @@ function tell(events: readonly BattleEvent[]): void {
       const shooter = balls[ev.shooter]!.element.rule;
       const target = balls[ev.target]!;
       const at = target.centre(a);
-      if (shooter.gun) say('burst', at, ev.target);
+      if (shooter.gun && !shooter.powder) say('burst', at, ev.target);
       if (ev.units <= 0) say('ping', at, ev.shooter);
       if (ev.out) say('out', at);
-      if (shooter.gun) fx.burst(b.copy(at).setY(target.root.position.y + 0.1), 0.46);
+      if (shooter.powder && shooter.gun) fx.thud(b.copy(at).setY(target.root.position.y + 0.08));
+      else if (shooter.gun) fx.burst(b.copy(at).setY(target.root.position.y + 0.1), 0.46);
       else if (shooter.arm === 'armour') fx.burst(at, 0.2);
       else fx.sparks(at, 0xfff2a0, 3, 0.3);
       if (ev.units <= 0) {
@@ -690,8 +716,11 @@ function tell(events: readonly BattleEvent[]): void {
         game.outs[target.element.side]++;
         selected.delete(ev.target);
         target.setSelected(false);
-        fx.star(at, 0.62);
-        fx.text(b.copy(at).setY(at.y + 0.55), TEXT.knockedOut, '#ffd23e', 0.46, 1.5);
+        if (target.element.rule.powder) fx.text(b.copy(at).setY(at.y + 0.55), TEXT.routed, '#ffd23e', 0.4, 1.5);
+        else {
+          fx.star(at, 0.62);
+          fx.text(b.copy(at).setY(at.y + 0.55), TEXT.knockedOut, '#ffd23e', 0.46, 1.5);
+        }
       }
     } else if (ev.type === 'airfight') {
       // The two sides' wings meet over the middle of the field, higher than a strike flies.
@@ -899,7 +928,7 @@ function marchLine(x0: number, z0: number, x1: number, z1: number, engage = fals
 /** God Mode's hand: a unit for a side, on the free ground nearest a place. */
 function setDown(side: 0 | 1, unit: string, x: number, z: number): number {
   const { battle } = game;
-  if (battle.over || !(UNITS as readonly string[]).includes(unit)) return -1;
+  if (battle.over || !setUnits().includes(unit)) return -1;
   const { land } = battle;
   const e = addElement(battle, side, unit, MathUtils.clamp(x, -land.w / 2 + 0.5, land.w / 2 - 0.5), MathUtils.clamp(z, -land.d / 2 + 0.5, land.d / 2 - 0.5));
   muster();
@@ -1205,7 +1234,7 @@ window.addEventListener('keydown', (ev) => {
   } else if (key === ' ') {
     paused = !paused;
     ev.preventDefault();
-  } else if (HUD_KINDS.some((k) => k.key === key)) selectKind(HUD_KINDS.find((k) => k.key === key)!.model);
+  } else if ((powder ? POWDER_KINDS : HUD_KINDS).some((k) => k.key === key)) selectKind((powder ? POWDER_KINDS : HUD_KINDS).find((k) => k.key === key)!.model);
   else if (key === 'h') hold();
   else if (key === 'u') giveBack();
   else if (key === 't') reserve();
@@ -1430,9 +1459,9 @@ function hudState(): HudState {
       const fs = fought.formations.filter((f) => f.side === side);
       const menStart = battle.forces && fs.length > 0 ? fs.reduce((n, f) => n + f.men, 0) : r.menStart;
       const men = battle.forces && fs.length > 0 ? menStart - fs.reduce((n, f) => n + f.lost, 0) : r.men;
-      lines.push(TEXT.sideResult(nationName(r.tag), men, menStart, sum('out'), sum('fled'), sum('fielded')));
+      lines.push(TEXT.sideResult(nationName(r.tag), men, menStart, sum('out'), sum('fled'), sum('fielded'), powder));
     });
-    if (battle.pursued) lines.push(TEXT.pursued(battle.pursued.out, Math.round(battle.pursued.men), battle.pursued.fled));
+    if (battle.pursued) lines.push(TEXT.pursued(battle.pursued.out, Math.round(battle.pursued.men), battle.pursued.fled, powder));
     // Of forces the game gave: what each of the player's formations lost (the enemy's are in the result all the same).
     for (const f of resultOf(battle)!.formations) if (f.side === 0 && lines.length < 9) lines.push(TEXT.formationResult(templateName(battle.forces![0].find((x) => x.id === f.id)!.template), f.lost, f.men));
     for (const w of resultOf(battle)!.wings) if (w.side === 0 && lines.length < 10) lines.push(TEXT.wingResult(gameText(`template.${battle.air[0].find((x) => x.id === w.id)!.template}`), w.lost, w.aircraft + w.lost, w.brokeOff));;
@@ -1506,6 +1535,7 @@ function hudState(): HudState {
     map: game.map,
     reserve: mine.reserve.length > 0 ? { count: mine.reserve.reduce((n, g) => n + g.count, 0), seconds: Math.max(0, Math.ceil((mine.reserveAt - battle.hour) / HOURS_PER_SECOND)) } : null,
     god: { ...god },
+    ...(powder ? { powder } : {}),
   };
 }
 
@@ -1535,16 +1565,22 @@ function resize(): void {
 }
 
 async function start(): Promise<void> {
-  // A hero's own model is fetched only where the battle has it (ADR-1336).
-  const heroes = new Set((forcesParam ?? []).flatMap((side) => side.flatMap((f) => f.elements.map((e) => HERO_LOOK[e.unit]).filter((look): look is string => look !== undefined))));
-  models = await loadModels([...heroes]);
-  if (ofGame) sound.prepare();
+  // A hero's own model is fetched only where the battle has it (ADR-1336), and the old arms' where the battle is of their time (ROADMAP R560).
   const tag = (key: string, fallback: string): string => {
     const t = (params.get(key) ?? fallback).toUpperCase();
     return hasFlag(t) ? t : fallback;
   };
-  const seed = Number.parseInt(params.get('seed') ?? '', 10);
-  newGame(Number.isFinite(seed) ? seed : freshSeed(), [tag('west', 'FRA'), tag('east', 'GER')]);
+  const tags: [string, string] = [tag('west', 'FRA'), tag('east', 'GER')];
+  const named = Number.parseInt(params.get('seed') ?? '', 10);
+  const seed = Number.isFinite(named) ? named : freshSeed();
+  const fielded = (forcesParam ?? []).flatMap((side, s) => side.flatMap((f) => f.elements.map((e): [string, string] => [e.unit, tags[s]!])));
+  powder = fielded.some(([unit]) => POWDER_UNITS.includes(unit));
+  // God Mode may set down any of them.
+  const set = powder && godOffered ? POWDER_UNITS.flatMap((unit) => tags.map((t): [string, string] => [unit, t])) : [];
+  const looks = new Set([...fielded, ...set].filter(([unit]) => POWDER_UNITS.includes(unit) || unit in HERO_LOOK).map(([unit, t]) => lookFor(unit, t, yearOf(startOf(seed)))));
+  models = await loadModels([...looks]);
+  if (ofGame) sound.prepare();
+  newGame(seed, tags);
   const withHud = params.get('hud') !== '0';
   if (withHud) {
     hud = new Hud(hudRoot, {
@@ -1621,7 +1657,7 @@ async function start(): Promise<void> {
       godUnit: (unit) => (god.unit = unit),
       jump: (x, z) => rig.look(x, z),
       ended: () => stampLands(() => say('stamp')),
-    }, ofGame, sound.isOn, godOffered);
+    }, ofGame, sound.isOn, godOffered, powder);
   }
   hud?.minimap.set(game.battle.land);
   setDetail(detail);
@@ -1678,7 +1714,7 @@ async function start(): Promise<void> {
         pursuit: battle.pursuit, pursued: battle.pursued, drawn, falling: falling.count, town: battle.town, taken: battle.taken, supply: battle.sides.map((side) => side.supply), tags: game.tags, title: game.title, hour: battle.hour, paused, speed, auto, over: battle.over, outs: game.outs,
         org: battle.sides.map((s) => s.org), men: battle.sides.map((s) => Math.round(s.men)), selected: [...selected],
         balls: battle.elements.map((e) => ({
-          id: e.id, side: e.side, unit: e.rule.id, look: lookOf(models, e.rule.look, e.rule.model).name, clip: game.balls[e.id]!.clip, ...(e.health !== undefined ? { health: e.health, healthShown: e.health > 0 ? game.balls[e.id]!.heroShown : -1 } : {}), x: e.x, y: e.y, height: game.balls[e.id]!.root.position.y, goal: e.goal, moving: isMoving(e), ground: TERRAIN[groundOf(battle, e)]!.id,
+          id: e.id, side: e.side, unit: e.rule.id, look: lookOf(models, lookFor(e.rule.id, game.tags[e.side], yearOf(game.start)), e.rule.model).name, clip: game.balls[e.id]!.clip, ...(e.health !== undefined ? { health: e.health, healthShown: e.health > 0 ? game.balls[e.id]!.heroShown : -1 } : {}), x: e.x, y: e.y, height: game.balls[e.id]!.root.position.y, goal: e.goal, moving: isMoving(e), ground: TERRAIN[groundOf(battle, e)]!.id,
           units: e.units, org: e.org, out: e.out, fled: e.fled, target: e.target, focus: e.focus, march: e.march, heading: e.heading, own: e.own,
         })),
         camera: rig.view(),

@@ -5,7 +5,7 @@
  */
 import { flagCanvas, hasFlag } from './assets';
 import { Minimap } from './minimap';
-import { UNITS, type BallModel } from './rules';
+import { POWDER_UNITS, UNITS, type BallModel } from './rules';
 import { nationName, TEXT, unitName } from './strings';
 
 export interface HudHandlers {
@@ -92,6 +92,8 @@ export interface HudState {
   banner: string;
   /** The outcome; `pursue`: the player may still run the beaten down. */
   /** `back`: of a battle the game gave, its result is final: the player may accept it. */
+  /** A battle of 1805 or 1848 (ROADMAP R560). */
+  powder?: boolean;
   over: { headline: string; won: boolean; lines: readonly string[]; pursue: boolean; back?: boolean } | null;
   kind: string;
   map: string;
@@ -110,6 +112,12 @@ export const KINDS: readonly { model: BallModel; unit: string; key: string }[] =
   { model: 'armour', unit: 'tank_light', key: '3' },
   { model: 'artillery', unit: 'artillery', key: '4' },
   { model: 'flak', unit: 'anti_air', key: '5' },
+];
+/** Those of a battle of the time of powder (ROADMAP R560). */
+export const POWDER_KINDS: readonly { model: BallModel; unit: string; key: string }[] = [
+  { model: 'foot', unit: 'line_infantry', key: '1' },
+  { model: 'horse', unit: 'line_cavalry', key: '2' },
+  { model: 'fieldGun', unit: 'field_guns', key: '3' },
 ];
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement, text?: string): HTMLElementTagNameMap[K] {
@@ -167,7 +175,7 @@ export class Hud {
    * `ofGame`: the battle is the game's (ADR-1281): what would change it or fight it again is not offered, but God
    * Mode's hand where `god` says the game's God Mode is on (ROADMAP R431).
    */
-  constructor(root: HTMLElement, private readonly handlers: HudHandlers, ofGame = false, soundOn = true, god = !ofGame) {
+  constructor(root: HTMLElement, private readonly handlers: HudHandlers, ofGame = false, soundOn = true, god = !ofGame, powder = false) {
     root.textContent = '';
     const top = make('div', 'top', root);
     const side = (cls: string): SideParts => {
@@ -212,7 +220,7 @@ export class Hud {
       return b;
     };
     order(TEXT.all, TEXT.ctrlA, () => handlers.select('all')).dataset.testid = 'diorama-all';
-    for (const k of KINDS) order(unitName(k.unit), k.key, () => handlers.select(k.model));
+    for (const k of powder ? POWDER_KINDS : KINDS) order(powder ? TEXT.powderKinds[k.model]! : unitName(k.unit), k.key, () => handlers.select(k.model));
     order(TEXT.hold, 'H', () => handlers.hold());
     this.release = order(TEXT.release, 'U', () => handlers.release());
     this.release.title = TEXT.releaseTitle;
@@ -270,7 +278,7 @@ export class Hud {
       this.godSides.push(b);
     }
     make('span', 'vs', this.godPanel, '+');
-    for (const unit of UNITS) {
+    for (const unit of powder ? POWDER_UNITS : UNITS) {
       const b = make('button', '', this.godPanel, unitName(unit));
       b.dataset.unit = unit;
       b.addEventListener('click', () => handlers.godUnit(b.classList.contains('on') ? null : unit));
@@ -419,7 +427,7 @@ export class Hud {
     this.title.textContent = s.title;
     this.clock.textContent = TEXT.clock(s.clock);
     this.weatherNote.textContent = `${TEXT.weathers[s.weather] ?? ''}${s.night ? ` · ${TEXT.night}` : ''}`;
-    this.weatherNote.title = `${TEXT.weatherTitles[s.weather] ?? ''}${s.night ? ` ${TEXT.nightTitle}` : ''}`;
+    this.weatherNote.title = `${(s.powder ? TEXT.weatherTitles[`${s.weather}Powder`] : undefined) ?? TEXT.weatherTitles[s.weather] ?? ''}${s.night ? ` ${TEXT.nightTitle}` : ''}`;
     this.weatherNote.className = `weather ${s.weather}${s.night ? ' night' : ''}`;
     if (this.weather.value !== s.weather) this.weather.value = s.weather;
     s.sides.forEach((side, i) => {

@@ -23,6 +23,9 @@ export interface HandedOver {
   tags: readonly [string, string];
   forces: readonly [Forces, Forces];
   air: readonly [Wings, Wings];
+  /** The world it is of, where that is not 1938's; what each side's men are worth there. */
+  world?: '1805' | '1848';
+  worth?: readonly [number, number];
   seed: number;
   /** The place's own ground (ADR-1290): its seed (the same place, the same field) and what its country makes of it. */
   ground?: { seed: number } & Ground;
@@ -35,6 +38,13 @@ export interface HandedOver {
   /** What was left out, for the page to say. */
   skipped: string[];
 }
+
+/**
+ * What a side's men may be worth at the most and the least: the page is not to be sent an army that cannot lose. (Breech-loaders and guns of steel make a man of 1878 worth 2.85 of one of 1848's,
+ * ROADMAP R559, and whoever leads him more.)
+ */
+const WORTH_MOST = 5;
+const worthOf = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(WORTH_MOST, Math.max(1 / WORTH_MOST, v)) : 1);
 
 const known = (id: string, rule: (id: string) => unknown): boolean => {
   try {
@@ -142,6 +152,7 @@ export function planOf(g: GameBattle): HandedOver {
     tags: [g.sides[0].tag, g.sides[1].tag],
     forces: [forces[0]!, forces[1]!],
     air: [air[0]!, air[1]!],
+    ...(g.world === '1805' || g.world === '1848' ? { world: g.world, worth: [worthOf(g.sides[0].worth), worthOf(g.sides[1].worth)] as const } : {}),
     // A battle is fought by day or by night throughout: one handed over in the dark opens at first light.
     seed: g.seed, ...(groundOf(g) ? { ground: groundOf(g)! } : {}), date: g.date, hour: isNight(g.hour) ? FIRST_LIGHT : g.hour, skipped,
     ...(typeof g.place === 'string' && g.place !== '' ? { place: g.place } : {}),

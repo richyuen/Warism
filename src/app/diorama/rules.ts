@@ -4,12 +4,19 @@
  * a field of open country sixty across and forty deep (`land.ts`), where a rifle reaches two and a ball is
  * some two thirds across. `src/app` may not import the sim (SPEC §2.1), so the sim's constants are restated
  * here by name.
+ *
+ * And the arms of 1805 and 1848 (ROADMAP R560, `data/units/land1848.json`): foot that fires in volleys at eighty paces, horse that
+ * closes to the sabre's length, field guns. They are of one time and those of 1938 of another: no battle has both. Of the game's rules
+ * for a battle of that time (SPEC §7.8, `warfare.json`: `battles`) the field has the weight of its fire and how soon a formation
+ * breaks: a regiment is off the field with nine in ten of its men on their feet.
  */
 import combatJson from '../../../data/combat.json' with { type: 'json' };
 import terrainJson from '../../../data/terrain.json' with { type: 'json' };
 import landJson from '../../../data/units/land.json' with { type: 'json' };
+import powderJson from '../../../data/units/land1848.json' with { type: 'json' };
 import airJson from '../../../data/units/air.json' with { type: 'json' };
 import heroesJson from '../../../data/units/heroes.json' with { type: 'json' };
+import { wornBy, type UnitTypeLook, type Worn } from '../../shared/unitLooks';
 
 // The sim's (`src/sim/systems/combat.ts`, `retreat.ts`), by name.
 /** A volley's damage per point of attack. */
@@ -33,6 +40,10 @@ export const LOSS_TO_BREAK = combatJson.retreat.lossToBreak;
 export const RETREAT_ORG = combatJson.retreat.below;
 
 // The diorama's own: what puts the sim's hours and kilometres on a small field.
+/** The time of powder's (`battles` of `data/scenarios/1848/warfare.json` and 1805's, tested equal): its fire is this many times a skirmish's, and a formation loses org 1 ÷ this × the share of its men lost. */
+export const POWDER_FIRE = 1.5;
+export const POWDER_LOSS_TO_BREAK = 0.1;
+
 /** A battle group stands twice as long as a formation of the map: a ball out counts lost with all its men (`battle.ts`). */
 export const GROUP_LOSS_TO_BREAK = LOSS_TO_BREAK * 2;
 /** An element fires one volley in this many hours, with that many hours' damage: a ball fires every two seconds. */
@@ -40,6 +51,12 @@ export const VOLLEY_HOURS = 3;
 /** A weapon's reach on the field: one more than its kilometres, between these (a rifle two, a gun a third of the field). */
 export const RANGE_MIN = 2;
 export const RANGE_MAX = 6.5;
+/**
+ * The arms of powder are drawn out threefold, or a musket would reach as far as a rifle and a gun hardly farther than either: three more
+ * a kilometre. A line fires at 1.9, light foot at 2.2, a battery at 5.5; horse has to close to a sabre's length (1.3).
+ */
+export const POWDER_RANGE_PER_KM = 3;
+export const POWDER_RANGE_MIN = 1.3;
 /** The field's units an hour on plain ground at 4 km/h; faster units by the square root of their speed (a tank twice a rifleman). */
 export const SPEED_AT_4_KMH = 0.6;
 /** Hours an element takes to make ready after a march before it fires: a gun longer. */
@@ -50,7 +67,13 @@ export const FLIGHT_HOURS = 0.2;
 export const FLIGHT_HOURS_GUN = 1;
 
 /** A ball's footprint on the field, by its model: half the room it takes. Two do not stand within the sum of theirs. */
-export const FOOTPRINT = { infantry: 0.36, grenadier: 0.36, armour: 0.52, artillery: 0.46, flak: 0.46 } as const;
+export const FOOTPRINT = { infantry: 0.36, grenadier: 0.36, armour: 0.52, artillery: 0.46, flak: 0.46, foot: 0.36, horse: 0.46, fieldGun: 0.46 } as const;
+/** The models of the time of powder, by a unit's `look` in the game's data or its nation's hat (ROADMAP R557); 1805's line wears the bicorne (`src/sim/scenario1805.ts`). */
+export const POWDER_LOOK: Readonly<Partial<Record<UnitTypeLook, string>>> = {
+  shako: 'line-foot', bicorne: 'line-foot-bicorne', spikedHelmet: 'line-foot-spiked', crestedHelmet: 'line-foot-crested', fez: 'line-foot-fez', feltCap: 'line-foot-cap',
+  feltHat: 'militia', furHat: 'mountaineer', horse: 'cavalry', fieldGun: 'field-gun',
+};
+export const BICORNES_1805: readonly string[] = ['line_infantry', 'conscript_infantry'];
 /** A hero that has its own model (ADR-1336): the model, and half the room its hull takes. */
 export const HERO_LOOK: Readonly<Record<string, string>> = {
   hero_maus: 'hero-maus', hero_o_i: 'hero-o-i', hero_t28: 'hero-t28', hero_t42: 'hero-t42', hero_tog2: 'hero-tog2', hero_char2c: 'hero-char2c', hero_p100: 'hero-p100',
@@ -97,6 +120,8 @@ export interface WeatherRule {
   pace: Readonly<Record<'foot' | 'motor' | 'tracked', number>>;
   /** A volley's weight, by the shooter's arm (1 where it names none). */
   fire: Readonly<Partial<Record<'infantry' | 'artillery' | 'armour' | 'at' | 'none', number>>>;
+  /** A musket's, where it is not that of foot in 1938: in the rain one in three misses fire. */
+  musket?: number;
 }
 /**
  * Fog blinds the guns and whatever else reaches far; rain is mud under wheels and tracks, and shells that bury
@@ -105,7 +130,7 @@ export interface WeatherRule {
 export const WEATHER: Readonly<Record<Weather, WeatherRule>> = {
   clear: { sight: Infinity, pace: { foot: 1, motor: 1, tracked: 1 }, fire: {} },
   fog: { sight: 3, pace: { foot: 1, motor: 1, tracked: 1 }, fire: {} },
-  rain: { sight: Infinity, pace: { foot: 0.9, motor: 0.6, tracked: 0.7 }, fire: { artillery: 0.85 } },
+  rain: { sight: Infinity, pace: { foot: 0.9, motor: 0.6, tracked: 0.7 }, fire: { artillery: 0.85 }, musket: 0.65 },
   heat: { sight: Infinity, pace: { foot: 0.8, motor: 1, tracked: 1 }, fire: { infantry: 0.9, at: 0.9 } },
   snow: { sight: 4.5, pace: { foot: 0.75, motor: 0.6, tracked: 0.85 }, fire: {} },
 };
@@ -181,7 +206,7 @@ export const Terrain = { plains: 0, grassland: 1, forest: 2, hills: 3, mountains
 export type Mobility = 'foot' | 'motor' | 'tracked';
 export type Arm = 'infantry' | 'artillery' | 'armour' | 'at' | 'none';
 /** Which of the diorama's balls stands for a unit. */
-export type BallModel = 'infantry' | 'grenadier' | 'armour' | 'artillery' | 'flak';
+export type BallModel = 'infantry' | 'grenadier' | 'armour' | 'artillery' | 'flak' | 'foot' | 'horse' | 'fieldGun';
 
 export interface TerrainRule {
   id: TerrainId;
@@ -220,6 +245,12 @@ export interface UnitRule {
   radius: number;
   /** A gun: it fires in an arc, and takes longer to make ready. */
   gun: boolean;
+  /** Of 1805 or 1848: it fires black powder, or rides with the sabre. */
+  powder: boolean;
+  /** It is fast and at home in the open: tanks, and horse. */
+  rides: boolean;
+  /** The share of its men at whose loss its org would be gone: under `RETREAT_ORG` of it it is out. */
+  breaks: number;
   /** Its own figures for the ground, by terrain code: its fire at a target there, the fire it takes there, its speed there. */
   terrainAtk: readonly number[];
   terrainDef: readonly number[];
@@ -242,6 +273,7 @@ interface UnitRow {
   stats: { soft: number; hard: number; armor: number; piercing: number; aa: number; range_km: number; speed_kmh: number; hpPerUnit: number };
   cost: { manpower: number };
   terrainMods: Record<string, { atk: number; def: number; speed: number }>;
+  look?: UnitTypeLook;
 }
 
 export const TERRAIN: readonly TerrainRule[] = TERRAIN_IDS.map((id) => {
@@ -257,16 +289,27 @@ const armOf = (cls: string): Arm =>
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
+/** The land units of 1805 and 1848: other names than 1938's, every one. */
+const POWDER = powderJson.types as unknown as readonly UnitRow[];
+export const POWDER_UNITS: readonly string[] = POWDER.map((u) => u.id);
+
+/** The model the unit `id` of that time is drawn as, in the world `world` and the army of a nation whose foot wears `worn`, as it is on the game's map. */
+export function powderLook(id: string, world?: '1805' | '1848', worn?: Worn): string {
+  const own = world === '1805' && BICORNES_1805.includes(id) ? 'bicorne' : POWDER.find((u) => u.id === id)?.look;
+  return POWDER_LOOK[wornBy(own, worn) ?? 'shako'] ?? POWDER_LOOK.shako!;
+}
+
 /** The rule of the land unit `id` of the game's data. */
 export function unitRule(id: string): UnitRule {
   // The land's units, and the heroes that fight on land (ADR-1279): one great tank is a tank ball of one.
-  const row = (landJson.types as unknown as UnitRow[]).find((u) => u.id === id) ?? (heroesJson.types as unknown as (UnitRow & { domain: string })[]).find((u) => u.id === id && u.domain === 'land');
+  const old = POWDER.find((u) => u.id === id);
+  const row = (landJson.types as unknown as UnitRow[]).find((u) => u.id === id) ?? (heroesJson.types as unknown as (UnitRow & { domain: string })[]).find((u) => u.id === id && u.domain === 'land') ?? old;
   if (!row) throw new Error(`no unit ${id} in data/units/land.json`);
   const arm = armOf(row.class);
   // The game's anti-tank troops are the diorama's grenadiers: on foot among the rifles, with grenades and an anti-tank rifle.
   const gun = arm === 'artillery';
   // The game's anti-aircraft guns (class aa, of no arm of the three) have a ball of their own (ADR-1277).
-  const model: BallModel = arm === 'armour' ? 'armour' : gun ? 'artillery' : arm === 'at' ? 'grenadier' : row.class === 'aa' ? 'flak' : 'infantry';
+  const model: BallModel = old ? (gun ? 'fieldGun' : old.look === 'horse' ? 'horse' : 'foot') : arm === 'armour' ? 'armour' : gun ? 'artillery' : arm === 'at' ? 'grenadier' : row.class === 'aa' ? 'flak' : 'infantry';
   const mod = (k: 'atk' | 'def' | 'speed'): number[] => TERRAIN_IDS.map((t) => row.terrainMods[t]?.[k] ?? 1);
   return {
     id,
@@ -274,7 +317,7 @@ export function unitRule(id: string): UnitRule {
     cls: row.class,
     arm,
     model,
-    look: HERO_LOOK[id] ?? model,
+    look: HERO_LOOK[id] ?? (old ? powderLook(id) : model),
     mobility: row.mobility,
     size: row.elementSize,
     menPerUnit: row.cost.manpower / row.elementSize,
@@ -284,10 +327,13 @@ export function unitRule(id: string): UnitRule {
     piercing: row.stats.piercing,
     hpPerUnit: row.stats.hpPerUnit,
     aa: row.stats.aa,
-    range: clamp(1 + row.stats.range_km, RANGE_MIN, RANGE_MAX),
+    range: old ? clamp(1 + POWDER_RANGE_PER_KM * row.stats.range_km, POWDER_RANGE_MIN, RANGE_MAX) : clamp(1 + row.stats.range_km, RANGE_MIN, RANGE_MAX),
     speed: SPEED_AT_4_KMH * Math.sqrt(row.stats.speed_kmh / 4),
     radius: id in HERO_LOOK ? HERO_FOOTPRINT : FOOTPRINT[model],
     gun,
+    powder: old !== undefined,
+    rides: arm === 'armour' || model === 'horse',
+    breaks: old ? POWDER_LOSS_TO_BREAK : LOSS_TO_BREAK,
     terrainAtk: mod('atk'),
     terrainDef: mod('def'),
     terrainSpeed: mod('speed'),
