@@ -161,6 +161,23 @@ export function shipTint(own: number): number {
   return light <= most ? t : withLight(t, most);
 }
 
+/**
+ * The tints of the nations' sprites, each colour's worked out once (ROADMAP R514, ADR-1484). The ground under a sprite
+ * is asked for only where its tint goes by it, a grey's: it was asked for each of the thousands of elements a view at T1
+ * is sent, at every snapshot, half of what a snapshot took there.
+ */
+export class SpriteTints {
+  private readonly by = new Map<number, { ship: number; dark: number; light: number }>();
+
+  /** The tint of a sprite of a nation of colour `own` (0xRRGGBB): a ship's, or that of a man or a vehicle on the ground `onLight` tells of. */
+  of(own: number, ship: boolean, onLight: () => boolean): number {
+    let t = this.by.get(own);
+    if (!t) this.by.set(own, (t = { ship: shipTint(own), dark: spriteTint(own), light: spriteTint(own, true) }));
+    if (ship) return t.ship;
+    return t.dark !== t.light && onLight() ? t.light : t.dark;
+  }
+}
+
 /** Colour `c` (0xRRGGBB) at lightness `l` (HSL), its hue and saturation kept. */
 function withLight(c: number, l: number): number {
   const [r, g, b] = [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];

@@ -330,6 +330,9 @@ export function heldStacks(items: readonly StackItem[], last: ReadonlyMap<number
   return out;
 }
 
+/** The numbers kept of a marker by `MarkerStacks.sameAgain`: its id, nation, place, strength and generation. */
+const OF = 6;
+
 /**
  * The stacks over time: which markers are in one, and the fade of a change. A marker new to the
  * view takes its place at once.
@@ -345,6 +348,23 @@ export class MarkerStacks {
   private moved = -Infinity;
   /** The generation of each id in the last frame. */
   private generations = new Map<number, number>();
+  /**
+   * What the last frame's stacks were made of (ROADMAP R514, ADR-1484): `OF` numbers a marker, by which box and by which
+   * rule. The armies stand where the last snapshot has them, and at speed 3 the page draws five frames a snapshot: each
+   * stacked and parted the same markers again, to the same end.
+   */
+  private of = new Float64Array(0);
+  private ofCount = -1;
+  private ofBox: [number, number, StackRule] = [0, 0, STACK_RULE];
+  /** Whether `places` are `nudgeApart`'s for those stacks (a pinch's and the morph's are not). */
+  private parted = false;
+  /** The last frame's markers, where nothing of them was on its way: the next frame's too, while they are made of the same. */
+  private rest: Map<number, StackedMarker> | null = null;
+  /** The latest time a frame was made at: with a clock that ran back a fade or a move is on its way again. */
+  private latest = -Infinity;
+  /** How often the markers were stacked, and how often they were parted (tests). */
+  stacked = 0;
+  partings = 0;
   /** The last frame's stacks and the shown boxes' places in it, px from their formations (kept through a pinch, ADR-1245). */
   private stacks: Map<number, Stack> | null = null;
   private places: Map<number, [number, number]> | null = null;
@@ -356,6 +376,8 @@ export class MarkerStacks {
    * any other (a fade into the stack, a box eased to its new place).
    */
   frame(items: readonly StackItem[], w: number, h: number, now: number, still = false, rule: StackRule = STACK_RULE, hold = false): Map<number, StackedMarker> {
+    const again = this.sameAgain(items, w, h, rule);
+    if (again && this.rest !== null && now >= this.latest && (still || this.parted)) return this.rest;
     this.shown.frame(now);
     // An id that is another formation's now: what the dead one had (its fade, its stack, its box's
     // move) is not the new one's. It is new to the view and takes its place at once (PLAN 7.4f24).
@@ -374,7 +396,11 @@ export class MarkerStacks {
     // `hold` (fingers pinching, ADR-1245): the stacks and the boxes' places of the last frame, with no stacking or
     // parting, which were 3 of the 4 ms of a frame of the 1938 start at T1 here; the changes wait for the fingers to lift.
     const held = hold && this.stacks !== null && this.places !== null;
-    const stacks = held ? heldStacks(items, this.stacks!) : stackMarkers(items, w, h, (id) => this.inStack.has(id), rule);
+    // With the same markers as in the last frame the stacks are its stacks: one in a stack stays in it, and one that was
+    // shown is shown (its limit is not the less for it).
+    const kept = again && !held && this.stacks !== null;
+    if (!held && !kept) this.stacked++;
+    const stacks = held ? heldStacks(items, this.stacks!) : kept ? this.stacks! : stackMarkers(items, w, h, (id) => this.inStack.has(id), rule);
     const leads = items.filter((it) => stacks.get(it.id)!.into === null);
     let to: Map<number, [number, number]>;
     if (held) {
@@ -388,9 +414,9 @@ export class MarkerStacks {
       to = new Map();
       for (const it of leads) {
         const m = this.moves.get(it.id);
-        to.set(it.id, m ? m.to : ((rest ??= nudgeApart(leads, w, h, rule)).get(it.id) ?? [0, 0]));
+        to.set(it.id, m ? m.to : ((rest ??= this.part(leads, w, h, rule)).get(it.id) ?? [0, 0]));
       }
-    } else to = nudgeApart(leads, w, h, rule);
+    } else to = kept && this.parted ? this.places! : this.part(leads, w, h, rule);
     const moves = new Map<number, { from: [number, number]; to: [number, number]; start: number }>();
     const out = new Map<number, StackedMarker>();
     const inStack = new Set<number>();
@@ -431,7 +457,43 @@ export class MarkerStacks {
     this.moves = moves;
     this.stacks = stacks;
     this.places = to;
+    this.parted = !still;
+    // (A pinch's stacks and places are not those of its markers: the frame after it makes both anew.)
+    if (held) this.ofCount = -1;
+    this.rest = held || now < this.latest || this.animating(now) ? null : out;
+    this.latest = Math.max(this.latest, now);
     return out;
+  }
+
+  /** `nudgeApart`, counted. */
+  private part(leads: readonly StackItem[], w: number, h: number, rule: StackRule): Map<number, [number, number]> {
+    this.partings++;
+    return nudgeApart(leads, w, h, rule);
+  }
+
+  /** Whether `items` are to the last number what the last frame's stacks were made of; what they are is kept for the next. */
+  private sameAgain(items: readonly StackItem[], w: number, h: number, rule: StackRule): boolean {
+    let same = this.ofCount === items.length && this.ofBox[0] === w && this.ofBox[1] === h && this.ofBox[2] === rule;
+    this.ofCount = items.length;
+    this.ofBox = [w, h, rule];
+    if (this.of.length < items.length * OF) {
+      this.of = new Float64Array(items.length * OF * 2);
+      same = false;
+    }
+    const of = this.of;
+    for (let i = 0, o = 0; i < items.length; i++, o += OF) {
+      const it = items[i]!;
+      const generation = it.generation ?? -1;
+      if (same && of[o] === it.id && of[o + 1] === it.nation && of[o + 2] === it.x && of[o + 3] === it.y && of[o + 4] === it.strength && of[o + 5] === generation) continue;
+      same = false;
+      of[o] = it.id;
+      of[o + 1] = it.nation;
+      of[o + 2] = it.x;
+      of[o + 3] = it.y;
+      of[o + 4] = it.strength;
+      of[o + 5] = generation;
+    }
+    return same;
   }
 
   /** True while a marker goes into a stack or comes out of one, or a box moves (the view keeps redrawing). */
@@ -443,6 +505,9 @@ export class MarkerStacks {
   clear(): void {
     this.stacks = null;
     this.places = null;
+    this.ofCount = -1;
+    this.parted = false;
+    this.rest = null;
     this.shown.clear();
     this.inStack.clear();
     this.moves.clear();

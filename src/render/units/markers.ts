@@ -16,7 +16,7 @@ import { frameOf, type UnitTypeLook } from '../../shared/unitLooks';
 import { worldToScreen, itemOffsets, type Camera, type MapGeometry } from '../camera';
 import { FADE_MS, smooth } from '../timing';
 import type { StackedMarker } from './markerStacks';
-import { drawBall2d, type Prop2d } from './ball2d';
+import { Ball2dCache, drawBall2d, drawBall2dCached, type Prop2d } from './ball2d';
 import { UNIT_FONT } from '../labels/fonts';
 import { dressOf, HERO_SCALE } from './ballShader';
 import { CARD_BAR, CARD_RETREAT, TOKEN } from './tokenColours';
@@ -313,6 +313,14 @@ function heroMarkerAbove(kind: number): number {
   return Math.max(0, half - BOX_H / 2, half - (sideAnchor(kind)[1] - y0) * px + SIDE_BALL_R * px - BOX_H / 2);
 }
 
+/**
+ * The markers' balls, each drawn once and copied (ROADMAP R514, ADR-1484), as the counters' are (PLAN 7.181): a ball is a
+ * clipped flag, a gradient and its prop's outlines, and every marker's was drawn from them in every frame. A marker's box
+ * stands on a whole CSS px and its ball's middle half a px down in it: to an eighth of a device pixel its place is exact at
+ * a desk's ratios (1, 1.25, 1.5, 1.75), a few pictures each; on a phone it is the whole pixel's, as a counter's (ADR-1256).
+ */
+export const MARKER_BALLS = new Ball2dCache((scale) => (scale >= 2 ? 1 : 8));
+
 /** The radius of a marker's ball, CSS px (before the unit size): the box's height and a little. */
 export const MARKER_BALL_R = BOX_H / 2 + 1;
 
@@ -342,7 +350,7 @@ function boxArt(ctx: CanvasRenderingContext2D, m: MarkerInput, x: number, y: num
       ctx.restore();
       return;
     }
-    drawBall2d(ctx, x + BOX_W / 2, y + BOX_H / 2, MARKER_BALL_R, { flag: flagOf(m.nation), tint: colorOf(m.nation), look, prop: markerProp(m.symbol, m.look), engaged: m.engaged });
+    drawBall2dCached(ctx, MARKER_BALLS, x + BOX_W / 2, y + BOX_H / 2, MARKER_BALL_R, { flag: flagOf(m.nation), tint: colorOf(m.nation), look, prop: markerProp(m.symbol, m.look), engaged: m.engaged });
     return;
   }
   ctx.fillStyle = 'rgba(16, 18, 24, 0.82)';

@@ -2401,14 +2401,15 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   width (`crossingCut`, ROADMAP R242, ADR-1173: it was drawn nowhere; a march behind the lines so cut still is).
   Drawn on the names' canvas under the nations' names and the cities' (R89c, ADR-1077): no name is under an arrow.
   The dashed line along the whole way is the fleets', and that of a formation picked or selected, with a dark edge
-  at every tier, as the voyages' lines have. Markers that overlap
-  stack (`STACK_UNDER` 0.25, `STACK_HOLD` 0.1), nudged at most `NUDGE_MAX_PX` (10) over `NUDGE_MS` (150
-  ms). Balls: the box a ball of `MARKER_BALL_R` (9.5 px) wearing its symbol's prop (`markerProp`:
+  at every tier, as the voyages' lines have. Markers of a nation that overlap
+  stack, and those of two nations part, by at most 13 px over `NUDGE_MS` (150 ms) (`STACK_RULE_TIGHT`: more than 0.02 of a box under
+  another), anew when a marker's place or men, the zoom or the box change, and not in the frames between (`MarkerStacks` [ADR-1484]); the
+  markers themselves are drawn in every frame, as they are then. Balls, each look drawn once and copied (`MARKER_BALLS`): the box a ball of `MARKER_BALL_R` (9.5 px) wearing its symbol's prop (`markerProp`:
   treads, wheels, hull, helmet), eyes left or right to its order, a red ring while engaged.
 - **T2 element sprites:** one sprite an element at its slot (`slotPlace`, the sim's own pose), its
   facing and frame (`src/shared/unitLooks.ts`), tinted by its nation (`spriteTint`: hue and saturation
   kept at least `SPRITE_LIGHT` lightness, greys to `GREY_LIGHT` or, on light ground, `GREY_DARK`, the ground judged by the kinds of the nine cells about it as
-  drawn (`lightGroundBlend`, ADR-888, ADR-1423); ships
+  drawn (`lightGroundBlend`, ADR-888, ADR-1423; asked for a grey alone: `SpriteTints`, ADR-1484); ships
   `shipTint` against the sea). At least `ELEMENT_MIN_PX` (5) wide, a tank `TANK_ELEMENT_MIN_PX` (8), a
   ship's hull `SHIP_ELEMENT_MIN_HULL_PX` (13); small sprites swap to one mark between `SMALL_FULL_PX`
   (5.5) and `SMALL_NONE_PX` (8). A formation on the march is drawn at `SPRITE_ALPHA_MIN` (0.45) to 1. Tags
@@ -2527,8 +2528,9 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   more after an animation ends (`ANIM_TAIL_MS`).
 
 ### 8.6 Performance budgets
-`npm run bench -- G` (`tools/bench/game.ts`): T0 ≥ `T0_FPS` (60) panning the 1938 world, T2 ≥ `T2_FPS`
-(30) with `T2_PROXIES` (10,000) at 200 m/px, judged; GPU (`T0_GPU_MS` 1.0, `T2_GPU_MS` 2.0) and CPU
+`npm run bench -- G` (`tools/bench/game.ts`): T0 ≥ `T0_FPS` (60) panning the 1938 world, T1 ≥ `T1_FPS` (60) over
+Europe at 1,200 m/px in a window of 2560 × 1305 [ADR-1484], T2 ≥ `T2_FPS`
+(30) with `T2_PROXIES` (10,000) at 200 m/px, judged; GPU (`T0_GPU_MS` 1.0, `T1_GPU_MS` 1.6, `T2_GPU_MS` 2.0) and CPU
 (`FRAME_CPU_MS` 6) reported. A snapshot builds in under 2 ms (`tests/unit/snapshot-perf.test.ts`).
 
 ---

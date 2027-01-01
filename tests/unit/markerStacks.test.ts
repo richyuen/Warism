@@ -665,3 +665,128 @@ describe('marker stacks through a pinch (ADR-1245)', () => {
   });
 });
 
+// ROADMAP R514, ADR-1484: at speed 3 the page draws five frames a snapshot, and each stacked and parted the same markers again.
+describe('the stacks are made once for the markers they are made of (R514)', () => {
+  /** Armies of four nations about three places, as they stand on a front; each hour some march a little and some lose men. */
+  const world = (seed: number): { items: StackItem[]; hour: () => void } => {
+    let s = seed;
+    const rnd = (): number => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const items = Array.from({ length: 90 }, (_, i): StackItem => ({ id: i + 1, nation: 1 + (i % 4), x: 200 * (i % 3) + 90 * rnd(), y: 80 * rnd(), strength: 1000 + Math.floor(9000 * rnd()), generation: 1 }));
+    return {
+      items,
+      hour: () => {
+        for (const it of items) {
+          if (rnd() < 0.2) it.x += 3 * rnd() - 1.5;
+          if (rnd() < 0.2) it.y += 3 * rnd() - 1.5;
+          if (rnd() < 0.1) it.strength -= 10;
+        }
+      },
+    };
+  };
+  const plain = (r: ReadonlyMap<number, { alpha: number; strength: number; members: number[]; dx: number; dy: number }>): unknown[] => [...r].map(([id, v]) => [id, v.alpha, v.strength, [...v.members], v.dx, v.dy]);
+
+  it('a frame of the same markers stacks and parts nothing, and at rest is the frame before it', () => {
+    const S = new MarkerStacks();
+    const { items, hour } = world(5);
+    S.frame(items, W, H, 0, false, STACK_RULE_TIGHT);
+    expect([S.stacked, S.partings]).toEqual([1, 1]);
+    const first = S.frame(items.map((it) => ({ ...it })), W, H, 1000, false, STACK_RULE_TIGHT);
+    for (let k = 1; k < 60; k++) expect(S.frame(items.map((it) => ({ ...it })), W, H, 1000 + 16 * k, false, STACK_RULE_TIGHT)).toBe(first);
+    expect([S.stacked, S.partings]).toEqual([1, 1]);
+    // A snapshot: once more, and no more than once, though the boxes ease to their places for some frames.
+    hour();
+    for (let k = 0; k < 60; k++) S.frame(items, W, H, 3000 + 16 * k, false, STACK_RULE_TIGHT);
+    expect([S.stacked, S.partings]).toEqual([2, 2]);
+    expect(S.frame(items, W, H, 4000, false, STACK_RULE_TIGHT)).not.toBe(first);
+  });
+
+  it('each thing the stacks are made of makes them anew: a place, men, a nation, another formation with its number, one more, the box, the rule', () => {
+    const S = new MarkerStacks();
+    const { items } = world(6);
+    let now = 0;
+    const made = (w = W, h = H, rule = STACK_RULE_TIGHT): number => {
+      const was = S.stacked;
+      S.frame(items, w, h, (now += 1000), false, rule);
+      S.frame(items, w, h, (now += 16), false, rule);
+      return S.stacked - was;
+    };
+    expect(made()).toBe(1);
+    expect(made()).toBe(0);
+    const changes: [string, () => void][] = [
+      ['x', () => void (items[3]!.x += 0.5)],
+      ['y', () => void (items[4]!.y -= 0.5)],
+      ['its men', () => void (items[5]!.strength -= 1)],
+      ['its nation', () => void (items[6]!.nation = 9)],
+      ['another formation', () => void (items[7]!.generation = 2)],
+      ['its number', () => void (items[8]!.id = 500)],
+      ['one less', () => void items.pop()],
+      ['one more', () => void items.push({ id: 700, nation: 2, x: 5, y: 5, strength: 400, generation: 1 })],
+    ];
+    for (const [what, change] of changes) {
+      change();
+      expect(made(), what).toBe(1);
+    }
+    expect(made(W + 1), 'the box').toBe(1);
+    expect(made(W + 1, H + 1), 'its height').toBe(1);
+    expect(made(W, H, STACK_RULE), 'the rule').toBe(1);
+  });
+
+  it('cleared at rest, the markers are taken in anew: a change after that is a fade, as of any markers in view', () => {
+    const S = new MarkerStacks();
+    const apart = [m(1, 7, 0, 0, 500), m(2, 7, 60, 0, 300)];
+    const on = [m(1, 7, 0, 0, 500), m(2, 7, 5, 0, 300)];
+    S.frame(apart, W, H, 0);
+    S.frame(apart, W, H, 1000);
+    S.clear();
+    S.frame(apart, W, H, 1016);
+    expect(S.stacked).toBe(2);
+    expect(S.frame(on, W, H, 1032).get(2)!.alpha).toBe(1);
+    expect(S.frame(on, W, H, 1032 + FADE_MS / 2).get(2)!.alpha).toBeCloseTo(0.5, 6);
+  });
+
+  it('frame by frame it gives what stacking anew in each gives, through marches, zooms, pinches, the morph and a clock that runs back', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const { items, hour } = world(seed);
+      const S = new MarkerStacks();
+      // The same, made to forget before every frame what its stacks were made of.
+      const A = new MarkerStacks();
+      const forget = (): void => void Object.assign(A, { ofCount: -1, rest: null, parted: false });
+      let zoom = 1;
+      // (The browser's clock of a frame can be before that of a draw asked for between two: now and then it runs back.)
+      for (let k = 0, now = 0; k < 600; k++, now += k % 70 === 69 ? -60 - 3 * k : k % 35 === 15 ? -24 : 16) {
+        if (k % 5 === 0) hour();
+        if (k % 90 > 80) zoom *= k % 180 > 90 ? 1.05 : 1 / 1.05;
+        const pinch = k % 150 > 140;
+        const still = k % 210 > 190 && k % 210 < 208;
+        const at = items.map((it) => ({ ...it, x: it.x * zoom, y: it.y * zoom }));
+        forget();
+        expect(plain(S.frame(at, W, H, now, still, STACK_RULE_TIGHT, pinch)), `seed ${seed}, frame ${k}`).toEqual(plain(A.frame(at, W, H, now, still, STACK_RULE_TIGHT, pinch)));
+      }
+      expect(S.stacked).toBeLessThan(A.stacked / 2);
+    }
+  });
+
+  it('a clock that runs back, as a draw between two frames makes it, finds a fade where that clock has it, and not at rest', () => {
+    const apart = [m(1, 7, 0, 0, 500), m(2, 7, 60, 0, 300)];
+    const on = [m(1, 7, 0, 0, 500), m(2, 7, 5, 0, 300)];
+    const faded = (times: number[]): number[] => {
+      const S = new MarkerStacks();
+      S.frame(apart, W, H, 0);
+      return times.map((now) => S.frame(on, W, H, now).get(2)!.alpha);
+    };
+    // At rest at 2,000; then back in the middle of the fade that began at 1,000.
+    expect(faded([1000, 2000, 1000 + FADE_MS / 2])).toEqual([1, 0, 0.5]);
+    // Back before its start, where it counts as done; then in its middle.
+    expect(faded([1000, 990, 1000 + FADE_MS / 2])).toEqual([1, 0, 0.5]);
+  });
+
+  it('after a pinch the markers are stacked for the zoom it ended at, though they are the pinch\'s last', () => {
+    const S = new MarkerStacks();
+    const wide = [m(1, 7, 0, 0, 500), m(2, 7, 5, 0, 300)];
+    const near = [m(1, 7, 0, 0, 500), m(2, 7, 60, 0, 300)];
+    S.frame(wide, W, H, 0);
+    expect(S.frame(near, W, H, 1000, false, STACK_RULE, true).get(1)!.members).toEqual([1, 2]);
+    expect(S.frame(near, W, H, 1016, false, STACK_RULE, true).get(1)!.members).toEqual([1, 2]);
+    expect(S.frame(near, W, H, 1032).get(1)!.members).toEqual([1]);
+  });
+});

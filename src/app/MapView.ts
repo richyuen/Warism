@@ -77,7 +77,7 @@ import { SLOT_GAP_CELLS, shipElementMinPx, shipFrameMinPx, shipSideCells } from 
 import { appendWakes } from '../render/units/wakes';
 import { contactLines, drawContactLines, type ContactForm, type ContactLine } from '../render/units/contactLines';
 import { drawEnemyPointers, enemyPointers, POINTER_FONT, type EnemyPointer, type PointerSource } from '../render/units/enemyPointers';
-import { lightGroundBlend, SEA_COLOR, shipTint, spriteTint, terrainLuma } from '../render/units/tint';
+import { lightGroundBlend, SEA_COLOR, spriteTint, SpriteTints, terrainLuma } from '../render/units/tint';
 import { hash2 } from '../render/hash';
 import { CameraController } from './input/CameraController';
 import { handoverBallPx } from '../shared/battleHandover';
@@ -4197,9 +4197,10 @@ export class MapView {
    * PLAN 3.11e), is what sets a sprite off against the ground. A ship's is lighter where its hue
    * is the sea's (`shipTint`, PLAN 7.41b).
    */
+  private readonly tints = new SpriteTints();
   private spriteRgba(id: number, frame: number, x: number, y: number): [number, number, number, number] {
     const own = this.ownColor.get(id) ?? 0x888888;
-    const col = isShipFrame(frame) ? shipTint(own) : spriteTint(own, this.lightGroundAt(x, y));
+    const col = this.tints.of(own, isShipFrame(frame), () => this.lightGroundAt(x, y));
     return [(col >> 16) & 255, (col >> 8) & 255, col & 255, 255];
   }
 

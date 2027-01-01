@@ -2,6 +2,8 @@
 // world at 1920 × 1080, the sim running at its default speed, measured by the view's own loop:
 //  - T0: the whole world in view (103 nations at the start), the camera panning east, so that
 //    every frame is drawn; budget ≥ 60 fps (SPEC §8);
+//  - T1: Europe at 1,200 m/px in a window of 2560 × 1305, the markers of the start's armies in view (ROADMAP R514: 45 fps
+//    there for months, and no figure of it was kept); budget ≥ 60 fps;
 //  - T2: God Mode stands divisions of one nation in western China until 10,000 element sprites or
 //    more are in the view, at 200 m/px; budget ≥ 30 fps.
 // A frame counts when the view drew it (`view.frames`); the CPU of a frame is `view.draw`'s
@@ -14,15 +16,22 @@ import type { Command } from '../../src/shared/commands';
 import { NATIONS_1938, SIZE_1938, TEMPLATES_LAND } from '../../src/sim/scenario1938';
 
 export const T0_FPS = 60;
+export const T1_FPS = 60;
 export const T2_FPS = 30;
 export const T2_PROXIES = 10_000;
 /** SPEC §8, the bench machine's GPU budgets (ADR-4) and the main thread's. */
 export const T0_GPU_MS = 1.0;
+/** T0's, by the pixels of T1's larger window. */
+export const T1_GPU_MS = 1.6;
 export const T2_GPU_MS = 2.0;
 export const FRAME_CPU_MS = 6;
 const spec = (budget: number, value: number): SpecBudget => ({ budget, value, within: value <= budget });
 const GRID: [number, number] = [24, 16];
 const SECONDS = 8;
+const T1_M_PER_PX = 1200;
+const T1_WINDOW = { width: 2560, height: 1305 } as const;
+/** The middle of Europe, with the most formations of the start about it. */
+const T1_PLACE = [1100.2, 267.4] as const;
 const T2_M_PER_PX = 200;
 /** Western China: no formation stands near it at the start (`tiers1938.spec.ts`). */
 const SITE = [1578.5, 338.5] as const;
@@ -60,13 +69,13 @@ interface SpecBudget {
 }
 
 export interface GameCase extends Measured {
-  tier: 'T0' | 'T2';
+  tier: 'T0' | 'T1' | 'T2';
   metresPerPx: number;
   nations: number;
   proxiesOnScreen: number;
   elements: number;
   budgetFps: number;
-  /** SPEC §8: the GPU's frame (T0 ≤ 1.0 ms, T2 ≤ 2.0) and the main thread's draw (≤ 6 ms, the median). */
+  /** SPEC §8: the GPU's frame (T0 ≤ 1.0 ms, T1 ≤ 1.6, T2 ≤ 2.0) and the main thread's draw (≤ 6 ms, the median). */
   specGpuMs: SpecBudget;
   specCpuMs: SpecBudget;
   /** What God Mode stood in the view (T2). */
@@ -276,6 +285,17 @@ export async function gameBench(browser: Browser, baseURL: string, setting: Sett
     console.log(`${setting.name} T0: ${t0.fps.toFixed(1)} fps, ${s0.nations} nations`);
     await shot(page, 't0-world');
     cases.push({ tier: 'T0', ...s0, ...t0, budgetFps: T0_FPS, specGpuMs: spec(T0_GPU_MS, t0.gpuFrameMs), specCpuMs: spec(FRAME_CPU_MS, t0.cpuMsP50), pass: judge(t0, T0_FPS, setting.judged) });
+
+    // T1: the camera at rest over Europe, every frame drawn as the running game has it.
+    await page.setViewportSize(T1_WINDOW);
+    await setCamera(page, T1_PLACE[0], T1_PLACE[1], (kmPerCell * 1000) / T1_M_PER_PX);
+    await page.waitForTimeout(2000);
+    const t1 = await measure(page, SECONDS, 0);
+    const s1 = await scene(page);
+    console.log(`${setting.name} T1: ${t1.fps.toFixed(1)} fps, ${s1.proxiesOnScreen} of ${s1.elements} elements sent are in the view`);
+    await shot(page, 't1-europe');
+    cases.push({ tier: 'T1', ...s1, ...t1, budgetFps: T1_FPS, specGpuMs: spec(T1_GPU_MS, t1.gpuFrameMs), specCpuMs: spec(FRAME_CPU_MS, t1.cpuMsP50), pass: judge(t1, T1_FPS, setting.judged) });
+    await page.setViewportSize({ width: 1920, height: 1080 });
 
     // T2: the divisions stood across the view, then the game running at the default speed.
     await run(page, false);

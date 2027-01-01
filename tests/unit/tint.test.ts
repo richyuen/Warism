@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import terrain from '../../data/terrain.json' with { type: 'json' };
 import { Terrain } from '../../src/shared/terrain';
 import { NATIONS_1938 } from '../../src/sim/scenario1938';
-import { GREY_DARK, GREY_LIGHT, hueOf, isLightGround, leastLight, lightGroundBlend, terrainLuma, SEA_COLOR, SEA_HUE, SEA_HUE_FAR, SEA_HUE_NEAR, SHIP_SEA_DARK, shipTint, splineWeights, SPRITE_LIGHT, spriteTint } from '../../src/render/units/tint';
+import { GREY_DARK, GREY_LIGHT, hueOf, isLightGround, leastLight, lightGroundBlend, terrainLuma, SEA_COLOR, SEA_HUE, SEA_HUE_FAR, SEA_HUE_NEAR, SHIP_SEA_DARK, shipTint, SpriteTints, splineWeights, SPRITE_LIGHT, spriteTint } from '../../src/render/units/tint';
 
 // PLAN 3.11e (the critic's R3-B3: "Soviet tanks are tinted pink, near Poland's own pink",
 // `critic/shots/c3j_12_tank_live_006m_2.png`): a sprite's tint was its nation's colour mixed
@@ -153,5 +153,30 @@ describe("the tint of a nation's ships", () => {
       if (sprite.s >= 0.3 && off <= SEA_HUE_NEAR) expect(ship.l, n.tag).toBeLessThan(SHIP_SEA_DARK + 0.005);
       if (off >= SEA_HUE_FAR) expect(shipTint(c), n.tag).toBe(spriteTint(c));
     }
+  });
+});
+
+// ROADMAP R514, ADR-1484: the ground was asked for under each of the thousands of elements a view at T1 is sent, at every
+// snapshot, and only a grey's tint goes by it.
+describe('the tints of the sprites, worked out once (R514)', () => {
+  it('each nation\'s are `spriteTint`\'s and `shipTint`\'s, and the ground is asked for under a grey\'s men alone', () => {
+    const T = new SpriteTints();
+    const asked = new Set<string>();
+    for (const n of NATIONS_1938) {
+      const c = own(n.tag);
+      for (let k = 0; k < 2; k++)
+        for (const light of [false, true]) {
+          const onLight = (): boolean => (asked.add(n.tag), light);
+          expect(T.of(c, false, onLight), `${n.tag} on ${light ? 'light' : 'dark'} ground`).toBe(spriteTint(c, light));
+        }
+      const was = asked.size;
+      expect(T.of(c, true, () => (asked.add('a ship'), true)), `${n.tag}'s ships`).toBe(shipTint(c));
+      expect(asked.size).toBe(was);
+    }
+    // Germany's grey is one; most nations' colours are none.
+    expect(asked.has('GER')).toBe(true);
+    expect(asked.has('SOV')).toBe(false);
+    for (const n of NATIONS_1938) expect(asked.has(n.tag), n.tag).toBe(spriteTint(own(n.tag), true) !== spriteTint(own(n.tag)));
+    expect(asked.size).toBeLessThan(NATIONS_1938.length / 4);
   });
 });
