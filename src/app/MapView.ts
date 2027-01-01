@@ -8,7 +8,7 @@ import { CityLabelLayer, NAME_CLEAR_PX, type CityPoint, type LabelMemory, type N
 import { LABEL_STRIDE } from '../shared/nationLabels';
 import { FlagStore } from './flagStore';
 import type { LandingMark } from '../shared/protocol';
-import type { ActSound, BattleHeard, BattleVoice } from '../shared/sound';
+import { shotSound, type ActSound, type BattleHeard, type BattleVoice } from '../shared/sound';
 import { drawCorridors, type CorridorMark } from '../render/fx/corridors';
 import { drawHolds, type HoldMark } from '../render/fx/holds';
 import { changedCells, ControlFlashes } from '../render/fx/flashes';
@@ -1172,9 +1172,11 @@ export class MapView {
       return null;
     };
     const voices: BattleVoice[] = [];
+    const powder = this.fire.powder;
+    const rides = this.ridersOf(s, powder && shots > 0);
     for (const shot of shots > 0 ? this.fire.shots.slice(-shots) : []) {
       const pan = panOf(shot.x0, shot.y0);
-      if (pan !== null) voices.push({ kind: shot.weapon, at: shot.start, pan });
+      if (pan !== null) voices.push({ kind: shotSound(shot.weapon, powder, rides.has(shot.shooter)), at: shot.start, pan });
     }
     // The air's marks of this snapshot: a dogfight, a strike's bombs, flak (`airSoundOf`); spread over its first 600 ms.
     for (const m of this.airFx.marks) {
@@ -1191,7 +1193,15 @@ export class MapView {
       const pan = panOf(f.x[i]!, f.y[i]!);
       if (pan !== null) contacts.push(pan);
     }
-    return { now, metresPerPx: this.metresPerPx, voices, engaged: contacts.length, paused: s.paused, kmAcross: (this.metresPerPx * vw) / 1000, contacts };
+    return { now, metresPerPx: this.metresPerPx, voices, engaged: contacts.length, paused: s.paused, kmAcross: (this.metresPerPx * vw) / 1000, contacts, ...(powder ? { powder } : {}) };
+  }
+
+  /** The elements of `s` that ride (R556: their fire is a sortie of horse), where `asked`; none otherwise. */
+  private ridersOf(s: Snapshot, asked: boolean): ReadonlySet<number> {
+    const riders = new Set<number>();
+    const e = s.elements;
+    for (let i = 0; asked && i < e.count; i++) if (e.frame[i] === Frame.horse) riders.add(e.id[i]!);
+    return riders;
   }
 
   private stepMs(s: Snapshot, arrived: number): number {

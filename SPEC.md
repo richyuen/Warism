@@ -2771,6 +2771,8 @@ list or a field are as large as their row's, in the ordinary weight; the keyboar
   read. `BATTLE_NOTES`, the written sounds, are no longer what is played: a tank gun's, a shell's, a ship's gun's and a
   torpedo's plays are made from them, the others anew to their pattern. The tests of the written sounds (R292c, R295, R296)
   stand as the design's record; R315's read what the game plays.
+  Where the scenario's guns fire black powder (`powderSmoke`; ROADMAP R556 [ADR-1456]) a shot has its time's sound (`shotSound`, `POWDER_SOUNDS`): small arms a line's `volley`, two a snapshot at most, or a `charge` where the shooter rides; artillery a `fieldGun`, whose ball, shell or canister is heard as its tracer
+  lands (`OLD_FLIGHT`, 0.42 s); a ship a `broadside`. None begins with a crack; each has four shapes or five (`POWDER_MAKERS`), at most 16 notes and 1.2 s. They stand after 1938's eight, whose plays are drawn by their index and so are what they were. The far front there is `FAR_OLD_NOTES`: guns with a longer roll, batteries by four, musketry as one swell.
   The music (R297, ADR-1220; `src/shared/music.ts`, `src/app/music.ts`): three ambient layers made in code, no melody (peace:
   slow chords in D major and stray bells; crisis: a drone, a heartbeat, beating high tones; war: low strings in eighths in D minor
   at 96 bpm, timpani, a snare's roll, brass swells, high strings holding the chords (R306)), each phrase's notes from a hash

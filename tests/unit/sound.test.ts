@@ -23,15 +23,19 @@ import {
   FAR_FULL_KM,
   FAR_NONE_KM,
   FAR_NOTES,
+  FAR_OLD_NOTES,
   FAR_SOUNDS,
   farGain,
   farLevel,
   farShare,
   farVoiceOf,
+  OLD_FLIGHT,
   pickVoices,
+  POWDER_SOUNDS,
   RIFLES_SECONDS,
   RUMBLE_FAR_M,
   rumbleOf,
+  shotSound,
   type BattleHeard,
   type Note,
   CALL_GONGS, CALL_NOTES, CALL_SECONDS, callOfAlerts, callPace, COOLDOWN_SHARE, CUE_DETUNE, CUE_NOTES, cuePitch, CUE_WET, CUES, cueOfAlert, cueOfKind, cueOfNews, cueOfTicker, cueSeconds, cueSounds, DETUNE_CENTS, GAIN_SPREAD, LOUD_BURST, LOUD_EVERY, newsPace, NUCLEAR_CUES, OVER_ALERT, paceCall, paceCue, SOFT_CUES, SOFT_GAP, SPEED_STEPS, speedPitch, UI_GAP, UI_NOTES, UI_SOUNDS, uiSounds, variationOf, VOLUME_DB, VOLUME_DEFAULT, volumeGain, type Cue, type UiSound } from '../../src/shared/sound';
@@ -1608,9 +1612,67 @@ describe('sound cues (PLAN 3.12d)', () => {
       seen.push(`${s} ${play.shape}`);
     });
     expect(sound.battleVoices).toBe(kinds.length);
-    expect(count).toEqual([5, 3, 0, 0, 0, 2, 2, 3]);
+    expect(count).toEqual([5, 3, 0, 0, 0, 2, 2, 3, 0, 0, 0, 0]);
     // The five bursts of rifles: no two running of one shape.
     const rifles = seen.filter((x) => x.startsWith('smallArms'));
     rifles.forEach((x, i) => i > 0 && expect(x).not.toBe(rifles[i - 1]));
+  });
+
+  // ROADMAP R556 (ADR-1456): where guns fire black powder a shot has the sound of its time, and no other: a line's volley, a field gun, a broadside, horse sallying.
+  it('every shot of a time of black powder has a sound of its own time, and 1938 its own as before (R556)', () => {
+    const named = (weapon: number, rides = false): string => BATTLE_SOUNDS[shotSound(weapon, true, rides)]!;
+    expect(named(Weapon.smallArms)).toBe('volley');
+    expect(named(Weapon.smallArms, true)).toBe('charge');
+    expect(named(Weapon.shell)).toBe('fieldGun');
+    expect(named(Weapon.cannon)).toBe('fieldGun');
+    expect(named(Weapon.naval)).toBe('broadside');
+    for (const w of Object.values(Weapon)) {
+      for (const rides of [false, true]) {
+        expect(POWDER_SOUNDS as readonly string[], `weapon ${w}`).toContain(named(w, rides));
+        // Whoever rides in 1938 fires as the rest.
+        expect(shotSound(w, false, rides), `weapon ${w}`).toBe(w);
+      }
+    }
+    // What a play is comes of its sound's index: 1938's eight stand where they stood.
+    expect(BATTLE_SOUNDS.slice(0, 8)).toEqual(['smallArms', 'cannon', 'shell', 'naval', 'torpedo', 'dogfight', 'bombs', 'flak']);
+    expect(BATTLE_SOUNDS.slice(8)).toEqual([...POWDER_SOUNDS]);
+  });
+
+  it('no gun of black powder begins with the crack of a rifle; a line is ten muskets and a broadside seven guns; what a gun fired lands with its tracer (R556)', () => {
+    const each = <T>(s: (typeof BATTLE_SOUNDS)[number], of: (notes: readonly Note[]) => T): T[] => Array.from({ length: 600 }, (_, n) => of(battlePlay(s, n).notes));
+    const span = (xs: readonly number[]): [number, number] => [Math.min(...xs), Math.max(...xs)];
+    for (const s of POWDER_SOUNDS) {
+      const sharp = each(s, (notes) => notes.filter((n) => n.wave === 'noise' && (n.attack ?? 0) < 0.001).length);
+      // Timber breaks where a broadside lands, and nothing else is that sudden.
+      expect(Math.max(...sharp), s).toBe(0);
+      // A noise over a rifle's 2,300 Hz is spray alone.
+      const high = each(s, (notes) => notes.filter((n) => n.wave === 'noise' && n.filter === 'highpass').length);
+      expect(span(high), s).toEqual(s === 'broadside' ? [1, 1] : [0, 0]);
+    }
+    // A musket's report is a tenth of a second at the most, and falls; the roar they run together into is longer.
+    const shots = (notes: readonly Note[]): number => new Set(notes.filter((n) => n.wave === 'noise' && n.to !== undefined && n.dur <= 0.1).map((n) => n.at)).size;
+    expect(span(each('volley', shots))).toEqual([6, 10]);
+    const guns = (notes: readonly Note[]): number => notes.filter((n) => n.wave === 'noise' && n.to === 75).length;
+    expect(span(each('broadside', guns))).toEqual([1, 7]);
+    for (const [s, w] of [['fieldGun', Weapon.shell], ['broadside', Weapon.naval]] as const) {
+      const flight = LOOKS[w].flight / 1000;
+      expect(OLD_FLIGHT[s], s).toBeCloseTo(flight, 9);
+      expect(Math.min(...each(s, (notes) => notes.filter((n) => Math.abs(n.at - flight) < 1e-9).length)), s).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('of one snapshot two volleys at most are heard, and the guns before them (R556)', () => {
+    const of = (s: (typeof BATTLE_SOUNDS)[number]): number => BATTLE_SOUNDS.indexOf(s);
+    const v = (s: (typeof BATTLE_SOUNDS)[number], at: number) => ({ kind: of(s), at, pan: 0.5 });
+    const many = [...Array.from({ length: 12 }, (_, i) => v('volley', i)), v('charge', 3), v('fieldGun', 50), v('broadside', 60), v('fieldGun', 40)];
+    expect(pickVoices(many, 99).map((x) => [BATTLE_SOUNDS[x.kind], x.at])).toEqual([['broadside', 60], ['fieldGun', 40], ['fieldGun', 50], ['charge', 3], ['volley', 0], ['volley', 1]]);
+  });
+
+  it("the far front of black powder is guns and musketry of its own, as many notes or fewer than twice 1938's, each over in two seconds and a half (R556)", () => {
+    for (const s of FAR_SOUNDS) {
+      expect(FAR_OLD_NOTES[s], s).not.toEqual(FAR_NOTES[s]);
+      expect(FAR_OLD_NOTES[s].length, s).toBeLessThan(2 * FAR_NOTES[s].length);
+      for (const n of FAR_OLD_NOTES[s]) expect(n.at + n.dur, s).toBeLessThanOrEqual(2.5);
+    }
   });
 });

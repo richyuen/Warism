@@ -1288,3 +1288,119 @@ test("sound: the war's music, each section at every weight, is heard and never c
   process.stderr.write(rows.join('\n') + '\n');
   for (const check of checks) check();
 });
+
+// ROADMAP R556 (ADR-1456): the guns of 1805 and 1848 are their own. Read on sixteen plays of each, as the game plays them (the bars every battle sound has, under full scale, heard,
+// quieter than the nuke, over within its echo, are held to them by the tests above, which go through all of `BATTLE_SOUNDS`).
+/** The share of `left`'s energy above `hz`, by a filter of 24 dB an octave (`bassShare`'s of two poles counts a third of what lies at half its bound as above it). */
+function shareAbove(left: number[], rate: number, hz: number): number {
+  const energy = (x: readonly number[]): number => x.reduce((e, v) => e + v * v, 0);
+  return energy(highpass(left, rate, hz)) / energy(left);
+}
+/** How much of a sound's start is a crack: the highest sample above 2 kHz in its first 30 ms, from where it is first heard (a hundredth of its peak), as a share of its peak. */
+function crackShare(left: number[], rate: number): number {
+  const top = (x: readonly number[]): number => x.reduce((t, v) => Math.max(t, Math.abs(v)), 0);
+  const peak = top(left);
+  const from = left.findIndex((v) => Math.abs(v) > peak / 100);
+  return top(highpass(left, rate, 2000).slice(from, from + Math.round(0.03 * rate))) / peak;
+}
+
+test("sound: a volley's weight lies under a rifle's, a field gun rolls for over a second and cracks less than a tank's, a broadside is as low, horse is quieter than any of them (R556)", async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page);
+  const read = async (s: (typeof BATTLE_SOUNDS)[number]): Promise<{ rms: number[]; mid: number[]; bass: number[]; high: number[]; ring: number[]; crack: number[]; small: number[] }> => {
+    const got = { rms: [] as number[], mid: [] as number[], bass: [] as number[], high: [] as number[], ring: [] as number[], crack: [] as number[], small: [] as number[] };
+    for (let n = 0; n < PLAYS; n++) {
+      const r = await rendered(page, 'renderBattle', s, n);
+      const seconds = notesSeconds(battlePlay(s, n).notes);
+      got.rms.push(measure(r, seconds).rms);
+      const [low, top] = [shareAbove(r.left, r.sampleRate, 250), shareAbove(r.left, r.sampleRate, 2000)];
+      got.mid.push(low - shareAbove(r.left, r.sampleRate, 1500));
+      got.bass.push(1 - low);
+      got.high.push(top);
+      got.ring.push(ringSeconds(r.left, r.sampleRate));
+      got.crack.push(crackShare(r.left, r.sampleRate));
+      got.small.push(measure({ ...r, left: highpass(r.left, r.sampleRate, 300) }, seconds).rms);
+    }
+    return got;
+  };
+  const [volley, rifles, gun, tank, side, hooves] = [await read('volley'), await read('smallArms'), await read('fieldGun'), await read('cannon'), await read('broadside'), await read('charge')];
+  const row = (name: string, g: Awaited<ReturnType<typeof read>>): string =>
+    `${name}: rms ${span(g.rms, 4)}, above 300 Hz ${span(g.small, 4)}, under 250 Hz ${span(g.bass, 0, 100)} %, 250 to 1,500 Hz ${span(g.mid, 0, 100)} %, over 2 kHz ${span(g.high, 0, 100)} %, rings ${span(g.ring, 2)} s, a crack of ${span(g.crack, 0, 100)} % of its peak`;
+  process.stderr.write(['R556, sixteen plays each', row('volley', volley), row('rifles of 1938', rifles), row('field gun', gun), row('tank gun of 1938', tank), row('broadside', side), row('horse', hooves)].join('\n') + '\n');
+  // A line of muskets is a roar in the middle of the range, where a burst of rifles has next to nothing, and it does not begin with a crack.
+  expect(Math.min(...volley.mid)).toBeGreaterThan(0.5);
+  expect(Math.max(...volley.high)).toBeLessThan(Math.min(...rifles.high));
+  expect(Math.max(...rifles.mid)).toBeLessThan(0.1);
+  expect(Math.max(...volley.crack)).toBeLessThan(0.4);
+  expect(Math.min(...rifles.crack)).toBeGreaterThan(0.5);
+  // It is longer than a burst of rifles, any of the one against any of the other.
+  expect(Math.min(...volley.ring)).toBeGreaterThan(Math.max(...rifles.ring));
+  // A field gun is mostly bass and rolls for over a second; it cracks less than a tank gun.
+  expect(Math.min(...gun.bass)).toBeGreaterThan(0.5);
+  expect(Math.min(...gun.ring)).toBeGreaterThan(1);
+  expect(Math.max(...gun.crack)).toBeLessThan(0.15);
+  expect(Math.min(...tank.crack)).toBeGreaterThan(0.25);
+  // Apart by size as well: the quietest gun is twice the loudest volley or more; and horse is quieter than a volley, one with the other.
+  expect(Math.min(...gun.rms)).toBeGreaterThan(2 * Math.max(...volley.rms));
+  const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+  expect(mean(hooves.rms)).toBeLessThan(0.8 * mean(volley.rms));
+  expect(Math.min(...side.bass)).toBeGreaterThan(0.5);
+  // Each is heard on a speaker that plays nothing under 300 Hz.
+  for (const [name, g] of [['volley', volley], ['field gun', gun], ['broadside', side], ['horse', hooves]] as const) expect(Math.min(...g.small), name).toBeGreaterThan(0.004);
+});
+
+/**
+ * A battle of 1805 close by, the same every run (R556): three seconds at 50 m/px, ten snapshots a second, each with five volleys, two field guns, a troop of horse and every
+ * fifth a broadside, spread over its 100 ms and across the screen.
+ */
+function oldFight(): BattleHeard[] {
+  const of = (s: (typeof BATTLE_SOUNDS)[number]): number => BATTLE_SOUNDS.indexOf(s);
+  return Array.from({ length: 30 }, (_, i) => {
+    const now = 1000 + i * 100;
+    const kinds = [...Array<number>(5).fill(of('volley')), of('fieldGun'), of('fieldGun'), of('charge'), ...(i % 5 === 0 ? [of('broadside')] : [])];
+    return { now, metresPerPx: 50, engaged: 0, paused: false, powder: true, voices: kinds.map((kind, j) => ({ kind, at: now + ((i * 37 + j * 13) % 100), pan: ((i * 7 + j * 3) % 11) / 10 })) };
+  });
+}
+
+test('sound: a battle of black powder close by is loud and never clips, with all four sounds at once, at four places in its plays (R556)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const rows: string[] = [];
+  const got: [number, Measure, number][] = [];
+  for (const from of [0, 400, 1000, 1600]) {
+    const r = await rendered(page, 'renderBattleMix', oldFight(), null, 1, from);
+    const m = measure(r, 3);
+    const all = [...r.left, ...r.right];
+    const bent = all.filter((x) => Math.abs(x) > CLIP_KNEE).length / all.length;
+    rows.push(`the battle of black powder from play ${from}: peak ${m.peak.toFixed(3)}, rms ${m.rms.toFixed(4)}, ${(bent * 100).toFixed(2)} % of samples over the clip's knee`);
+    got.push([from, m, bent]);
+    const dir = process.env['SOUND_WAVS'];
+    if (dir && from === 0) writeFileSync(path.join(dir, 'battle-powder-50m.wav'), wav(r));
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+  for (const [from, m, bent] of got) {
+    expect(m.peak, `from play ${from}`).toBeLessThan(0.99);
+    expect(m.rms, `from play ${from}`).toBeGreaterThan(0.12);
+    expect(bent, `from play ${from}`).toBeLessThan(0.02);
+  }
+});
+
+// The far front's bars are R312's, read as there (the default volume, thirty formations in contact, at a desk's cut and at a phone's).
+test("sound: the far front of black powder holds the bars of 1938's: heard on a small speaker, under the music, dull (R312, R556)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const rows: string[] = [];
+  for (const [name, m] of [['desk', 1071], ['phone', 3846]] as const) {
+    const r = await rendered(page, 'renderBattleMix', farFront(m).map((b) => ({ ...b, powder: true })), null, 1, 0, false, VOLUME_DEFAULT);
+    const all = measure(r, 10);
+    const hi = measure({ ...r, left: highpass(r.left, r.sampleRate, 300) }, 10).rms;
+    const top = measure({ ...r, left: highpass(r.left, r.sampleRate, 3000) }, 10).rms;
+    rows.push(`R556 far front of black powder, a ${name}'s cut (${m} m/px): peak ${all.peak.toFixed(3)}, rms ${all.rms.toFixed(4)}, above 300 Hz ${hi.toFixed(4)}, above 3 kHz ${top.toFixed(4)}`);
+    writeWav(`far-front-powder-${name}`, r);
+    expect(hi, name).toBeGreaterThanOrEqual(0.003);
+    expect(all.rms, name).toBeLessThanOrEqual(0.01);
+    expect(all.peak, name).toBeLessThan(0.15);
+    expect(top / hi, name).toBeLessThan(0.15);
+  }
+  process.stderr.write(rows.join('\n') + '\n');
+});

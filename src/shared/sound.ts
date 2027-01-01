@@ -5,6 +5,7 @@
  */
 import { EventKind } from './events';
 import { REPORT_KINDS, type TickerRow } from './history';
+import { Weapon } from './unitLooks';
 
 /** The cues, the loudest news first: of several events in one message the first of these is heard. */
 export const CUES = ['nuke', 'alarm', 'war', 'death', 'capital', 'return', 'peace', 'town', 'air'] as const;
@@ -628,8 +629,21 @@ export const STEP_GAP = 0.22;
  * marks (a dogfight, bombs, flak), as the map shows them, heard as it shows them: panned by where on the screen,
  * louder as the camera comes down, a capped number at once. Under them a rumble whose loudness follows the fire.
  */
-export const BATTLE_SOUNDS = ['smallArms', 'cannon', 'shell', 'naval', 'torpedo', 'dogfight', 'bombs', 'flak'] as const;
+export const BATTLE_SOUNDS = ['smallArms', 'cannon', 'shell', 'naval', 'torpedo', 'dogfight', 'bombs', 'flak', 'volley', 'fieldGun', 'broadside', 'charge'] as const;
 export type BattleSound = (typeof BATTLE_SOUNDS)[number];
+/** Those of a time of black powder (ROADMAP R556), after 1938's: a sound's index is its plays' seed, so 1938's plays are what they were. */
+export const POWDER_SOUNDS = ['volley', 'fieldGun', 'broadside', 'charge'] as const satisfies readonly BattleSound[];
+export type PowderSound = (typeof POWDER_SOUNDS)[number];
+
+/**
+ * The sound of a shot of `weapon`, an index of `BATTLE_SOUNDS`: its own, or where guns fire black powder (`ScenarioInfo.powderSmoke`) its time's: a line's volley for small
+ * arms, horse sallying where the shooter rides, a field gun for artillery or a gun laid by sight, a broadside for a ship. There were no torpedoes: whatever else is asked for is a volley.
+ */
+export function shotSound(weapon: number, powder: boolean, rides: boolean): number {
+  if (!powder) return weapon;
+  const s: PowderSound = weapon === Weapon.shell || weapon === Weapon.cannon ? 'fieldGun' : weapon === Weapon.naval ? 'broadside' : rides ? 'charge' : 'volley';
+  return BATTLE_SOUNDS.indexOf(s);
+}
 
 /** A sound of a battle the view asks for: `kind` (an index of `BATTLE_SOUNDS`), when (ms, `performance.now`), where (0 left to 1 right). */
 export interface BattleVoice {
@@ -651,7 +665,137 @@ export interface BattleHeard {
   kmAcross?: number;
   /** Where on the screen each of those formations in contact is (0 left to 1 right): a far gun is panned to one of them. */
   contacts?: readonly number[];
+  /** The guns of the time fire black powder (R556): the far front's are its time's too. */
+  powder?: boolean;
 }
+
+/** A play's draw: slot `j`'s value, from `lo` to `hi`. */
+type Draw = (j: number, lo: number, hi: number) => number;
+
+/** When what a gun of black powder fired lands, seconds after the shot: as its tracer does on the map (`LOOKS` in render/fx/fire: a shell's flight, a ship's). */
+export const OLD_FLIGHT = { fieldGun: 0.42, broadside: 0.56 } as const;
+
+/**
+ * The guns of 1805 and 1848 (ROADMAP R556): black powder pushes where smokeless powder cracks. None of these begins with the crack of 1938's guns, which rises in half a millisecond
+ * (nothing here rises in under one); their weight lies lower than 1938's, and there are many of them at once:
+ * - volley (a line of muskets): six to ten flat reports, thick at the word and thinning out, that run together into a roar; its weight between 250 and 1,500 Hz, where rifles have
+ *   next to none; by the shape a whole line at once, by files down the line, two ranks, a company and its stragglers, skirmishers;
+ * - fieldGun (a six- or twelve-pounder): a push of low noise, a long boom, and its roll back from the hills for over a second; at 0.42 s, when its tracer lands, the ball strikes and
+ *   goes on in bounds, or a howitzer's shell bursts; no steel rings;
+ * - broadside (a ship's side): up to seven guns one after the other down the deck, and at 0.56 s timber breaking and spray;
+ * - charge (horse, sallying): hooves in threes, some of them close, harness, and a pistol or two.
+ */
+const POWDER_MAKERS: Readonly<Record<PowderSound, (shape: number, r: Draw) => Note[]>> = {
+  volley: (shape, r) => {
+    // When each musket goes, seconds: `n` over `over` seconds from `from`, thick at its start (`bend` over 1), each a little off its place.
+    const at: number[] = [];
+    const run = (from: number, n: number, over: number, bend: number, j: number): void => {
+      for (let i = 0; i < n; i++) at.push(from + over * Math.pow(i / (n - 1), bend) + (i === 0 ? 0 : r(j + i, 0, 0.7) * (over / n)));
+    };
+    if (shape === 0) run(0, 10, r(10, 0.26, 0.34), 1.7, 20); // the line at the word
+    else if (shape === 1) run(0, 10, r(10, 0.6, 0.72), 1, 20); // by files, down the line
+    else if (shape === 2) {
+      // Two ranks.
+      run(0, 5, 0.13, 1.5, 20);
+      run(r(10, 0.36, 0.46), 5, 0.15, 1.5, 30);
+    } else if (shape === 3) {
+      // A company, and its stragglers.
+      run(0, 7, 0.17, 1.4, 20);
+      at.push(r(40, 0.3, 0.36), r(41, 0.44, 0.54), r(42, 0.62, 0.72));
+    } else run(0, 6, r(10, 0.5, 0.62), 1.1, 20); // skirmishers
+    const last = Math.max(...at);
+    // So many together are as loud as fewer, each louder.
+    const level = Math.sqrt(10 / at.length);
+    const notes: Note[] = at.map((t, i) => {
+      const hz = r(50 + i, 640, 1100);
+      return { wave: 'noise', hz, to: hz * 0.5, at: t, dur: r(70 + i, 0.06, 0.1), gain: level * r(90 + i, 0.3, 0.44), q: 6, attack: 0.002 } satisfies Note;
+    });
+    // A snap over the first and two more, softer than a rifle's.
+    for (const i of [0, 3, 5]) notes.push({ wave: 'noise', hz: r(110 + i, 1900, 2600), at: at[i]!, dur: 0.02, gain: level * r(130 + i, 0.1, 0.15), filter: 'bandpass', q: 0.9, attack: 0.0015 });
+    // The roar they run together into, and the push of the first.
+    notes.push({ wave: 'noise', hz: r(11, 560, 680), to: 400, at: 0, dur: Math.min(1.2, last + r(12, 0.32, 0.4)), gain: shape === 4 ? 0.14 : 0.3, filter: 'bandpass', q: 0.9, attack: 0.02 });
+    notes.push({ wave: 'sine', hz: r(13, 150, 175), to: 85, at: 0, dur: 0.12, gain: 0.14, attack: 0.003 });
+    return notes;
+  },
+  fieldGun: (shape, r) => {
+    const size = r(10, 0.9, 1.1);
+    const lands = OLD_FLIGHT.fieldGun;
+    const gun = (t: number, k: number, j: number): Note[] => [
+      { wave: 'noise', hz: r(j, 820, 1000) * size, to: 85, at: t, dur: 0.46, gain: 0.72 * k, attack: 0.004 },
+      { wave: 'sine', hz: 128 * size, to: 52 * size, at: t, dur: 0.13, gain: 0.4 * k, attack: 0.004 },
+      { wave: 'sine', hz: 84 * size, to: 36 * size, at: t, dur: 0.95, gain: 0.62 * k, attack: 0.005 },
+      // What a small speaker plays of its boom.
+      { wave: 'sawtooth', hz: 104 * size, to: 50 * size, at: t, dur: 0.42, gain: 0.24 * k, lp: 330, attack: 0.005 },
+    ];
+    // Its roll back from the hills: three swells, each later, lower and softer.
+    const roll: Note[] = [
+      { wave: 'noise', hz: r(12, 300, 360), to: 110, at: r(13, 0.08, 0.14), dur: 0.5, gain: r(14, 1.1, 1.35), attack: 0.1 },
+      { wave: 'noise', hz: r(15, 260, 310), to: 150, at: r(16, 0.36, 0.46), dur: 0.6, gain: r(17, 0.85, 1.05), attack: 0.16, release: 0.4 },
+      { wave: 'noise', hz: r(18, 230, 270), to: 140, at: 0.68, dur: 0.51, gain: r(19, 0.8, 0.96), attack: 0.2, release: 0.25 },
+    ];
+    // The ball strikes the ground: a thud and the earth it throws.
+    const strike = (t: number, k: number, j: number): Note[] => [
+      { wave: 'sine', hz: r(j, 88, 104), to: 48, at: t, dur: 0.12, gain: 0.42 * k, attack: 0.002 },
+      { wave: 'noise', hz: r(j + 1, 480, 640), to: 180, at: t, dur: 0.13, gain: 0.5 * k, attack: 0.002 },
+    ];
+    // A howitzer's shell bursts: a crump, duller than an artillery shell's of 1938.
+    if (shape === 1) return [...gun(0, 1, 20), ...roll, { wave: 'sine', hz: 92, to: 40, at: lands, dur: 0.3, gain: 0.5, attack: 0.002 }, { wave: 'noise', hz: r(30, 1000, 1250), to: 130, at: lands, dur: 0.34, gain: 0.62, attack: 0.002 }];
+    // Two guns of the battery, the second a moment after; together as loud as the one.
+    if (shape === 2) return [...gun(0, 0.8, 20), ...gun(r(11, 0.11, 0.2), 0.6, 24), ...roll, ...strike(lands, 0.8, 30)];
+    // Canister: the balls sweep the ground.
+    if (shape === 3) return [...gun(0, 1, 20), ...roll, ...strike(lands, 0.5, 32), { wave: 'noise', hz: r(30, 1100, 1400), to: 700, at: lands + 0.02, dur: 0.26, gain: 0.3, filter: 'bandpass', q: 0.7, attack: 0.03 }];
+    // A ball, that bounds on.
+    return [...gun(0, 1, 20), ...roll, ...strike(lands, 1, 30), ...strike(lands + r(33, 0.13, 0.19), 0.6, 34)];
+  },
+  broadside: (shape, r) => {
+    // When each gun of the side goes: down the deck, both decks in two waves, a ragged few, a chaser alone.
+    const at: number[] = [];
+    if (shape === 0) for (let i = 0; i < 7; i++) at.push(i * 0.085 + (i === 0 ? 0 : r(20 + i, -0.02, 0.02)));
+    else if (shape === 1) for (let i = 0; i < 6; i++) at.push((i < 3 ? 0 : r(11, 0.3, 0.38)) + (i % 3) * 0.06 + (i === 0 ? 0 : r(20 + i, -0.012, 0.012)));
+    else if (shape === 2) at.push(0, r(20, 0.1, 0.16), r(21, 0.24, 0.32), r(22, 0.44, 0.54));
+    else at.push(0);
+    const k = Math.sqrt(4 / (at.length + 1));
+    const lands = OLD_FLIGHT.broadside;
+    const notes: Note[] = [];
+    at.forEach((t, i) => {
+      notes.push({ wave: 'noise', hz: r(30 + i, 520, 680), to: 75, at: t, dur: 0.5, gain: k * r(40 + i, 0.62, 0.78), attack: 0.004 });
+      // The body of every other gun: they run together under it.
+      if (i % 2 === 0) notes.push({ wave: 'sine', hz: r(50 + i, 60, 72), to: 34, at: t, dur: 0.5, gain: k * r(60 + i, 0.62, 0.8), attack: 0.005 });
+    });
+    // The first gun's, for a speaker that plays nothing under 150 Hz.
+    notes.push({ wave: 'sawtooth', hz: 92, to: 46, at: 0, dur: 0.4, gain: 0.2, lp: 320, attack: 0.005 });
+    // Where they land: timber breaks twice, and water falls back.
+    notes.push({ wave: 'noise', hz: r(12, 1100, 1500), to: 500, at: lands, dur: 0.09, gain: r(13, 0.26, 0.36), filter: 'bandpass', q: 1.4, attack: 0.001 });
+    notes.push({ wave: 'noise', hz: r(14, 900, 1200), to: 420, at: lands + r(15, 0.07, 0.12), dur: 0.08, gain: r(16, 0.16, 0.24), filter: 'bandpass', q: 1.4, attack: 0.001 });
+    notes.push({ wave: 'noise', hz: 1700, to: 2600, at: lands + 0.04, dur: 0.5, gain: 0.13, filter: 'highpass', attack: 0.06 });
+    return notes;
+  },
+  charge: (shape, r) => {
+    // Hooves in threes, a gallop's: at an easy one, faster, two troops a little apart, or going by and away.
+    const beat = shape === 1 ? r(10, 0.3, 0.33) : r(10, 0.38, 0.44);
+    const starts = shape === 2 ? [0, r(11, 0.2, 0.26), r(12, 0.56, 0.64)] : [0, beat, 2 * beat];
+    const notes: Note[] = [];
+    starts.forEach((s, b) => {
+      const away = shape === 3 ? 1.1 - 0.22 * b : 1;
+      for (const [k, d] of [0, 0.095, 0.18].entries()) {
+        const j = 20 + b * 3 + k;
+        notes.push({ wave: 'noise', hz: r(j, 190, 290), at: s + d + (k === 0 ? 0 : r(j + 20, 0, 0.014)), dur: 0.06, gain: away * (k === 2 ? 1 : 0.74) * r(j + 40, 1.08, 1.3), filter: 'bandpass', q: 1.1, attack: 0.003 });
+      }
+      // The clop a small speaker plays, with the last of the three.
+      notes.push({ wave: 'noise', hz: r(80 + b, 560, 760), at: s + 0.18, dur: 0.04, gain: away * 0.5, filter: 'bandpass', q: 1.8, attack: 0.002 });
+    });
+    // Harness, and a pistol or two.
+    notes.push({ wave: 'triangle', hz: r(90, 2900, 3800), at: r(91, 0.1, 0.3), dur: 0.05, gain: 0.02, attack: 0.002 });
+    for (let i = 0; i < (shape === 3 ? 2 : 1); i++) {
+      const hz = r(95 + i, 900, 1300);
+      notes.push({ wave: 'noise', hz, to: hz * 0.5, at: i === 0 ? r(97, 0.3, 0.5) : r(98, 0.62, 0.8), dur: 0.09, gain: r(100 + i, 0.44, 0.56), filter: 'bandpass', q: 0.8, attack: 0.002 });
+    }
+    return notes;
+  },
+};
+
+/** An old sound as written: its first shape with every draw at its middle. */
+const written = (s: PowderSound): Note[] => POWDER_MAKERS[s](0, (_j, lo, hi) => (lo + hi) / 2);
 
 /**
  * Close fire is percussive (R294, the user's ask): every gun begins with a crack, high-passed noise of a few milliseconds that
@@ -739,6 +883,10 @@ export const BATTLE_NOTES: Readonly<Record<BattleSound, readonly Note[]>> = {
     { wave: 'noise', hz: 2500, at: 0.25, dur: 0.025, gain: 0.75, filter: 'highpass', attack: 0.0005 },
     { wave: 'noise', hz: 1400, to: 450, at: 0.25, dur: 0.12, gain: 0.5, attack: 0.001 },
   ],
+  volley: written('volley'),
+  fieldGun: written('fieldGun'),
+  broadside: written('broadside'),
+  charge: written('charge'),
 };
 
 /** Each battle sound's share of the room (R296: by size; a heavy gun's echo carries, rifles are near and dry). */
@@ -751,6 +899,10 @@ export const BATTLE_WET: Readonly<Record<BattleSound, number>> = {
   dogfight: 0.3,
   bombs: 0.4,
   flak: 0.3,
+  volley: 0.3,
+  fieldGun: 0.55,
+  broadside: 0.5,
+  charge: 0.12,
 };
 
 /**
@@ -766,9 +918,9 @@ export const BATTLE_WET: Readonly<Record<BattleSound, number>> = {
  * at most as loud as written, their low thumps a little under. The written sounds (`BATTLE_NOTES`) are no longer what
  * is played: the four guns' plays are made from them, the others anew to their pattern.
  */
-export const BATTLE_DETUNE: Readonly<Record<BattleSound, number>> = { smallArms: 200, cannon: 30, shell: 30, naval: 30, torpedo: 30, dogfight: 150, bombs: 60, flak: 200 };
+export const BATTLE_DETUNE: Readonly<Record<BattleSound, number>> = { smallArms: 200, cannon: 30, shell: 30, naval: 30, torpedo: 30, dogfight: 150, bombs: 60, flak: 200, volley: 120, fieldGun: 30, broadside: 30, charge: 120 };
 /** How many shapes each battle sound has (three or more: `battleShape`). */
-export const BATTLE_SHAPES: Readonly<Record<BattleSound, number>> = { smallArms: 6, cannon: 4, shell: 4, naval: 4, torpedo: 4, dogfight: 4, bombs: 4, flak: 4 };
+export const BATTLE_SHAPES: Readonly<Record<BattleSound, number>> = { smallArms: 6, cannon: 4, shell: 4, naval: 4, torpedo: 4, dogfight: 4, bombs: 4, flak: 4, volley: 5, fieldGun: 4, broadside: 4, charge: 4 };
 
 /** A play of a battle sound. */
 export interface BattlePlay {
@@ -819,9 +971,6 @@ export function battleShape(s: BattleSound, n: number): number {
 
 /** To the last crack of a burst of rifles at most this long: its ring half a second under a tank gun's on every pair of plays read (R296: 16 of each in `soundRender`, 96 measured). */
 export const RIFLES_SECONDS = 0.24;
-
-/** A play's draw: slot `j`'s value, from `lo` to `hi`. */
-type Draw = (j: number, lo: number, hi: number) => number;
 
 /** A play's notes by its shape (0 is the nearest to the written sound: its notes moved a little; of rifles, its rattle one crack shorter). */
 const BATTLE_MAKERS: Readonly<Record<BattleSound, (shape: number, r: Draw) => Note[]>> = {
@@ -984,6 +1133,7 @@ const BATTLE_MAKERS: Readonly<Record<BattleSound, (shape: number, r: Draw) => No
     });
     return notes;
   },
+  ...POWDER_MAKERS,
 };
 
 /** The `n`th play of battle sound `s` (of that sound's plays, from 0): the same sound for the same two, whoever asks. */
@@ -1009,7 +1159,7 @@ export const BATTLE_CLOSE_M = 15;
 export const RUMBLE_FAR_M = 2000;
 
 /** How heavy a battle sound is: of more than the cap, the heaviest are heard (ships' guns before rifles). */
-const WEIGHT: Readonly<Record<BattleSound, number>> = { naval: 7, bombs: 6, shell: 5, torpedo: 4, cannon: 3, flak: 2, dogfight: 1, smallArms: 0 };
+const WEIGHT: Readonly<Record<BattleSound, number>> = { naval: 7, bombs: 6, shell: 5, torpedo: 4, cannon: 3, flak: 2, dogfight: 1, smallArms: 0, broadside: 7, fieldGun: 5, charge: 1, volley: 0 };
 
 /** The battle's gain at its closest (R294, the user's ask: louder close fire; 1 before). */
 export const BATTLE_CLOSE_GAIN = 1.6;
@@ -1033,7 +1183,7 @@ export function rumbleOf(m: number, voicesPerSecond: number, engaged: number): n
 
 /**
  * Which of a snapshot's voices are heard (R292c): at most `room` of them (what is left of the second's), and of those at
- * most `BATTLE_VOICES_AT_ONCE`; the heaviest first, of one weight the earliest; a crackle of small arms at most two.
+ * most `BATTLE_VOICES_AT_ONCE`; the heaviest first, of one weight the earliest; a crackle of small arms at most two, and so a line's volley.
  */
 export function pickVoices(voices: readonly BattleVoice[], room: number): BattleVoice[] {
   const n = Math.max(0, Math.min(room, BATTLE_VOICES_AT_ONCE));
@@ -1042,7 +1192,7 @@ export function pickVoices(voices: readonly BattleVoice[], room: number): Battle
   let small = 0;
   for (const v of sorted) {
     if (out.length >= n) break;
-    if (v.kind === 0 && ++small > 2) continue;
+    if (WEIGHT[BATTLE_SOUNDS[v.kind]!] === 0 && ++small > 2) continue;
     out.push(v);
   }
   return out;
@@ -1085,6 +1235,33 @@ export const FAR_NOTES: Readonly<Record<FarSound, readonly Note[]>> = {
     { wave: 'noise', hz: 800, at: 0.46, dur: 0.045, gain: 0.36, filter: 'bandpass', q: 1, attack: 0.005 },
     { wave: 'noise', hz: 950, at: 0.58, dur: 0.045, gain: 0.4, filter: 'bandpass', q: 1, attack: 0.005 },
     { wave: 'noise', hz: 900, to: 650, at: 0, dur: 0.9, gain: 0.06, filter: 'bandpass', q: 0.7, attack: 0.25 },
+  ],
+};
+
+/** The far front of a time of black powder (ROADMAP R556): a gun's boom with a longer roll, a battery's by four, and musketry as one long tearing swell in place of rifles' pops. */
+export const FAR_OLD_NOTES: Readonly<Record<FarSound, readonly Note[]>> = {
+  gun: [
+    { wave: 'noise', hz: 360, to: 250, at: 0, dur: 0.4, gain: 0.95, filter: 'bandpass', q: 1, attack: 0.035 },
+    { wave: 'noise', hz: 560, to: 380, at: 0, dur: 0.16, gain: 0.34, filter: 'bandpass', q: 1, attack: 0.02 },
+    { wave: 'sine', hz: 130, to: 70, at: 0, dur: 0.42, gain: 0.045, attack: 0.035 },
+    { wave: 'noise', hz: 420, to: 280, at: 0.16, dur: 1.7, gain: 0.13, filter: 'bandpass', q: 0.7, attack: 0.4 },
+  ],
+  battery: [
+    { wave: 'noise', hz: 350, to: 240, at: 0, dur: 0.34, gain: 0.76, filter: 'bandpass', q: 1, attack: 0.035 },
+    { wave: 'noise', hz: 380, to: 260, at: 0.19, dur: 0.34, gain: 0.67, filter: 'bandpass', q: 1, attack: 0.035 },
+    { wave: 'noise', hz: 330, to: 230, at: 0.35, dur: 0.34, gain: 0.72, filter: 'bandpass', q: 1, attack: 0.035 },
+    { wave: 'noise', hz: 370, to: 250, at: 0.58, dur: 0.36, gain: 0.61, filter: 'bandpass', q: 1, attack: 0.035 },
+    { wave: 'sine', hz: 125, to: 68, at: 0, dur: 0.6, gain: 0.04, attack: 0.04 },
+    { wave: 'noise', hz: 420, to: 280, at: 0.5, dur: 1.6, gain: 0.12, filter: 'bandpass', q: 0.7, attack: 0.4 },
+  ],
+  crackle: [
+    // Musketry: a swell that tears, and falls off in single shots.
+    { wave: 'noise', hz: 900, to: 620, at: 0, dur: 0.95, gain: 0.34, filter: 'bandpass', q: 0.8, attack: 0.16 },
+    { wave: 'noise', hz: 1150, to: 800, at: 0.05, dur: 0.5, gain: 0.16, filter: 'bandpass', q: 1, attack: 0.1 },
+    { wave: 'noise', hz: 700, at: 0.12, dur: 0.06, gain: 0.34, filter: 'bandpass', q: 1, attack: 0.006 },
+    { wave: 'noise', hz: 780, at: 0.31, dur: 0.06, gain: 0.3, filter: 'bandpass', q: 1, attack: 0.006 },
+    { wave: 'noise', hz: 660, at: 0.74, dur: 0.06, gain: 0.3, filter: 'bandpass', q: 1, attack: 0.006 },
+    { wave: 'noise', hz: 740, at: 0.98, dur: 0.06, gain: 0.24, filter: 'bandpass', q: 1, attack: 0.006 },
   ],
 };
 

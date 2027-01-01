@@ -33,6 +33,7 @@ import {
   cuePitch,
   cueSeconds,
   FAR_NOTES,
+  FAR_OLD_NOTES,
   FAR_VOICES_A_SECOND,
   farGain,
   farShare,
@@ -799,7 +800,7 @@ export class Sound {
       const due = Math.max(this.farLast + wait * v.wait, b.now);
       if (due >= b.now + FAR_AHEAD * 1000) break;
       const pan = contacts.length > 0 ? contacts[v.contact]! * 2 - 1 : 0;
-      playNotes(bus, FAR_NOTES[v.sound], at + 0.01 + (due - b.now) / 1000, this.far, 0, v.pitch, v.gain * FAR_GAIN, pan);
+      playNotes(bus, (b.powder ? FAR_OLD_NOTES : FAR_NOTES)[v.sound], at + 0.01 + (due - b.now) / 1000, this.far, 0, v.pitch, v.gain * FAR_GAIN, pan);
       this.farLast = due;
       this.farVoices++;
     }
