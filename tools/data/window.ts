@@ -1,7 +1,7 @@
 // The files of a map that is a window on the globe (ROADMAP R531, ADR-1422): `public/data/<name>/`, cut from the globe's own as
 // shipped. At the sizes whose cells are the globe's (S, M, L) they are the globe's cells and no others, so that a
 // state has the land there that it has on the globe; the finest has cells half as wide as the globe's finest (`CUT_W` across):
-//    - landmask: the globe's fine mask, cut (two pixels to a cell of the finest);
+//    - landmask: the globe's fine mask, cut (two pixels to a cell of the finest); shore: its coast's finer bits, out of the globe's (R515);
 //    - provinces: the outlines (`admin1-geometry`) filled at the finest, the globe's rasters cut at the others; the table and the ids are
 //      those of the provinces that are on the window, in the globe's order;
 //    - terrain: land and water by the mask at the finest (`finerLand`), its ground out of the sources there (`finest.ts`, R541);
@@ -15,8 +15,9 @@ import { decodeElevation, encodeElevation, OCEAN_QUANTUM_M } from '../../src/sha
 import { isLand } from '../../src/shared/terrain';
 import { buildProvinceRaster, loadProvinces } from '../../src/sim/data/provinces';
 import { CUT_W, frameOf, unproject, WINDOWS } from '../../src/sim/data/projection';
-import { earthAsset, earthLandMask } from '../headless/assets';
+import { earthAsset, earthLandMask, mapFineShore } from '../headless/assets';
 import { buildFinest, LAND_QUANTUM_M } from './finest';
+import { cutShore } from './shore';
 import { landFraction, type Sources } from './terrain';
 import { applyCrossings, type StraitDef } from '../../src/sim/data/terrain';
 import { makeNavGrid, neighbours4 } from '../../src/sim/nav/grid';
@@ -57,6 +58,8 @@ export async function windowFiles(name: keyof typeof WINDOWS, pack: (b: Uint8Arr
   const maskRect = rect(mask.w);
   const bits = cutBits(mask.bits, mask.w, maskRect);
   add(`landmask-${maskRect[2]}x${maskRect[3]}.bits.wsz`, 'landmask', maskRect[2], maskRect[3], 'gzip(bitset, LSB-first, row-major)', bits);
+  const shore = cutShore(mask, mapFineShore('earth'), { w: maskRect[2], h: maskRect[3], bits }, maskRect[0], maskRect[1]);
+  add(`shore-${maskRect[2]}x${maskRect[3]}.u16.wsz`, 'shore', maskRect[2], maskRect[3], 'gzip(u16 a pixel of the land mask by a coast, little-endian; src/shared/fineShore.ts)', new Uint8Array(shore.buffer));
 
   // The provinces: those of the globe with a cell or their label point on the window.
   const all = JSON.parse(earthAsset('admin1-meta').toString('utf8')) as Admin1Meta[];

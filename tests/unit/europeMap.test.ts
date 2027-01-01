@@ -7,6 +7,7 @@ import europeMap from '../../data/maps/europe/map.json';
 import cities from '../../data/scenarios/1848/cities.json';
 import type { Admin1Meta } from '../../src/shared/admin1';
 import { decodeElevation } from '../../src/shared/elevation';
+import { byCoast, fineBit, FINER, WORD } from '../../src/shared/fineShore';
 import { maskBit } from '../../src/shared/landMask';
 import { geometryOf, mapSizes, olderSize } from '../../src/shared/scenarios';
 import { isLand, Terrain, TERRAIN_IDS } from '../../src/shared/terrain';
@@ -19,7 +20,7 @@ import { Sim } from '../../src/sim/sim';
 import { orderMove } from '../../src/sim/systems/movement';
 import { HOLD_TICKS, holdHours, PRESSURE_RADIUS, territorySystem } from '../../src/sim/systems/territory';
 import { laneOf, navOf, seaOf, World } from '../../src/sim/world';
-import { loadAssets, mapAsset, mapLandMask } from '../../tools/headless/assets';
+import { landMaskFile, loadAssets, mapAsset, mapFineShore } from '../../tools/headless/assets';
 import statesJson from '../fixtures/states1848.json';
 
 // ROADMAP R531, ADR-1422: a map that is a window on the globe, with cells of its own size: Europe, which 1848 is on. At the sizes whose cells
@@ -141,7 +142,7 @@ describe('a window on the globe', () => {
     for (const kind of ['provinces', 'terrain', 'elevation']) expect(manifest.assets.filter((a) => a.kind === kind).map((a) => `${a.width}×${a.height}`)).toEqual([...europeMap.sizes].reverse().map((s) => `${s.w}×${s.h}`));
     // What its game asks for is no more than the globe's was at the size it was played at (9.3 MB).
     const own = geometryOf('1848').w;
-    const asked = manifest.assets.filter((a) => ['landmask', 'admin1-meta'].includes(a.kind) || a.width === own).reduce((s, a) => s + a.bytes, 0);
+    const asked = manifest.assets.filter((a) => ['landmask', 'shore', 'admin1-meta'].includes(a.kind) || a.width === own).reduce((s, a) => s + a.bytes, 0);
     expect(asked).toBeLessThan(3_000_000);
   });
 
@@ -159,12 +160,25 @@ describe('a window on the globe', () => {
     expect(firstOff(gw, (p, q) => own[ids[p]!] !== all[allIds[q]!]), id).toBe(-1);
   });
 
-  it('its fine coast is the globe\'s, pixel for pixel', () => {
-    const [mask, globe] = [mapLandMask('europe'), mapLandMask('earth')];
+  it('its fine coast is the globe\'s, pixel for pixel, and by a coast finer bit for finer bit (R515)', () => {
+    const [mask, globe] = [landMaskFile('europe'), landMaskFile('earth')];
     const k = globe.w / CUT_W;
     expect([mask.w, mask.h]).toEqual([W * k, H * k]);
     let off = 0;
     for (let y = 0; y < mask.h; y++) for (let x = 0; x < mask.w; x++) if (maskBit(mask, x, y) !== maskBit(globe, x + X0 * k, y + Y0 * k)) off++;
+    expect(off).toBe(0);
+    const [own, all] = [mapFineShore('europe'), mapFineShore('earth')];
+    let n = 0;
+    byCoast(mask, (first, are) => {
+      const y = Math.floor(first / mask.w);
+      for (let b = 0; b < WORD; b++) {
+        if (((are >> b) & 1) === 0) continue;
+        const x = first - y * mask.w + b;
+        n++;
+        for (let j = 0; j < FINER; j++) for (let i = 0; i < FINER; i++) if (fineBit(mask, own, x * FINER + i, y * FINER + j) !== fineBit(globe, all, (x + X0 * k) * FINER + i, (y + Y0 * k) * FINER + j)) off++;
+      }
+    });
+    expect(n).toBeGreaterThan(200_000);
     expect(off).toBe(0);
   });
 });

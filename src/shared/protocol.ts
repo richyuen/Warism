@@ -1,4 +1,5 @@
 import type { GameOptions } from './gameOptions';
+import type { FineShore } from './fineShore';
 import type { LandMask } from './landMask';
 /**
  * Main ↔ worker messages (SPEC §2.3) and the snapshot layout (SPEC §2.4).
@@ -517,9 +518,10 @@ export type FromWorker =
   | { type: 'elevation'; w: number; h: number; data: Int16Array }
   /**
    * The fine land mask the world was built with (PLAN 2.9a): a copy for the page, which draws the
-   * coast of T2 and T3 from it. Sent once after `mapLayers`; a world without one sends none.
+   * coast of T2 and T3 from it. Sent once after `mapLayers`; a world without one sends none. `shore`: the coast's finer
+   * bits (ROADMAP R515), absent where their file did not come.
    */
-  | { type: 'landMask'; mask: LandMask }
+  | { type: 'landMask'; mask: LandMask; shore?: FineShore }
   /** Custom pixel flags (PLAN 1.37b): [nation, runs][] (runs as in `setFlag`), after init and on change. */
   | { type: 'flags'; custom: [number, number[]][]; identities: [number, string][] }
   /** City dots and names again after editor city edits (PLAN 1.36). */

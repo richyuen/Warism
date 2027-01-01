@@ -15,6 +15,7 @@ import { deriveNationLabels } from './deriveLabels';
 import terrainJson from '../../data/terrain.json' with { type: 'json' };
 import { buildLandCoverage } from '../shared/landCoverage';
 import { decodeElevation } from '../shared/elevation';
+import { fineShore, type FineShore } from '../shared/fineShore';
 import type { LandMask } from '../shared/landMask';
 import { EVENT_STRIDE, EventKind, FIRE_STRIDE, FireField } from '../shared/events';
 import { frameOf, hatNumber, symbolOf, type UnitTypeLook, Weapon, weaponOf, wornBy, wreckOf } from '../shared/unitLooks';
@@ -909,10 +910,13 @@ export class SimServer {
       const store = new AssetStore(msg.assetBase);
       const { w } = geometryOf(msg.init.scenario, msg.init.options?.size);
       // The fine land mask with the rest: the world is built on it (PLAN 2.9a).
+      const shore = store.load('shore').then((s) => s.bytes, () => null);
       const [provinces, meta, terrain, mask] = await Promise.all([store.load('provinces', w), store.load('admin1-meta'), store.load('terrain', w), store.load('landmask')]);
       const landMask: LandMask = { w: mask.asset.width, h: mask.asset.height ?? mask.asset.width / 2, bits: mask.bytes };
+      // The mask as its file has it, before the world gives it its islets: the coast's finer bits go by that (ROADMAP R515).
+      const asFile: LandMask = { ...landMask, bits: landMask.bits.slice() };
       this.startSim({ ...msg.init, assets: { provinces: provinces.bytes, admin1Meta: meta.bytes, terrain: terrain.bytes, landMask } }, msg.reqId, msg.loads);
-      void this.sendMapLayers(store, landMask);
+      void this.sendMapLayers(store, landMask, asFile, shore);
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
       this.post({ type: 'error', reqId: msg.reqId, message: error.message, stack: error.stack ?? '' }, []);
@@ -920,7 +924,7 @@ export class SimServer {
   }
 
   /** Builds and sends the renderer's static layers (fine land coverage, terrain) once. */
-  private async sendMapLayers(store: AssetStore, mask: LandMask): Promise<void> {
+  private async sendMapLayers(store: AssetStore, mask: LandMask, asFile: LandMask, shore: Promise<Uint8Array | null>): Promise<void> {
     try {
       const { world } = this.sim!;
       const factor = Math.max(1, Math.round(mask.w / (2 * world.cells.w)));
@@ -950,10 +954,24 @@ export class SimServer {
     } catch {
       /* the cell-resolution coast stays: no fine layers */
     }
-    // A copy for the page (the worker's own is the world's): 17 MB, once.
-    const bits = mask.bits.slice();
-    this.post({ type: 'landMask', mask: { w: mask.w, h: mask.h, bits } }, [bits.buffer]);
-    await this.sendElevation(store);
+    await Promise.all([this.sendMask(mask, asFile, shore), this.sendElevation(store)]);
+  }
+
+  /**
+   * The mask for the page, in the copy that was kept of its file (the worker's own is the world's: 17 MB, once), and the coast's finer bits with it where
+   * their file has come (ROADMAP R515); without it the coast is the mask's alone.
+   */
+  private async sendMask(mask: LandMask, asFile: LandMask, shore: Promise<Uint8Array | null>): Promise<void> {
+    const got = await shore;
+    let fine: FineShore | null = null;
+    try {
+      if (got) fine = fineShore(asFile, new Uint16Array(got.buffer, got.byteOffset, got.byteLength / 2));
+    } catch {
+      /* another mask's */
+    }
+    const { w, h, bits } = asFile;
+    bits.set(mask.bits);
+    this.post({ type: 'landMask', mask: { w, h, bits }, ...(fine ? { shore: fine } : {}) }, [bits.buffer, ...(fine ? [fine.which.buffer, fine.rows.buffer] : [])]);
   }
 
   /** The elevation level of the map's size, for the hillshade (PLAN 2.8a). After the map layers: the map does not wait for it. */

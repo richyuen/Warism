@@ -183,6 +183,8 @@ test('an atoll smaller than a pixel of the mask is land in the picture, zoomed o
     expect(ink, `the ink of ${name}'s coast`).toBeGreaterThan(40);
     // 400 and 1,600: the mask's (T2, T3), the ground's colours.
     for (const scale of [400, 1600]) expect(dist(await pixelAt(page, cx + 0.5, cy + 0.5, scale), sea), `${name} at ${scale} px to a cell`).toBeGreaterThan(40);
+    // And as far as it goes: the coast's finer bits (R515) are the file's, which knows of no islet; there its own pixels count. A quarter of one within its shore.
+    for (const y of [0.25 / 8, 1 - 0.25 / 8]) expect(dist(await pixelAt(page, cx + 4.5 / 8, cy + y, 400), sea), `${name} by its shore, ${y}`).toBeGreaterThan(40);
     // And the sea is still there: two cells to the west (at T2 the sea's colour by its depth, PLAN 4.7f).
     const west = await pixelAt(page, cx - 1.5, cy + 0.5, 400);
     const k = Math.min(SEA_SHALLOW, Math.max(SEA_DEEP, (west[0]! + west[1]! + west[2]!) / (sea[0]! + sea[1]! + sea[2]!)));

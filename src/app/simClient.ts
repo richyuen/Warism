@@ -11,6 +11,7 @@ import type { GameSeaBattle } from '../shared/gameSeaBattle';
 import { unpackTimeLapse, type TimeLapse } from '../shared/timeLapse';
 import type { Command } from '../shared/commands';
 import type { HistoryRow } from '../shared/history';
+import type { FineShore } from '../shared/fineShore';
 import type { LandMask } from '../shared/landMask';
 import { geometryOf } from '../shared/scenarios';
 import type { EconomyBreakdown, FortInfo, RefusedBase, SeaHint } from '../shared/protocol';
@@ -143,8 +144,8 @@ export class SimClient {
     if (msg.type === 'landMask') {
       // Kept only until it is taken (PLAN 7.1l7): the view puts it on the GPU and keeps its coast,
       // and 16.8 MB held here as well would be a second copy in the page.
-      this.landMask = this.landMaskListeners.size > 0 ? null : msg.mask;
-      for (const l of this.landMaskListeners) l(msg.mask);
+      this.landMask = this.landMaskListeners.size > 0 ? null : { mask: msg.mask, shore: msg.shore };
+      for (const l of this.landMaskListeners) l(msg.mask, msg.shore);
       return;
     }
     if (msg.type === 'refused') {
@@ -295,13 +296,13 @@ export class SimClient {
     return () => this.layerListeners.delete(l);
   }
 
-  /** The fine land mask the world was built with (PLAN 2.9a), until a listener takes it (PLAN 7.1l7); null before, after, and for a world without one. */
-  landMask: LandMask | null = null;
-  private readonly landMaskListeners = new Set<(m: LandMask) => void>();
-  onLandMask(l: (m: LandMask) => void): () => void {
+  /** The fine land mask the world was built with (PLAN 2.9a) and its coast's finer bits (ROADMAP R515), until a listener takes it (PLAN 7.1l7); null before, after, and for a world without one. */
+  landMask: { mask: LandMask; shore: FineShore | undefined } | null = null;
+  private readonly landMaskListeners = new Set<(m: LandMask, shore: FineShore | undefined) => void>();
+  onLandMask(l: (m: LandMask, shore: FineShore | undefined) => void): () => void {
     this.landMaskListeners.add(l);
     if (this.landMask) {
-      l(this.landMask);
+      l(this.landMask.mask, this.landMask.shore);
       this.landMask = null;
     }
     return () => this.landMaskListeners.delete(l);

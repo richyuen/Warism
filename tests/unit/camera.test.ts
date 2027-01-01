@@ -224,6 +224,15 @@ describe('map border width', () => {
   });
 });
 
+describe("the coast's finer bits by zoom (ROADMAP R515)", () => {
+  it('draw none of it under 1.6 px to a pixel of the land mask, all of it from 3, and between the two more and more', async () => {
+    const { fineShoreShare } = await import('../../src/render/map/MapRenderer');
+    expect([0.05, 1, 1.6, 3, 50].map(fineShoreShare)).toEqual([0, 0, 0, 1, 1]);
+    expect(fineShoreShare(2.3)).toBeCloseTo(0.5, 9);
+    for (let px = 1.6; px < 3; px += 0.1) expect(fineShoreShare(px + 0.1)).toBeGreaterThan(fineShoreShare(px));
+  });
+});
+
 describe('what comes in by px a cell (ROADMAP R533)', () => {
   it("on cells finer than the globe's finest, from as far as there: a border, a capital's flag; on the globe's own sizes by their own cells", () => {
     const at = (scale: number, px: number): number => {

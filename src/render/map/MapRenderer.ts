@@ -5,6 +5,7 @@
  */
 import * as twgl from 'twgl.js';
 import { splitCoord, type Camera } from '../camera';
+import { TILE_PIXELS, TILE_ROWS, type FineShore } from '../../shared/fineShore';
 import type { LandMask } from '../../shared/landMask';
 import { LateProgram } from '../gl/lateProgram';
 import { farShade, FRONT_NATIONS, groundUniform, warTable } from './ground';
@@ -88,15 +89,20 @@ export class MapRenderer {
   fields = true;
   private readonly ground = groundUniform();
   /**
-   * The fine land mask (PLAN 2.9b): eight of its pixels to a texel, in bands of rows, a layer of
-   * a texture array each (PLAN 7.1l9); a 1×1 placeholder until it comes.
+   * The fine land mask (PLAN 2.9b): 32 of its pixels to a texel, in bands of rows, a layer of
+   * a texture array each (PLAN 7.1l9); a 1×1 placeholder until it comes. Below its rows the coast's finer bits (ROADMAP R515; `setLandMask`).
    */
   private maskTex: WebGLTexture;
-  private maskSize: [number, number] = [8, 1];
-  /** The mask's rows to a band, and its bands. */
+  private maskSize: [number, number] = [32, 1];
+  /** Texels to a row of it, its rows to a band, and its bands. */
+  private maskAcross = 1;
   private maskBand = 1;
   maskBands = 0;
   private hasMask = false;
+  /** The row of `maskTex` at which the coast's finer bits begin; 0: there are none. */
+  private shoreRow = 0;
+  /** Whether the coast is drawn by its finer bits close in (ROADMAP R515). Off: by the mask's pixels, as from afar (tests compare the two). */
+  fineShore = true;
 
   /** The ground of T2 and T3 is drawn where the zoom shows it: the switch is on and the land's height has come. */
   get groundOn(): boolean {
@@ -129,7 +135,7 @@ export class MapRenderer {
     this.unrestTex = this.makeTexture(gl.R8, gl.RED, gl.UNSIGNED_BYTE, 1, 1, new Uint8Array([0]), gl.NEAREST);
     this.falloutTex = this.makeTexture(gl.R8, gl.RED, gl.UNSIGNED_BYTE, 1, 1, new Uint8Array([0]), gl.NEAREST);
     this.elevationTex = this.makeTexture(gl.R16I, gl.RED_INTEGER, gl.SHORT, 1, 1, new Int16Array([0]), gl.NEAREST);
-    this.maskTex = this.makeBands(1, 1, 1, new Uint8Array([0]));
+    this.maskTex = this.makeBands(1, 1, 1);
   }
 
   /** Whether the map of T0 and T1 can be drawn without waiting for its program to compile. */
@@ -145,34 +151,61 @@ export class MapRenderer {
 
   /**
    * The fine land mask, for the coast of T2 and T3 (PLAN 2.9b). Its bits go to the GPU as they
-   * are, a byte to a texel: 2048 × 8192 for the Earth's. In bands of rows, as many as it takes
+   * are, 32 to a texel: 512 × 8192 for the Earth's. In bands of rows, as many as it takes
    * for a band to fit the GPU's largest texture (PLAN 7.1l9: a GPU of 4096 drew the coarse coast
-   * at T2 and T3, and nothing said so); WebGL2's least is 2048, four bands. Returns false, and
+   * at T2 and T3, and nothing said so); WebGL2's least is 2048. Returns false, and
    * the coast stays the coverage's, when not even a band fits.
+   *
+   * With `shore`, the coast's finer bits (ROADMAP R515), in the same texture below the mask's rows, as the pass has the sixteen
+   * textures a GPU need have and no room for more: first which tile holds a place's bits, the numbers of a row of tiles in as
+   * many of its rows as they take, then the tiles' own rows, a tile beside the other.
    */
-  setLandMask(mask: LandMask): boolean {
+  setLandMask(mask: LandMask, shore?: FineShore): boolean {
     const gl = this.gl;
-    const [tw, th] = [mask.w / 8, mask.h];
-    const max = this.maxTexture;
-    let bands = Math.max(1, Math.ceil(th / max));
-    while (th % bands !== 0) bands++;
-    if (!Number.isInteger(tw) || tw > max || th / bands > max || bands > (gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS) as number) || mask.w % this.w !== 0) return false;
+    const across = Math.ceil(mask.w / 32);
+    const perTiles = shore ? Math.ceil(shore.tw / across) : 0;
+    const tiles = shore ? shore.rows.length / TILE_ROWS : 0;
+    const rows = mask.h + (shore ? shore.th * perTiles + Math.ceil(tiles / across) * TILE_ROWS : 0);
+    const bands = Math.ceil(rows / this.maxTexture);
+    const band = Math.ceil(rows / bands);
+    if (mask.w % TILE_PIXELS !== 0 || across > this.maxTexture || bands > (gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS) as number) || mask.w % this.w !== 0) return false;
     gl.deleteTexture(this.maskTex);
-    this.maskTex = this.makeBands(tw, th / bands, bands, mask.bits);
+    this.maskTex = this.makeBands(across, band, bands);
+    /** Rows of the texture from `from` on, `across` texels each, over as many bands as they reach. */
+    const send = (from: number, data: Uint32Array): void => {
+      for (let r = 0, n = data.length / across; r < n; ) {
+        const at = (from + r) % band;
+        const k = Math.min(n - r, band - at);
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, at, Math.floor((from + r) / band), across, k, 1, gl.RED_INTEGER, gl.UNSIGNED_INT, data, r * across);
+        r += k;
+      }
+    };
+    send(0, wordsOf(mask, across));
+    if (shore) {
+      const which = new Uint32Array(across * perTiles * shore.th);
+      for (let t = 0; t < shore.th; t++) which.set(shore.which.subarray(t * shore.tw, (t + 1) * shore.tw), t * perTiles * across);
+      send(mask.h, which);
+      // The tiles stand side by side, so a row of the texture is of as many tiles as it is wide.
+      const lines = new Uint32Array(Math.ceil(tiles / across) * TILE_ROWS * across);
+      for (let i = 0; i < tiles; i++) for (let y = 0, at = Math.floor(i / across) * TILE_ROWS * across + (i % across); y < TILE_ROWS; y++, at += across) lines[at] = shore.rows[i * TILE_ROWS + y]!;
+      send(mask.h + which.length / across, lines);
+    }
     this.maskSize = [mask.w, mask.h];
-    this.maskBand = th / bands;
+    this.maskAcross = across;
+    this.maskBand = band;
     this.maskBands = bands;
+    this.shoreRow = shore ? mask.h : 0;
     this.hasMask = true;
     return true;
   }
 
-  /** An R8UI texture array of `layers` layers of `w` × `h`, from `data`, the layers one after another. */
-  private makeBands(w: number, h: number, layers: number, data: Uint8Array): WebGLTexture {
+  /** An empty R32UI texture array of `layers` layers of `w` × `h`, left bound. */
+  private makeBands(w: number, h: number, layers: number): WebGLTexture {
     const gl = this.gl;
     const t = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.R8UI, w, h, layers, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, data);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.R32UI, w, h, layers);
     for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.NEAREST);
     for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.CLAMP_TO_EDGE);
     return t;
@@ -424,9 +457,13 @@ export class MapRenderer {
       uMask: this.maskTex,
       uHasMask: this.hasMask ? 1 : 0,
       uMaskSize: this.maskSize,
+      uMaskAcross: this.maskAcross,
       uMaskBand: this.maskBand,
       uMaskPerCell: this.maskSize[0] / this.w,
       uFine: fine,
+      uFour: 4,
+      uShoreRow: this.shoreRow,
+      uShore: this.fineShore && this.shoreRow > 0 ? fineShoreShare((cam.scale * dpr * this.w) / this.maskSize[0]) : 0,
     });
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -455,6 +492,24 @@ export class MapRenderer {
     this.program.dispose();
     this.groundProgram.dispose();
   }
+}
+
+/** The mask's rows as numbers of 32 bits, `across` to a row, the first pixel the lowest bit: its own bytes where its rows are of whole ones. */
+function wordsOf(mask: LandMask, across: number): Uint32Array {
+  const bytes = mask.w / 8;
+  if (bytes === across * 4 && mask.bits.byteOffset % 4 === 0) return new Uint32Array(mask.bits.buffer, mask.bits.byteOffset, across * mask.h);
+  const out = new Uint8Array(across * 4 * mask.h);
+  for (let y = 0; y < mask.h; y++) out.set(mask.bits.subarray(y * bytes, (y + 1) * bytes), y * across * 4);
+  return new Uint32Array(out.buffer);
+}
+
+/**
+ * How much of the coast's curve is that of its finer bits at `pxPerMaskPx` device px to a mask pixel (ROADMAP R515): none under 1.6, where a finer pixel is under half
+ * a pixel on screen and its curve too narrow to be drawn smooth, all of it from 3 (800 m/px; a smoothstep between).
+ */
+export function fineShoreShare(pxPerMaskPx: number): number {
+  const t = Math.min(1, Math.max(0, (pxPerMaskPx - 1.6) / 1.4));
+  return t * t * (3 - 2 * t);
 }
 
 /**

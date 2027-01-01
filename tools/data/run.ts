@@ -5,6 +5,7 @@
 //    servers add `Content-Encoding: gzip` to `.gz` files, which makes fetch return different bytes):
 //    - landmask-16384x8192.bits.wsz: 1-bit land mask (LSB-first, row-major) from NE 10m land,
 //      rasterized in Miller projection (src/sim/data/projection.ts, ADR-7);
+//    - shore-16384x8192.u16.wsz: the same outlines at four times that size for the mask's pixels by a coast (ROADMAP R515, tools/data/shore.ts);
 //    - elev-<w>x<h>.i16d.wsz: elevation pyramid (metres; src/shared/elevation.ts codec) from ETOPO
 //      2022 60″, box-averaged into Miller cells at 4096×2048 and halved down to 512×256; every
 //      level shipped since PLAN 7.1b7 (ADR-418; ADR-13 kept the 4096 level local).
@@ -45,6 +46,7 @@ import { earthAsset } from '../headless/assets';
 import { buildTerrain, halveTerrain, landFraction, terrainPreview, type Sources } from './terrain';
 import { extractZipEntry } from './zip';
 import { pack as gzip, sha256Of as sha256, type MapAsset as Asset } from './files';
+import { buildShore, type Outline } from './shore';
 import { windowFiles, windowSeas } from './window';
 import type { SeaSeed } from '../../src/sim/nav/seaZones';
 
@@ -122,13 +124,17 @@ function polygonsOf(g: Geometry): Position[][][] {
 /** Natural lakes kept as water: NE `Lake`/`Alkaline Lake` (reservoirs are mostly post-1938). */
 const LAKE_MAX_SCALERANK = 7;
 
-function buildLandMask(landJson: Uint8Array, lakesJson: Uint8Array): Uint8Array {
+/** The land mask's bits, and the outlines they are made from in the order they are laid. */
+function buildLandMask(landJson: Uint8Array, lakesJson: Uint8Array): { bits: Uint8Array; outlines: Outline[] } {
   const fc = JSON.parse(new TextDecoder().decode(landJson)) as { features: { geometry: Geometry }[] };
   const bits = new Uint8Array((MASK_W * MASK_H) / 8);
+  const outlines: Outline[] = [];
   let polys = 0;
   for (const f of fc.features) {
     for (const poly of polygonsOf(f.geometry)) {
-      rasterizePolygon(projectPolygon(poly, MASK_W, MASK_H), MASK_W, MASK_H, (y, x0, x1) => setBits(bits, MASK_W, y, x0, x1));
+      const rings = projectPolygon(poly, MASK_W, MASK_H);
+      rasterizePolygon(rings, MASK_W, MASK_H, (y, x0, x1) => setBits(bits, MASK_W, y, x0, x1));
+      outlines.push({ rings, water: false });
       polys++;
     }
   }
@@ -139,12 +145,14 @@ function buildLandMask(landJson: Uint8Array, lakesJson: Uint8Array): Uint8Array 
     if (p.featurecla === 'Reservoir' || p.scalerank > LAKE_MAX_SCALERANK) continue;
     // Islands inside lakes (inner rings) stay land: the even-odd fill skips them.
     for (const poly of polygonsOf(f.geometry)) {
-      rasterizePolygon(projectPolygon(poly, MASK_W, MASK_H), MASK_W, MASK_H, (y, x0, x1) => clearBits(bits, MASK_W, y, x0, x1));
+      const rings = projectPolygon(poly, MASK_W, MASK_H);
+      rasterizePolygon(rings, MASK_W, MASK_H, (y, x0, x1) => clearBits(bits, MASK_W, y, x0, x1));
+      outlines.push({ rings, water: true });
     }
     lakeCount++;
   }
   console.log(`  land mask: ${polys} land polygons, ${lakeCount} lakes cut out, at ${MASK_W}×${MASK_H}`);
-  return bits;
+  return { bits, outlines };
 }
 
 /** Wetland polygons (lon/lat rings): NE regions `Wetlands` + `Delta`, plus tools/data/wetlands.json. */
@@ -447,8 +455,11 @@ async function main(): Promise<void> {
   };
 
   console.log('products:');
-  const landBits = buildLandMask(raw.get('ne_10m_land')!, raw.get('ne_10m_lakes')!);
+  const { bits: landBits, outlines } = buildLandMask(raw.get('ne_10m_land')!, raw.get('ne_10m_lakes')!);
   add(`landmask-${MASK_W}x${MASK_H}.bits.wsz`, 'landmask', MASK_W, MASK_H, 'gzip(bitset, LSB-first, row-major)', landBits);
+  const shore = buildShore({ w: MASK_W, h: MASK_H, bits: landBits }, outlines);
+  console.log(`  the coast's finer bits: ${shore.length} pixels of the mask by a coast`);
+  add(`shore-${MASK_W}x${MASK_H}.u16.wsz`, 'shore', MASK_W, MASK_H, 'gzip(u16 a pixel of the land mask by a coast, little-endian; src/shared/fineShore.ts)', new Uint8Array(shore.buffer));
   const admin1 = buildAdmin1(raw.get('ne_10m_admin_1_states_provinces')!);
   console.log(`  admin-1: ${admin1.meta.length} provinces, ${admin1.vertices} vertices`);
   add('admin1-geometry.wsz', 'admin1-geometry', admin1.meta.length, 1, `gzip(WAD1 varint stream, Q = ${ADMIN1_Q})`, admin1.geometry);

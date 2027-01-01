@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeElevation, encodeElevation, halveElevation } from '../../src/shared/elevation';
+import { byCoast, fineBit, FINER, fineShore, WORD } from '../../src/shared/fineShore';
+import { maskBit, type LandMask } from '../../src/shared/landMask';
 import { project } from '../../src/sim/data/projection';
 import { earthFile } from '../helpers/earth';
 
@@ -58,6 +60,28 @@ describe('data manifest', () => {
     const i = y * maskAsset.width + x;
     return ((bits[i >> 3]! >> (i & 7)) & 1) === 1;
   };
+
+  it('the coast\'s finer bits: one number to each pixel of the mask by a coast, and where the four about a pixel\'s middle are of one kind they are what the mask says of it (R515)', () => {
+    const mask: LandMask = { w: maskAsset.width, h: maskAsset.height, bits };
+    const file = new Uint8Array(load(asset('shore', 16384)));
+    // (Refused where they are not one to each: another mask's.)
+    const shore = fineShore(mask, new Uint16Array(file.buffer, 0, file.length / 2));
+    let [of, other] = [0, 0];
+    byCoast(mask, (first, are) => {
+      const y = Math.floor(first / mask.w);
+      for (let b = 0; b < WORD; b++) {
+        if (((are >> b) & 1) === 0) continue;
+        const x = first - y * mask.w + b;
+        let n = 0;
+        for (let j = 1; j < 3; j++) for (let i = 1; i < 3; i++) n += fineBit(mask, shore, x * FINER + i, y * FINER + j);
+        if (n % 4 !== 0) continue;
+        of++;
+        if (n === 4 !== maskBit(mask, x, y)) other++;
+      }
+    });
+    expect(of).toBeGreaterThan(1_000_000);
+    expect(other / of).toBeLessThan(0.0005);
+  });
 
   it('land mask: size, land fraction and known places', () => {
     expect(bits.length).toBe((maskAsset.width * maskAsset.height) / 8);

@@ -2,8 +2,8 @@ import type { ScenarioId } from '../shared/protocol';
 import { geometryOf } from '../shared/scenarios';
 import simWorker from '../worker/entry.ts?worker&url';
 
-/** What the worker asks for to open a game on a map with files, in the order it is missed most (`SimServer.initWithAssets`; the heights last). */
-const KINDS = ['landmask', 'provinces', 'admin1-meta', 'terrain', 'elevation'];
+/** What the worker asks for to open a game on a map with files, in the order it is missed most (`SimServer.initWithAssets`; the heights and the coast's finer bits last). */
+const KINDS = ['landmask', 'provinces', 'admin1-meta', 'terrain', 'elevation', 'shore'];
 
 /** The maps asked for already, each at its size, and the last of their files on its way. */
 const asked = new Set<string>();

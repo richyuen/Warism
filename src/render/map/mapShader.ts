@@ -90,12 +90,16 @@ uniform vec3 uGround[12];  // the ground of each terrain class: (bump, grain, sh
 uniform float uBump;       // the slope the small relief of mountains is shaded with
 uniform float uFields;     // 1: the plains close in are fields (ROADMAP R440b); 0: the ground without them
 #endif
-uniform highp usampler2DArray uMask;  // the fine land mask, eight of its pixels to a texel, the lowest bit first (PLAN 2.9b)
+uniform highp usampler2DArray uMask;  // the fine land mask, 32 of its pixels to a texel, the lowest bit first (PLAN 2.9b); below its rows the coast's finer bits (R515)
 uniform int uHasMask;
 uniform ivec2 uMaskSize;   // the mask's size in its pixels
-uniform int uMaskBand;     // its rows to a layer of uMask (PLAN 7.1l9)
+uniform int uMaskAcross;   // texels to a row of uMask
+uniform int uMaskBand;     // its rows to a layer (PLAN 7.1l9)
+uniform int uShoreRow;     // the row of uMask at which the coast's finer bits begin (\`setLandMask\`)
+uniform float uShore;      // how much of the coast's curve is theirs, 0..1 (ROADMAP R515)
 uniform int uMaskPerCell;  // mask pixels to a cell
 uniform float uFine;       // how much of the coast is the fine mask's at T1 (PLAN 4.7g), 0..1; at T2 and T3 uDetail's
+uniform int uFour;         // four, as a number the compiler does not know: a loop it knows the rounds of it writes out, a copy to each, and takes seconds over the coast's (R515)
 
 out vec4 outColor;
 
@@ -108,9 +112,23 @@ bool inMap(ivec2 c) {
   return c.x >= 0 && c.y >= 0 && c.x < uMapSize.x && c.y < uMapSize.y;
 }
 
-uint ctrlAt(ivec2 c) {
-  c = wrapCell(c);
-  return inMap(c) ? texelFetch(uController, c, 0).r : 0u;
+// A layer's ids in four cells in a row, from c eastward; 0 beyond the map.
+uvec4 idsAt(usampler2D layer, ivec2 c) {
+  if (c.y < 0 || c.y >= uMapSize.y) return uvec4(0u);
+  ivec4 x = c.x + ivec4(0, 1, 2, 3);
+  if (uWrapX == 1) x = (x % uMapSize.x + uMapSize.x) % uMapSize.x;
+  uvec4 r = uvec4(texelFetch(layer, ivec2(x.x, c.y), 0).r, texelFetch(layer, ivec2(x.y, c.y), 0).r, texelFetch(layer, ivec2(x.z, c.y), 0).r, texelFetch(layer, ivec2(x.w, c.y), 0).r);
+  return r * uvec4(greaterThanEqual(x, ivec4(0))) * uvec4(lessThan(x, ivec4(uMapSize.x)));
+}
+
+// Which of four ids are this one: 1, or 0.
+vec4 same(uvec4 ids, uint id) {
+  return vec4(equal(ids, uvec4(id)));
+}
+
+// The first of four that is marked; the last where none is.
+uint firstOf(uvec4 ids, vec4 marked) {
+  return marked.x > 0.0 ? ids.x : marked.y > 0.0 ? ids.y : marked.z > 0.0 ? ids.z : ids.w;
 }
 
 uint terrainAt(ivec2 c) {
@@ -122,60 +140,66 @@ vec3 terrainCol(uint t) {
   return uTerrainCol[min(int(t), 11)];
 }
 
-// The fine mask's bit at pixel p (PLAN 2.9b): 1 land, 0 water; none beyond its rows.
-float maskBitAt(ivec2 p) {
-  if (p.y < 0 || p.y >= uMaskSize.y) return 0.0;
+// A texel of the mask's texture: 32 bits of a row, the westernmost the lowest.
+uint maskWord(int x, int row) {
+  return texelFetch(uMask, ivec3(x, row % uMaskBand, row / uMaskBand), 0).r;
+}
+
+// Four of the fine mask's pixels from p on, eastward, the first the lowest bit (PLAN 2.9b): 1 land, 0 water; none beyond its rows.
+uint maskBits(ivec2 p) {
+  if (p.y < 0 || p.y >= uMaskSize.y) return 0u;
   int x = (p.x + 4 * uMaskSize.x) % uMaskSize.x;
-  uint b = texelFetch(uMask, ivec3(x >> 3, p.y % uMaskBand, p.y / uMaskBand), 0).r;
-  return float((b >> uint(x & 7)) & 1u);
+  uint r = maskWord(x >> 5, p.y) >> uint(x & 31);
+  if ((x & 31) > 28) r |= maskWord(((x >> 5) + 1) % uMaskAcross, p.y) << uint(32 - (x & 31));
+  return r;
 }
 
-// What the four pixels round a place say surely, kept (ROADMAP R438): with their blend \`bil\` 0.84 or more the field
+// Row y (0 to 31) of the finer bits of tile t, eight by eight of the mask's pixels, the westernmost bit the lowest (R515,
+// \`fineShore.ts\`): the file's where the tile has a coast, else the mask's own pixels, each of them four times.
+uint shoreRow(ivec2 t, int y) {
+  ivec2 n = uMaskSize >> 3;
+  if (t.y < 0 || t.y >= n.y) return 0u;
+  t.x = (t.x + 4 * n.x) % n.x;
+  int perTiles = (n.x + uMaskAcross - 1) / uMaskAcross;
+  int k = int(maskWord(t.x % uMaskAcross, uShoreRow + t.y * perTiles + t.x / uMaskAcross)) - 1;
+  if (k >= 0) return maskWord(k % uMaskAcross, uShoreRow + n.y * perTiles + (k / uMaskAcross) * 32 + y);
+  uint b = (maskWord(t.x >> 2, t.y * 8 + (y >> 2)) >> uint((t.x & 3) * 8)) & 255u;
+  b = (b | (b << 12)) & 0x000F000Fu;
+  b = (b | (b << 6)) & 0x03030303u;
+  b = (b | (b << 3)) & 0x11111111u;
+  return b * 15u;
+}
+
+// The lowest four bits as four numbers.
+vec4 fourOf(uint r) {
+  return vec4((uvec4(r) >> uvec4(0u, 1u, 2u, 3u)) & 1u);
+}
+
+// What the four pixels round a place say surely, kept (ROADMAP R438): with their blend \`bil\` 0.845 or more the field
 // is over a half whatever \`f\` (\`SURE_LAND\` is 0.85: where a formation, a town and a tree stand is drawn as land), and
-// with it 0.16 or less under a half. Between, \`f\` as it is.
+// with it 0.155 or less under a half. Between, \`f\` as it is.
 float sureClamp(float f, float bil) {
-  return clamp(f, (bil - 0.84) * 3.0 + 0.5, (bil - 0.16) * 3.0 + 0.5);
+  return clamp(f, (bil - 0.845) * 3.0 + 0.5, (bil - 0.155) * 3.0 + 0.5);
 }
 
-// The fine mask at local (cells from the centre cell), 0..1, the coast at a half (ROADMAP R438). The four pixels
-// round the place blended in straight lines put the coast along chamfered steps a mask pixel long, which close in
-// read as a staircase. Here the sixteen about the place are weighed by the cubic B-spline, whose half is a curve
-// that runs straight through a staircase of single steps; along a straight shore it is where the blend's was, the
-// pixels' edge. The cubic alone would drown a lone pixel of land (0.44 at its middle) and fill a lone pixel of
-// water: \`sureClamp\` keeps the middle of each, and \`bil\` is given back for who moves the field further.
-float maskSpline(vec2 local, out float bil) {
-  vec2 m = local * float(uMaskPerCell) - 0.5;
-  vec2 fm = floor(m);
-  vec2 t = m - fm;
-  ivec2 p = uCenterCell * uMaskPerCell + ivec2(fm);
-  // The four round the place first: where they agree the field is theirs (\`sureClamp\` holds it within 0.02 of
-  // it whatever the rest say), and most pixels of a coast's cell are done with four reads of the sixteen.
-  float b[16];
-  b[5] = maskBitAt(p);
-  b[6] = maskBitAt(p + ivec2(1, 0));
-  b[9] = maskBitAt(p + ivec2(0, 1));
-  b[10] = maskBitAt(p + ivec2(1, 1));
-  float four = b[5] + b[6] + b[9] + b[10];
-  bil = four >= 4.0 ? 1.0 : 0.0;
-  if (four <= 0.0 || four >= 4.0) return bil;
-  for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
-    if ((i == 1 || i == 2) && (j == 1 || j == 2)) continue;
-    b[j * 4 + i] = maskBitAt(p + ivec2(i - 1, j - 1));
-  }
-  vec2 t2 = t * t;
-  vec2 t3 = t2 * t;
-  vec2 c0 = (1.0 - 3.0 * t + 3.0 * t2 - t3) / 6.0;
-  vec2 c1 = (4.0 - 6.0 * t2 + 3.0 * t3) / 6.0;
-  vec2 c2 = (1.0 + 3.0 * t + 3.0 * t2 - 3.0 * t3) / 6.0;
-  vec2 c3 = t3 / 6.0;
-  float cubic = 0.0;
-  for (int j = 0; j < 4; j++) {
-    float row = c0.x * b[j * 4] + c1.x * b[j * 4 + 1] + c2.x * b[j * 4 + 2] + c3.x * b[j * 4 + 3];
-    cubic += (j == 0 ? c0.y : j == 1 ? c1.y : j == 2 ? c2.y : c3.y) * row;
-  }
-  // The four round the place, blended: where they say land or water surely, so does this.
-  bil = mix(mix(b[5], b[6], t.x), mix(b[9], b[10], t.x), t.y);
-  return sureClamp(cubic, bil);
+// The cubic B-spline's weights of four in a row, at t of the way from the second to the third; and how they change with t.
+vec4 cubicOf(float t) {
+  float s = 1.0 - t;
+  return vec4(s * s * s, 4.0 + t * t * (3.0 * t - 6.0), 4.0 + s * s * (3.0 * s - 6.0), t * t * t) / 6.0;
+}
+// The weights by which the finer bits are read: Mitchell and Netravali's cubic, between the B-spline (1, 0), which rounds a cape off, and one through the bits.
+vec4 finerOf(float t) {
+  const float FB = 0.7;
+  const float FC = 0.15;
+  vec2 a = vec2(t, 1.0 - t);
+  vec2 b = vec2(1.0 + t, 2.0 - t);
+  vec2 near = (a * a * ((12.0 - 9.0 * FB - 6.0 * FC) * a - 18.0 + 12.0 * FB + 6.0 * FC) + 6.0 - 2.0 * FB) / 6.0;
+  vec2 far = (b * (b * ((-FB - 6.0 * FC) * b + 6.0 * FB + 30.0 * FC) - 12.0 * FB - 48.0 * FC) + 8.0 * FB + 24.0 * FC) / 6.0;
+  return vec4(far.x, near.x, near.y, far.y);
+}
+vec4 cubicSlope(float t) {
+  float s = 1.0 - t;
+  return vec4(-s * s, t * (3.0 * t - 4.0), -s * (3.0 * s - 4.0), t * t) * 0.5;
 }
 
 #ifdef GROUND
@@ -279,21 +303,31 @@ Ground groundAt(ivec2 base, vec2 at) {
   vec2 f = at - floor(at) - 0.5;
   vec2 lo = 0.5 - f;
   vec2 hi = 0.5 + f;
-  vec3 wx = vec3(0.5 * lo.x * lo.x, 0.75 - f.x * f.x, 0.5 * hi.x * hi.x);
+  vec4 wx = vec4(0.5 * lo.x * lo.x, 0.75 - f.x * f.x, 0.5 * hi.x * hi.x, 0.0);
   vec3 wy = vec3(0.5 * lo.y * lo.y, 0.75 - f.y * f.y, 0.5 * hi.y * hi.y);
-  float share[12];
-  for (int t = 0; t < 12; t++) share[t] = 0.0;
-  for (int j = 0; j < 3; j++) {
-    for (int i = 0; i < 3; i++) share[min(int(terrainAt(t0 + ivec2(i, j))), 11)] += wx[i] * wy[j];
-  }
+  // The nine cells' kinds, a row to each (of four, the fourth of no weight); each kind weighed once, as \`main\` weighs the holders.
+  uvec4 k0 = min(idsAt(uTerrain, t0), 11u);
+  uvec4 k1 = min(idsAt(uTerrain, t0 + ivec2(0, 1)), 11u);
+  uvec4 k2 = min(idsAt(uTerrain, t0 + ivec2(0, 2)), 11u);
+  const vec4 three = vec4(1.0, 1.0, 1.0, 0.0);
+  mat3x4 left = mat3x4(three, three, three);
   Ground g = Ground(vec3(0.0), vec3(0.0), 0.0);
   float sum = 0.0;
-  for (int t = ${Terrain.Plains}; t < 12; t++) {
-    float k = share[t] * share[t] * share[t];
-    g.colour += uTerrainCol[t] * k;
-    g.look += uGround[t] * k;
-    g.farm += (t == ${Terrain.Plains} ? 1.0 : t == ${Terrain.Grassland} ? 0.6 : 0.0) * k;
-    sum += k;
+  for (int n = 0; n < 3 * uFour; n++) {
+    uint t = dot(left[0], three) > 0.0 ? firstOf(k0, left[0]) : dot(left[1], three) > 0.0 ? firstOf(k1, left[1]) : firstOf(k2, left[2]);
+    mat3x4 its = mat3x4(same(k0, t), same(k1, t), same(k2, t));
+    if (t >= ${Terrain.Plains}u) {
+      float k = dot(wx * its, wy);
+      k *= k * k;
+      g.colour += uTerrainCol[t] * k;
+      g.look += uGround[t] * k;
+      g.farm += (t == ${Terrain.Plains}u ? 1.0 : t == ${Terrain.Grassland}u ? 0.6 : 0.0) * k;
+      sum += k;
+    }
+    left[0] *= 1.0 - its[0];
+    left[1] *= 1.0 - its[1];
+    left[2] *= 1.0 - its[2];
+    if (dot(left[0] + left[1] + left[2], three) <= 0.0) break;
   }
   if (sum <= 0.0) return Ground(uTerrainCol[${Terrain.Plains}], uGround[${Terrain.Plains}], 0.0);
   return Ground(g.colour / sum, g.look / sum, g.farm / sum);
@@ -327,19 +361,75 @@ vec3 fieldAt(vec2 local, float pxPerCell) {
   return vec3(hs.x * 0.5 + 0.5, hs.y, d);
 }
 
-// How much land there is at local (cells from the centre cell) by the fine mask, 0..1, the
-// coast at a half: the four mask pixels round the place, blended, and the shore moved inside
-// them by the ground's noise. Where the four agree it is 0 or 1 and nothing moves it: the drawn
-// coast never leaves the squares between a land pixel's middle and a water pixel's.
-float maskField(vec2 local, float pxPerCell) {
-  float bil;
-  float f = maskSpline(local, bil);
+#endif
+
+// The fine coast at local (cells from the centre cell): how much land there is by the fine mask, 0..1, the coast at a half (ROADMAP R438); \`own\`, the same by the
+// mask's own pixels alone; and \`up\`, the slope of those (the way to the land).
+//
+// The four pixels round the place blended in straight lines put the coast along chamfered steps a mask pixel long, which close in
+// read as a staircase. Here the sixteen about the place are weighed by the cubic B-spline, whose half is a curve
+// that runs straight through a staircase of single steps; along a straight shore it is where the blend's was, the
+// pixels' edge. The cubic alone would drown a lone pixel of land (0.44 at its middle) and fill a lone pixel of
+// water: \`sureClamp\` keeps the middle of each.
+//
+// Close in the curve is that of the coast's finer bits (\`uShore\` of it, ROADMAP R515), four to a mask pixel's side, held by the mask's own four all the same. And
+// the ground's noise moves the shore inside them; where the four agree the field is 0 or 1 and nothing moves it: the drawn coast never leaves the squares between a
+// land pixel's middle and a water pixel's.
+//
+// (Asked for in one place, \`main\`'s loop: Direct3D's compiler writes a function out wherever it is called.)
+float coastAt(vec2 local, out float own, out vec2 up) {
+  vec2 m = local * float(uMaskPerCell) - 0.5;
+  vec2 fm = floor(m);
+  vec2 t = m - fm;
+  ivec2 p = uCenterCell * uMaskPerCell + ivec2(fm) - 1;
+  vec4 wx = cubicOf(t.x);
+  vec4 wy = cubicOf(t.y);
+  vec4 sx = cubicSlope(t.x);
+  vec4 sy = cubicSlope(t.y);
+  // The four round the place, blended: where they say land or water surely, so does this.
+  vec4 nx = vec4(0.0, 1.0 - t.x, t.x, 0.0);
+  vec4 ny = vec4(0.0, 1.0 - t.y, t.y, 0.0);
+  float f = 0.0;
+  float bil = 0.0;
+  float four = 0.0;
+  up = vec2(0.0);
+  for (int j = 0; j < uFour; j++) {
+    vec4 b = fourOf(maskBits(p + ivec2(0, j)));
+    float row = dot(wx, b);
+    f += wy[j] * row;
+    up += vec2(wy[j] * dot(sx, b), sy[j] * row);
+    bil += ny[j] * dot(nx, b);
+    if (j == 1 || j == 2) four += b.y + b.z;
+  }
+  own = four <= 0.0 ? 0.0 : four >= 4.0 ? 1.0 : sureClamp(f, bil);
+  if (four <= 0.0 || four >= 4.0) return own;
+  if (uShore > 0.0) {
+    vec2 s = local * float(uMaskPerCell * 4) - 0.5;
+    vec2 fs = floor(s);
+    ivec2 q = uCenterCell * uMaskPerCell * 4 + ivec2(fs) - 1;
+    vec4 qx = finerOf(s.x - fs.x);
+    vec4 qy = finerOf(s.y - fs.y);
+    int x = q.x & 31;
+    float finer = 0.0;
+    // Four rows of four, each of one tile or of two.
+    for (int i = 0; i < 2 * uFour; i++) {
+      if ((i & 1) == 1 && x <= 28) continue;
+      int y = q.y + (i >> 1);
+      uint r = shoreRow(ivec2((q.x >> 5) + (i & 1), y >> 5), y & 31);
+      finer += qy[i >> 1] * dot(qx, fourOf((i & 1) == 0 ? r >> uint(x) : r << uint(32 - x)));
+    }
+    f = mix(f, finer, uShore);
+  }
+  f = sureClamp(f, bil);
+#ifdef GROUND
   if (f <= 0.0 || f >= 1.0) return f;
   // A shore, not a ruler's edge: octaves from a mask pixel's width down to 4 px on screen. (Eight of them to a cell's side at the
   // default size, and half as many at each finer one: from an eighth of a cell at every size, the finest map's coast was frayed.)
+  float pxPerCell = uScale / uDpr;
   float n = 0.0;
   float amp = 1.0;
   float sum = 0.0;
+  // (By the finer bits the field is as steep as makes the same noise move the line a quarter as far.)
   int widest = uMaskPerCell >= 16 ? 4 : uMaskPerCell >= 8 ? 3 : uMaskPerCell >= 4 ? 2 : uMaskPerCell >= 2 ? 1 : 0;
   for (int k = widest; k < 14; k++) {
     if (pxPerCell / float(1 << k) < 4.0) break;
@@ -347,19 +437,10 @@ float maskField(vec2 local, float pxPerCell) {
     sum += amp;
     amp *= 0.6;
   }
-  if (sum > 0.0) f += ${SHORE_NOISE.toFixed(3)} * clamp(n / (0.7 * sum), -1.0, 1.0) * 4.0 * f * (1.0 - f);
-  return sureClamp(f, bil);
-}
+  // (As much of it as there is of the ground: an octave's first showing moved the line at once where that only begins.)
+  if (sum > 0.0) f = sureClamp(f + ${SHORE_NOISE.toFixed(3)} * uDetail * clamp(n / (0.7 * sum), -1.0, 1.0) * 4.0 * f * (1.0 - f), bil);
 #endif
-
-/** The mask's coast at a place as the pass draws it: with the ground's noise, or the mask's pixels alone. */
-float fineAt(vec2 local) {
-#ifdef GROUND
-  return maskField(local, uScale / uDpr);
-#else
-  float bil;
-  return maskSpline(local, bil);
-#endif
+  return f;
 }
 
 uint provinceAt(ivec2 c) {
@@ -373,11 +454,6 @@ vec3 unrestCol(float u) {
   vec3 warm = vec3(0.94, 0.63, 0.31);
   vec3 hot = vec3(0.56, 0.11, 0.06);
   return u < 0.5 ? mix(calm, warm, u * 2.0) : mix(warm, hot, (u - 0.5) * 2.0);
-}
-
-uint ownerAt(ivec2 c) {
-  c = wrapCell(c);
-  return inMap(c) ? texelFetch(uOwner, c, 0).r : 0u;
 }
 
 vec3 pal(uint id) {
@@ -427,41 +503,35 @@ void main() {
   vec4 dwx = vec4(-0.5 * omt.x * omt.x, 1.5 * t2.x - 2.0 * t.x, -1.5 * t2.x + t.x + 0.5, 0.5 * t2.x);
   vec4 dwy = vec4(-0.5 * omt.y * omt.y, 1.5 * t2.y - 2.0 * t.y, -1.5 * t2.y + t.y + 0.5, 0.5 * t2.y);
 
-  uint ids[16];
-  float acc[16];
-  float occ[16];   // weight of cells of this controller that are occupied (owner ≠ controller)
-  uint occOwner[16];
-  int n = 0;
-  for (int j = 0; j < 4; j++) {
-    for (int i = 0; i < 4; i++) {
-      ivec2 c = base + ivec2(i, j);
-      uint id = ctrlAt(c);
-      uint own = ownerAt(c);
-      float w = wx[i] * wy[j];
-      bool occupied = id != 0u && own != 0u && own != id;
-      int k = 0;
-      for (; k < n; k++) {
-        if (ids[k] == id) {
-          acc[k] += w;
-          if (occupied) { occ[k] += w; occOwner[k] = own; }
-          break;
-        }
-      }
-      if (k == n) {
-        ids[n] = id;
-        acc[n] = w;
-        occ[n] = occupied ? w : 0.0;
-        occOwner[n] = own;
-        n++;
-      }
-    }
-  }
-  int bi = 0;
-  for (int k = 1; k < n; k++) if (acc[k] > acc[bi]) bi = k;
+  // Who holds the sixteen cells, a row of four to each; and the two that hold most of them, by the cells' weights. Each holder is weighed once, in the order the rows
+  // meet it: nearly everywhere there is one, and two or three at a border. (Not by a table of sixteen: a GPU built into a processor took half as long again over a frame for it, R515.)
+  uvec4 h0 = idsAt(uController, base);
+  uvec4 h1 = idsAt(uController, base + ivec2(0, 1));
+  uvec4 h2 = idsAt(uController, base + ivec2(0, 2));
+  uvec4 h3 = idsAt(uController, base + ivec2(0, 3));
+  uint best = h0.x;
+  uint secondId = h0.x;
+  float most = 0.0;
   float second = 0.0;
-  uint secondId = ids[bi];
-  for (int k = 0; k < n; k++) if (k != bi && acc[k] > second) { second = acc[k]; secondId = ids[k]; }
-  uint best = ids[bi];
+  mat4 left = mat4(vec4(1.0), vec4(1.0), vec4(1.0), vec4(1.0)); // the cells whose holder is still to be weighed
+  int n = 0;
+  for (int k = 0; k < 4 * uFour; k++) {
+    uint id = dot(left[0], vec4(1.0)) > 0.0 ? firstOf(h0, left[0]) : dot(left[1], vec4(1.0)) > 0.0 ? firstOf(h1, left[1]) : dot(left[2], vec4(1.0)) > 0.0 ? firstOf(h2, left[2]) : firstOf(h3, left[3]);
+    mat4 its = mat4(same(h0, id), same(h1, id), same(h2, id), same(h3, id));
+    float w = dot(wx * its, wy);
+    if (w > most) {
+      second = most;
+      secondId = best;
+      most = w;
+      best = id;
+    } else if (w > second) {
+      second = w;
+      secondId = id;
+    }
+    n++;
+    left -= its;
+    if (dot(left[0] + left[1] + left[2] + left[3], vec4(1.0)) <= 0.0) break;
+  }
 
   // Fine coastline (PLAN 1.28b): land/water from the bilinear coverage of the 16k land mask.
   // Computed in uniform control flow so its screen derivatives are defined.
@@ -485,7 +555,13 @@ void main() {
   // the other fades. (A blend of the two fields moved the shore across such places instead,
   // and each pixel it passed went from sea to land in one frame.)
   float fine = cov;
+  float own = cov;
   float fineShare = 0.0;
+  // The coast's half width: a pixel wide at the least, whatever the zoom and the screen (R456).
+  float halfW = max(0.5 * uBorderPx * uDpr, 0.5);
+  // Its ink a whole pixel deep at the least (R456): a line of the border's width fell between two pixels at the farthest zoom and printed faint.
+  float cw = max(halfW, 1.0);
+  float depth = cw + 1.0;
   // At T1 too, from where a mask pixel is a pixel on screen (PLAN 4.7g): a lake the coverage is
   // too coarse for is drawn at T1 as at T2 and T3, and does not come in with the ground.
   // (The pass of T0 and T1 has no ground's noise: the shore there is the mask's pixels blended.)
@@ -497,14 +573,33 @@ void main() {
   if (share > 0.0 && uHasMask == 1 && uHasLand == 1) {
     // Where the coverage is 1 every mask pixel about is land, where 0 none: the mask is read only
     // between (the coast, and a lake the coverage averaged away), and is the coverage elsewhere.
-    if (cov > 0.0 && cov < 1.0) fine = fineAt(local);
+    // For the coast's ink, how deep a place on land lies behind it is looked for, a step at a time the way down to the water by the mask's own slope: the finer
+    // bits' field is level within a pixel of it (R515), and the mask's is steep in one more place, inside the coast, where \`sureClamp\` lifts it to surely land (R533).
+    if (cov > 0.0 && cov < 1.0) {
+      vec2 down = vec2(0.0);
+      float last = 0.0;
+      float before = 0.0;
+      for (int k = 0; k < uFour; k++) {
+        float at = (cw + 0.5) * float(k) / 3.0;
+        float o;
+        vec2 up;
+        float f = coastAt(local + down * at, o, up);
+        if (k == 0) {
+          fine = f;
+          own = o;
+          float l = length(up);
+          if (f <= 0.5 || l < 1e-3) break;
+          down = -up / (l * uScale);
+        } else if (f <= 0.5) {
+          depth = mix(last, at, (before - 0.5) / max(before - f, 1e-6));
+          break;
+        }
+        last = at;
+        before = f;
+      }
+    }
     fineShare = share;
   }
-  float fineW = max(fwidth(fine), 1e-6);
-  // Down the field's slope, cells to a device pixel, and how steep it is that way.
-  vec2 fineSlope = vec2(dFdx(fine), dFdy(fine));
-  float fineSteep = max(length(fineSlope), 1e-6);
-  vec2 fineDown = -(dFdx(local) * fineSlope.x + dFdy(local) * fineSlope.y) / fineSteep;
   // Off-map rows (above the top, below the bottom) are sea: clamped coverage would otherwise
   // stretch the polar rows into grey stripes when fully zoomed out (review after PLAN 1.31).
   bool offMap = cellPos.y < 0.0 || cellPos.y >= float(uMapSize.y);
@@ -573,12 +668,14 @@ void main() {
     // The shore (ROADMAP R439): against the land the water pales to a wash, and a broken line of foam lies on the
     // beach. By the coast's own field, which is over nought only within a mask pixel of land (\`sureClamp\`): water
     // the mask says surely is the sea's colour, as it was. In the political mode alone: a mode's sea tells something.
-    if (uMode == 0 && fineShare > 0.0 && fine > 0.02) {
-      float wash = smoothstep(0.02, 0.42, fine);
+    // (Close in, ROADMAP R515: the coast of the finer bits is a quarter as wide. The wash keeps to the mask's own, and the foam is as wide by theirs.)
+    float soft = uShore > 0.0 ? own : fine;
+    if (uMode == 0 && fineShare > 0.0 && max(fine, soft) > 0.02) {
+      float wash = smoothstep(0.02, 0.42, max(fine, soft));
       // (On the printed sea, R456: a pale wash of its own colour; the navy's lighter colour by 1.25 went white on it.)
       col = mix(col, vec3(0.86, 0.92, 0.90), ${SHORE_WASH.toFixed(3)} * wash * uDetail);
       float broken = smoothstep(-0.15, 0.2, groundOctave(4, local).z + 0.5 * groundOctave(6, local).z);
-      float foam = smoothstep(0.3, 0.44, fine) * broken;
+      float foam = smoothstep(mix(0.3, 0.02, uShore), mix(0.44, 0.25, uShore), fine) * broken;
       col = mix(col, vec3(0.97, 0.98, 0.97), ${SHORE_FOAM.toFixed(3)} * foam * uDetail);
     }
 #endif
@@ -609,15 +706,27 @@ void main() {
     col = fid == 0u ? vec3(0.62, 0.62, 0.58) : pal(fid);
     if (uMode == 0 && far > 0.0) {
       // The land's light, and the fill darker toward its border and its coast.
-      float inland = n > 1 ? acc[bi] - second : 1.0;
+      float inland = n > 1 ? most - second : 1.0;
       float lit = 1.0 + ${FAR_RELIEF.toFixed(3)} * (shade.r * 2.0 - 1.004);
       col *= mix(1.0, lit * mix(${FAR_EDGE.toFixed(3)}, 1.0, smoothstep(0.0, ${FAR_EDGE_BAND.toFixed(3)}, inland)), far);
     }
   }
 
+  // How much of the strongest's cells it occupies, by their weights, and whose the last of these is.
+  float held = 0.0;
+  uint heldOf = 0u;
+  if (uMode == 0 && best != 0u) {
+    for (int j = 0; j < uFour; j++) {
+      uvec4 own = idsAt(uOwner, base + ivec2(0, j));
+      vec4 o = same(j == 0 ? h0 : j == 1 ? h1 : j == 2 ? h2 : h3, best) * vec4(notEqual(own, uvec4(0u))) * (1.0 - same(own, best));
+      held += wy[j] * dot(wx, o);
+      if (dot(o, vec4(1.0)) > 0.0) heldOf = firstOf(own.wzyx, o.wzyx);
+    }
+  }
+
   // Occupation (controller ≠ rightful owner), smoothed with the same weights so the
   // hatched region has smooth edges and never leaks across the controller border.
-  if (!water && uMode == 0 && occ[bi] > 0.5 * acc[bi]) {
+  if (!water && uMode == 0 && held > 0.5 * most) {
     float stripe = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / (7.0 * uDpr)));
 #ifdef GROUND
     // With the ground of T2 and T3 the hatching gives way to it (PLAN 2.11f): the two stripes
@@ -626,7 +735,7 @@ void main() {
     // that HATCH_AT_GROUND of the hatching is what is left in the picture.)
     stripe = mix(stripe, 0.5, uDetail * ${(1 - HATCH_AT_GROUND / OCCUPIED_CAST).toFixed(3)});
 #endif
-    col = mix(col * 0.72, mix(col, pal(occOwner[bi]), 0.35), stripe);
+    col = mix(col * 0.72, mix(col, pal(heldOf), 0.35), stripe);
   }
 
   // The ground of T2 and T3 is the terrain's (PLAN 2.14d, ADR-90). Until then the ground was
@@ -642,9 +751,9 @@ void main() {
   if (uDetail > 0.0 && !water) here = groundAt(uCenterCell, local);
   if (uDetail > 0.0 && !water && uMode == 0) {
     // How far inland: 0 on a border, 1 where no other id is within two cells.
-    float inland = n > 1 ? acc[bi] - second : 1.0;
+    float inland = n > 1 ? most - second : 1.0;
     float fillShare = mix(${BORDER_CAST.toFixed(3)}, ${GROUND_CAST.toFixed(3)}, smoothstep(0.0, ${BORDER_BAND.toFixed(3)}, inland));
-    float oshare = occ[bi] / max(acc[bi], 1e-4);
+    float oshare = held / max(most, 1e-4);
     if (oshare > 0.5) {
       // Broad bands of the occupier's cast (ROADMAP R107), soft at their edges; between two, less of it.
       float along = fract((gl_FragCoord.x + gl_FragCoord.y) / (${OCCUPIED_BAND_PX.toFixed(1)} * uDpr));
@@ -742,9 +851,7 @@ void main() {
   }
 #endif
 
-  float d = acc[bi] - second;
-  // The coast's half width: a pixel wide at the least, whatever the zoom and the screen (R456).
-  float halfW = max(0.5 * uBorderPx * uDpr, 0.5);
+  float d = most - second;
   const vec3 INK = vec3(${MAP_INK_RGB.map((c) => c.toFixed(4)).join(', ')});
   bool cellCoast = best == 0u || secondId == 0u;
   // Borders between the two strongest ids (land–land only when the fine coast is drawn), constant
@@ -758,15 +865,8 @@ void main() {
   }
   if (!water && n > 1 && !(uHasLand == 1 && cellCoast) && (front || d * uScale < (halfW + 1.0) * 2.83)) {
     // Distance to the iso-line d = 0 in device px: d / |∇d|, with ∇ per cell → per px (÷ uScale).
-    vec2 gd = vec2(0.0);
-    for (int j = 0; j < 4; j++) {
-      for (int i = 0; i < 4; i++) {
-        uint id = ctrlAt(base + ivec2(i, j));
-        vec2 dw = vec2(dwx[i] * wy[j], wx[i] * dwy[j]);
-        if (id == best) gd += dw;
-        else if (id == secondId) gd -= dw;
-      }
-    }
+    mat4 s = mat4(same(h0, best) - same(h0, secondId), same(h1, best) - same(h1, secondId), same(h2, best) - same(h2, secondId), same(h3, best) - same(h3, secondId));
+    vec2 gd = vec2(dot(dwx * s, wy), dot(wx * s, dwy));
     float pxDist = d * uScale / max(length(gd), 1e-6);
     // The printed map (R456, ADR-1383): a nation's border a fine ink line, finer than the coast's; a coast of the
     // cells' rule (a world with no land mask) the coast's ink line.
@@ -788,17 +888,8 @@ void main() {
   // Fine coast line on the land side.
   if (uHasLand == 1 && !water) {
     // Each coast has its line, by its share; then the pixel is land by as much as the two say.
-    // The coast's ink a whole pixel deep at the least (R456): a line of the border's width fell between two pixels at
-    // the farthest zoom and printed faint.
-    float cw = max(halfW, 1.0);
     float a = coarseLand ? (1.0 - smoothstep(cw - 0.5, cw + 0.5, coastPx)) * (1.0 - fineShare) : 0.0;
-    if (fineLand) {
-      float ink = (1.0 - smoothstep(cw - 0.5, cw + 0.5, (fine - 0.5) / fineW)) * fineShare;
-      // The field is steep in one more place, a mask pixel inside the coast, where \`sureClamp\` lifts it to surely land: the ink's
-      // measure took that for a coast, and thin dashes and corners of it stood in the land. So there must be water down the slope (R533).
-      if (ink > 0.0 && fineAt(local + fineDown * ((fine - 0.5) / fineSteep + 0.4)) > 0.5 && fineAt(local + fineDown * (1.5 * cw + 0.5)) > 0.5) ink = 0.0;
-      a += ink;
-    }
+    if (fineLand) a += (1.0 - smoothstep(cw - 0.5, cw + 0.5, depth)) * fineShare;
     col = mix(col, INK, min(1.0, a) * 0.9);
     if (fineShare > 0.0) col = mix(uMode == 0 ? seaFill : pal(0u), col, landShare);
   }

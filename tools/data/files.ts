@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 /** A file of a map's directory (`public/data/<map>/`), as its manifest has it. */
 export interface MapAsset {
   path: string;
-  kind: 'landmask' | 'elevation' | 'admin1-geometry' | 'admin1-meta' | 'provinces' | 'terrain';
+  kind: 'landmask' | 'shore' | 'elevation' | 'admin1-geometry' | 'admin1-meta' | 'provinces' | 'terrain';
   /** Raster width/height, or for admin-1 assets: province count × 1. */
   width: number;
   height: number;

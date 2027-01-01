@@ -18,6 +18,15 @@
       "sha256": "639c7e61f72d65ceee156cd61a2a44f5b9837a08431a8650e9f45d3b1f7fae26"
     },
     {
+      "path": "shore-4208x3136-6e4d9bea.u16.wsz",
+      "kind": "shore",
+      "width": 4208,
+      "height": 3136,
+      "encoding": "gzip(u16 a pixel of the land mask by a coast, little-endian; src/shared/fineShore.ts)",
+      "bytes": 158910,
+      "sha256": "6e4d9bea11c4fb38f43276d730c4327d01eb7fda4fd45af30e7666ffa7602711"
+    },
+    {
       "path": "admin1-meta-627c7ec0.json.wsz",
       "kind": "admin1-meta",
       "width": 2175,

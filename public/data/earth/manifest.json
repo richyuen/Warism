@@ -18,6 +18,15 @@
       "sha256": "006bb9948dfad8bb42e8550357083d5ea6bdfd1c774f851427869b1f610cab3d"
     },
     {
+      "path": "shore-16384x8192.u16.wsz",
+      "kind": "shore",
+      "width": 16384,
+      "height": 8192,
+      "encoding": "gzip(u16 a pixel of the land mask by a coast, little-endian; src/shared/fineShore.ts)",
+      "bytes": 798300,
+      "sha256": "43922201f5ab6c09ece88d6e500e6d68facca86e643f9945e17f0aaf5b1a19ba"
+    },
+    {
       "path": "admin1-geometry.wsz",
       "kind": "admin1-geometry",
       "width": 4596,

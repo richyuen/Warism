@@ -221,6 +221,8 @@ export class MapView {
   readonly cityLabels: CityLabelLayer;
   /** True once the worker's fine coast and terrain layers arrived (PLAN 1.28b). */
   hasFineCoast = false;
+  /** Whether the coast's finer bits are in the renderer (ROADMAP R515). */
+  hasFineShore = false;
   private readonly ownColor = new Map<number, number>();
   /** What the foot of a nation wears where that is not what the units' types have (ROADMAP R557). */
   private readonly hats = new Map<number, Worn>();
@@ -876,13 +878,13 @@ export class MapView {
       this.map.setElevation(e.w, e.h, e.data);
       this.dirty = true;
     });
-    sim.onLandMask((mask) => {
+    sim.onLandMask((mask, shore) => {
       // The scatter's water, read on the CPU whatever the GPU takes, and the coast of T2 and T3
       // (PLAN 2.9b2). Where the texture does not fit, the drawn coast stays the coverage's.
       // The bits go to the GPU; the page keeps only the coast's (16.8 MB → 2.8 for the Earth's:
       // PLAN 7.1l7), which says the same of every pixel.
       this.coast = coastMask(mask, this.geo.w);
-      this.map.setLandMask(mask);
+      this.hasFineShore = this.map.setLandMask(mask, shore) && shore !== undefined;
       if (this.scatterWorld) this.scatterWorld.mask = this.coast;
       // The cities' dots on sure land of this coast (PLAN 7.4g1), whichever came first.
       if (this.cities.length > 0) this.placeCities();
@@ -2738,6 +2740,15 @@ export class MapView {
   }
   set relief(on: boolean) {
     this.map.relief = on;
+    this.dirty = true;
+  }
+
+  /** The coast by its finer bits close in (ROADMAP R515). Off: by the land mask's pixels, as from afar (tests compare the two). */
+  get fineShore(): boolean {
+    return this.map.fineShore;
+  }
+  set fineShore(on: boolean) {
+    this.map.fineShore = on;
     this.dirty = true;
   }
 

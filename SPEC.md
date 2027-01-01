@@ -389,6 +389,9 @@ As built (reviewed 2026-10-04; §2.5 has the details of saves and autosave):
   - *Islets:* a territory with no land cell is given one (`reconcileIslands`, the cell set to
     Plains), and where the mask has no land there the world sets the cell's pixels but its corners
     (`addIslet`).
+- **The coast's finer bits** (static, the picture's alone; `src/shared/fineShore.ts`, `tools/data/shore.ts`) [ADR-1485]: 4 × 4 bits for each
+  pixel of the land mask that is not all one with the eight round it, from the same outlines, a 16-bit number each in the mask's row order
+  (`shore-16384x8192.u16.wsz`; `europe`'s is cut with its mask). An islet that a world adds to the mask has none.
 - **Where a thing stands on land** (formations at rest stand on sure land):
   - *in a cell:* at its middle when that is surely land, else at its land point, the middle of the
     pixel furthest from water (`World.cellPoint`, `landPoint`); a cell with no land in the mask
@@ -2495,7 +2498,8 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
   weight), the edge warped by noise (at most 0.32 of a cell); a border is drawn where the analytic
   distance gives d × scale under its half width.
 - **The coast:** the coverage grid at T0, and the fine land mask (`src/shared/landMask.ts`, 16384 × 8192,
-  an R8UI texture array in row bands; `europe`'s 4208 × 3136) closer in, its shore roughened by `SHORE_NOISE` (0.35) from the width of the mask's pixels down, whatever the map's cells; its ink only
+  an R32UI texture array in row bands; `europe`'s 4208 × 3136) closer in: the half of a cubic through its pixels, and from 1,500 m/px to 800 more and more, from there
+  on wholly, through its finer bits (`fineShoreShare`; §3.1, in the same texture below the mask's rows) [ADR-1485], held to what the mask says surely (`sureClamp`) [ADR-1365]; its shore roughened, by the ground's share, by `SHORE_NOISE` (0.35) from the width of the mask's pixels down, whatever the map's cells; its ink only
   where water lies within its reach [ADR-1423].
 - **Ground** (`src/render/map/ground.ts`): relief from the heights (× `reliefScale` 12), light from the
   north-west, texture octaves, bump by terrain; at T2 and T3 its colour, texture and fields by the kinds of the nine cells about the place, those of land alone, the kind with the greater share by far
@@ -2505,7 +2509,8 @@ Two looks (`src/shared/unitLooks.ts`, the game option; default `balls`, the e2e 
 - **The programs** (`src/render/gl/lateProgram.ts`) [ADR-1406] compile while the page goes on: whether one has
   is asked at its first use, which waits for what is left. A browser new to them takes seconds; no frame
   is drawn until the map's own is done (`MapRenderer.ready`, by `KHR_parallel_shader_compile`; without it the first
-  frame waits).
+  frame waits). The map's pass keeps no table of the cells about a pixel, but rows of four numbers, and weighs each holder once; it asks for the coast in one
+  loop, whose rounds the compiler does not know (`uFour`): written out it took 5 s more to compile [ADR-1485].
 - **Labels:** nation names placed by the worker (`deriveLabels`: the principal axis of a nation's main
   mass, at least `MIN_CELLS` 24), sent every `LABEL_INTERVAL_MS` (2 s) when changed, drawn in Canvas2D at
   9–64 px with tracking 0.1 (`src/render/labels/nationLabels.ts`); city names (`cityLabels.ts`).
@@ -2550,7 +2555,7 @@ article keeps it inside a sentence and loses it as a label (`t()`). The worker s
 ### 9.1 Start and settings
 - **Title screen** (`src/ui/TitleScreen.tsx`): `/` with no known `?scenario=` opens it, with no worker
   behind it. Once loaded it fetches ahead what a game of the Earth opens with, and what 1805 or 1848 does as the pointer or the keyboard comes to its card or it is chosen in the form (`src/app/fetchAhead.ts` [ADR-1406, ADR-1422]:
-  the worker's script, the provinces, the land mask, the terrain, the heights; one after another, at low
+  the worker's script, the provinces, the land mask, the terrain, the heights, the coast's finer bits; one after another, at low
   priority, and nothing for who asked the browser to save data). It opens on cards (`src/ui/StartCards.tsx`, R278, R551 [ADR-1211, ADR-1444]), each a game in one click. One a world of a date,
   the newest first (`WORLDS`, `src/shared/scenarios.ts`: the order of the form's list too): *World in 1938*, *Europe in 1848*, *Europe in 1805* (`src/ui/WorldCard.tsx`; R525, R537
   [ADR-1415, ADR-1432]): its map, a word on it, six nations to lead (`SUGGESTED`, `src/ui/NationPick.tsx`), each with a difficulty measured by what their AI alone keeps and, in Europe, by the wars or the

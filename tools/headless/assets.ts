@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { fineShore, type FineShore } from '../../src/shared/fineShore';
 import type { LandMask } from '../../src/shared/landMask';
 import type { ScenarioAssets, ScenarioId } from '../../src/shared/protocol';
 import { geometryOf } from '../../src/shared/scenarios';
@@ -52,14 +53,21 @@ export const mapAsset = (map: string, kind: string, width?: number): Buffer => m
 export const earthAsset = (kind: string, width?: number): Buffer => mapAsset('earth', kind, width);
 
 const landMasks = new Map<string, LandMask>();
-/** A map's fine land mask (PLAN 2.9a): read once for a process; no world writes to it. */
+/** A map's fine land mask as its file has it, to oneself. */
+export function landMaskFile(map: string): LandMask {
+  const a = entry(map, 'landmask');
+  return { w: a.width, h: a.height, bits: new Uint8Array(mapFile(map, a.path)) };
+}
+/** A map's fine land mask (PLAN 2.9a), read once for a process: each world made on it gives it its islets (`addIslet`). */
 export function mapLandMask(map: string): LandMask {
   let mask = landMasks.get(map);
-  if (!mask) {
-    const a = entry(map, 'landmask');
-    landMasks.set(map, (mask = { w: a.width, h: a.height, bits: new Uint8Array(mapFile(map, a.path)) }));
-  }
+  if (!mask) landMasks.set(map, (mask = landMaskFile(map)));
   return mask;
+}
+/** The finer bits of a map's coast (ROADMAP R515): they go by the mask's file, before any islets. */
+export function mapFineShore(map: string): FineShore {
+  const file = new Uint8Array(mapAsset(map, 'shore'));
+  return fineShore(landMaskFile(map), new Uint16Array(file.buffer, 0, file.length / 2));
 }
 export const earthLandMask = (): LandMask => mapLandMask('earth');
 
