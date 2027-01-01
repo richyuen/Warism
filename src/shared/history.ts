@@ -127,6 +127,8 @@ export const HISTORY_ROLES: Readonly<Record<number, readonly [HistoryRole, Histo
   [EventKind.FriendPaid]: ['nation', 'nation'],
   // A pledge of the scenario's time given or run out (ROADMAP R555): the guarantor, whom it guards; which of the two is `HistoryRow.as`.
   [EventKind.PledgeNews]: ['nation', 'nation'],
+  // An army's new arm (ROADMAP R559): whose; which arm is `HistoryRow.note`.
+  [EventKind.NewArms]: ['nation', 'number'],
   // Its lead with its people's name (told by the union's own sentence).
   [EventKind.UnionNamed]: ['nation', 'number'],
   // A warhead's bomber stopped short of its target (ROADMAP R133): the nation that sent it, the launch's number.
@@ -215,6 +217,7 @@ export const HISTORY_PLACED: ReadonlySet<number> = new Set<number>([
   EventKind.HeroLost,
   EventKind.HeroReturned,
   EventKind.CommanderNews,
+  EventKind.NewArms,
   EventKind.FormationsSentHome,
   EventKind.NationBorn,
   EventKind.MassingSeen,
@@ -311,7 +314,7 @@ export interface HistoryRow {
   siege?: { days: number; men: number };
   /** The city nearest a nuclear strike or a decision to strike, as a name ('=' + literal; PLAN 6.11c, 7.25c), where the log knows one. */
   near?: string;
-  /** An event of the historical track's name, its timeline's `note` (ROADMAP R62j1); a rising's headline, its i18n key (R521). */
+  /** An event of the historical track's name, its timeline's `note` (ROADMAP R62j1); a rising's headline, its i18n key (R521), and an army's new arm (R559). */
   note?: string;
   /** Its timeline's kind (`occupy`, `objective`…): a note that is a bare place is told by it (ROADMAP R156). */
   trackKind?: string;
@@ -337,7 +340,7 @@ export interface PeaceAsks {
   months: number;
 }
 
-export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league' | 'friend' | 'beat' | 'siege' | 'union' | 'comes' | 'taken' | 'leaves' | 'dies' | 'pledged' | 'pledgeEnds';
+export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league' | 'friend' | 'beat' | 'siege' | 'union' | 'comes' | 'taken' | 'leaves' | 'dies' | 'pledged' | 'pledgeEnds' | 'first';
 
 /** The major events, which the ticker tells as they happen (PLAN 3.12c): war, peace, a capital taken, a nation's death or return. */
 export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
@@ -399,6 +402,8 @@ export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([
   ...[EventKind.FriendStands, EventKind.KeeperBeaten, EventKind.FriendPaid, EventKind.UnionNamed],
   // A power's pledge given or run out (ROADMAP R555).
   EventKind.PledgeNews,
+  // An army's new arm (ROADMAP R559).
+  EventKind.NewArms,
 ]);
 /** The rows of the states that unite (ROADMAP R529): their x is no place but a number, the power a friend stands against or the union's in its file. */
 export const UNION_KINDS: ReadonlySet<number> = new Set<number>([EventKind.FriendStands, EventKind.KeeperBeaten, EventKind.FriendPaid, EventKind.UnionNamed]);

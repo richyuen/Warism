@@ -129,3 +129,7 @@ By hand, for the items that need them (moved out of CLAUDE.md, ADR-918). The eve
   (R330): one world per order (Auto, Hold, Attack), the land changed hands at that front alone, the whole nation's, the
   marches onto the enemy's cells, both armies' men at the front at the order and at the end, the whole army, the gained
   cells no formation stood in, and an ally's share.
+- `npx tsx tools/diag/inventions.ts [first seed] [last seed] [years = 30] [S|M|L|XL = S] [--purse] [--json <file>]`: games of the world of
+  1848 and who has which invention of the century when (R559, ADR-1460): by state the first, the middle and the last game's year, and in how
+  many it had it at all; `--purse`: a month's income and the men under arms in 1850, 1858, 1866 and 1874, which the prices of
+  `data/tech/century.json` stand on. A game of thirty years takes about a minute at S and two at XL.

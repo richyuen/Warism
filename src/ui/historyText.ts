@@ -180,9 +180,14 @@ export function historyText(r: HistoryRow): string {
   const decided = r.kind === EventKind.NukeDecided ?{ near: r.near ? t('history.strikeNear', { city: displayName(r.near) }) : '', weighed: t(nukeWeighed(r.b / 1000)) } : {};
   // An event of the historical track: its name (ROADMAP R62j1).
   if (r.kind === EventKind.TrackEvent || r.as === 'track') return trackText(r);
-  // A rising by its headline (ROADMAP R521), and the director's shot of the war it began.
+  // An army's new arm (ROADMAP R559): the arm's own sentence, and another when no army had it before.
+  if (r.kind === EventKind.NewArms && r.note && r.note in en) {
+    const s = t((r.as === 'first' && `${r.note}.first` in en ? `${r.note}.first` : r.note) as MessageKey, { a: displayName(r.an) });
+    return s.charAt(0).toLocaleUpperCase() + s.slice(1);
+  }
   // A people's name taken (ROADMAP R529): its union's own sentence.
   if (r.kind === EventKind.UnionNamed && r.union && `union.${r.union}.named` in en) return t(`union.${r.union}.named` as MessageKey);
+  // A rising by its headline (ROADMAP R521), and the director's shot of the war it began.
   if (r.kind === EventKind.Rising || (r.as === 'rising' && r.note)) return r.note && r.note in en ? t(r.note as MessageKey) : t('history.Rising', { nation: r.bn ? displayName(r.bn) : '' });
   // A world of few nations at peace and its reason (ROADMAP R222): the peace line's own short reason.
   if (r.kind === EventKind.PeaceHeld) {

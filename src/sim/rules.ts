@@ -32,6 +32,10 @@ export interface TechRow {
   year: number;
   cost: { gold: number; days: number };
   prereqs: string[];
+  early?: Record<string, number>;
+  per?: 'men' | 'land';
+  arm?: 'foot' | 'guns';
+  modifiers?: { landAttack?: number; siege?: number };
 }
 
 export interface RuleFiles {
@@ -42,6 +46,8 @@ export interface RuleFiles {
   carrierWing?: string;
   /** Nations 1..n are named by the scenario's nation table. */
   namedNations: number;
+  /** Their tags, where a tech has a year of its own for one of them (`early`, ROADMAP R559). */
+  tags?: readonly string[];
 }
 
 /** A scenario's rules, and a tech's index, its bit in a nation's state, by its id. */
@@ -69,7 +75,24 @@ export function buildRules(files: RuleFiles): BuiltRules {
   };
   if (files.techs.length > MAX_TECHS) throw new Error(`${files.techs.length} techs: a nation's techs are ${MAX_TECHS} bits`);
   const techIndex = new Map(files.techs.map((t, i) => [t.id, i]));
-  const techs: readonly TechRule[] = files.techs.map((t) => ({ id: t.id, year: t.year, prereqs: t.prereqs.map((p) => techIndex.get(p)!), category: t.category, gold: t.cost.gold, days: t.cost.days }));
+  const nationOf = (tag: string): number => {
+    const i = files.tags?.indexOf(tag) ?? -1;
+    if (i < 0) throw new Error(`a tech has a year for '${tag}', no nation of the table`);
+    return i + 1;
+  };
+  const techs: readonly TechRule[] = files.techs.map((t) => ({
+    id: t.id,
+    year: t.year,
+    prereqs: t.prereqs.map((p) => techIndex.get(p)!),
+    category: t.category,
+    gold: t.cost.gold,
+    days: t.cost.days,
+    ...(t.early ? { early: new Map(Object.entries(t.early).map(([tag, year]) => [nationOf(tag), year])) } : {}),
+    ...(t.per ? { per: t.per } : {}),
+    ...(t.arm ? { arm: t.arm } : {}),
+    ...(files.tags && t.modifiers?.landAttack ? { arms: t.modifiers.landAttack } : {}),
+    ...(files.tags && t.modifiers?.siege ? { siege: t.modifiers.siege } : {}),
+  }));
   const carrierWing = files.carrierWing === undefined ? undefined : templates.find((t) => t.id === files.carrierWing)!;
   /**
    * What the air groups of template `t`'s carriers cost in gold (PLAN 7.137): a carrier wing's for each carrier, in the

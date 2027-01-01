@@ -34,7 +34,7 @@
  * has it now. The row is then 'puppet' and names the overlord ("The war between Germany and
  * Albania ended: Albania is now a puppet of Italy").
  */
-import { CommanderNews, EventKind, JoinedBy, PEACE_BY_TRACK_END, PledgeNews, RISING_HELP, TrackEnd } from '../shared/events';
+import { CommanderNews, EventKind, JoinedBy, NewArms, PEACE_BY_TRACK_END, PledgeNews, RISING_HELP, TrackEnd } from '../shared/events';
 import { DIRECTOR_KINDS, ALERT_KINDS, END_KINDS, REPORT_KINDS, DIRECTOR_ROWS, HISTORY_ROLES, nukeStrike, nukeToll, seaSide, TICKER_HOURS, TICKER_KINDS, TICKER_ONE_AN_HOUR, TOLD_LOSSES, SIEGE_KINDS, TICKER_ROWS, UNION_KINDS, type HistoryAs, type HistoryRole, type HistoryRow, type TickerRow } from '../shared/history';
 import { HISTORY_STRIDE } from '../sim/history';
 import { toldByNote } from '../sim/track';
@@ -317,6 +317,7 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
     if (UNION_KINDS.has(kind)) Object.assign(row, { x: null }, unionOf(world, kind, x, nation));
     // A power's pledge given or run out (ROADMAP R555): which, its y, is no place.
     if (kind === EventKind.PledgeNews) [row.as, row.y] = [pledgeAs(y), null];
+    if (kind === EventKind.NewArms) Object.assign(row, newArms(world, b));
     out.push(row);
   }
   // A release before the wars it left, as the ticker tells it (ROADMAP R49b; critic run 51, R51-N5).
@@ -459,6 +460,12 @@ function risingKey(world: World, a: number): string {
   return `rising.${def.id}${help > 0 ? `.${def.help?.[help - 1]?.nation ?? ''}` : (what & 1) === 1 ? '.over' : ''}`;
 }
 
+/** What a row of an army's new arm tells (ROADMAP R559, `NewArms`): the arm, by its message, and whether no army had it before. */
+function newArms(world: World, b: number): Pick<HistoryRow, 'note' | 'as'> {
+  const tech = world.rules?.techs[Math.floor(b / NewArms.each)];
+  return { note: tech ? `arms.${tech.id}` : '', ...(b % NewArms.each === NewArms.first ? { as: 'first' as const } : {}) };
+}
+
 /** Whether a power's pledge was given or ran out, by its y (ROADMAP R555): which sentence. */
 const pledgeAs = (y: number): HistoryAs => (y === PledgeNews.given ? 'pledged' : 'pledgeEnds');
 
@@ -525,6 +532,7 @@ function tickerRowAt(world: World, i: number, nation: (v: number) => string, cit
   if (why) row.as = why;
   if (UNION_KINDS.has(kind)) Object.assign(row, unionOf(world, kind, x, nation));
   if (kind === EventKind.PledgeNews) row.as = pledgeAs(y);
+  if (kind === EventKind.NewArms) Object.assign(row, newArms(world, b));
   const told = kind === EventKind.NationAnnexed ? annexNote(world, tick, a, b) : '';
   if (told) [row.as, row.note] = ['track', told];
   if (unionJoined(rows, i)) row.as = 'union';

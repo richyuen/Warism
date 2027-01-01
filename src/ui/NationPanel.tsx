@@ -9,6 +9,7 @@ import { GodTab, type GodTabProps } from './GodTab';
 import { displayName, fullName, t, type MessageKey } from './i18n';
 import en from './i18n/en.json';
 import { allianceTitle } from './historyText';
+import { traitText } from './traitText';
 
 export { displayName };
 
@@ -107,7 +108,7 @@ export function NationPanel({
   onSelect: (id: number) => void;
   /** A click on a nation chip (PLAN 7.175f): its menu by the chip, at its bottom-left corner (page px); without, it selects the nation. */
   onChip?: ((id: number, x: number, y: number) => void) | null;
-  god?: Omit<GodTabProps, 'nation'> | null;
+  god?: Omit<GodTabProps, 'nation' | 'techs'> | null;
   control?: ControlProps | null;
   /** Actions of the controlled nation (PLAN 1.33b); only for the nation the player controls. */
   actions?: Omit<ActionsTabProps, 'nation'> | null;
@@ -237,7 +238,7 @@ export function NationPanel({
         // The played nation's production on a tab of its own (ROADMAP R53h).
         <BuildTab nation={nation} templates={actions.templates} day={actions.day} onCommand={actions.onCommand} />
       ) : tab === 'god' && god ? (
-        <GodTab nation={nation} {...god} />
+        <GodTab nation={nation} techs={techs} {...god} />
       ) : tab === 'overview' ? (
         <section data-testid="panel-overview">
           {nation.heroes && nation.heroes.length > 0 ? (
@@ -301,7 +302,7 @@ export function NationPanel({
                     data-testid="trait-chip"
                     data-trait={tr.id}
                     style={tiltStyle(`trait-${tr.id}`, STAMP_TILT)}
-                    title={t(tr.descKey as MessageKey)}
+                    title={traitText(tr, techs)}
                     aria-expanded={open}
                     onClick={() => setTraitOpen(open ? null : { nation: nation.id, id: tr.id })}
                   >
@@ -313,7 +314,7 @@ export function NationPanel({
                 .filter((tr) => traitOpen?.nation === nation.id && traitOpen.id === tr.id)
                 .map((tr) => (
                   <div key={tr.id} class="trait-desc" data-testid="trait-desc">
-                    {t(tr.descKey as MessageKey)}
+                    {traitText(tr, techs)}
                   </div>
                 ))}
             </div>
@@ -423,7 +424,8 @@ export function NationPanel({
           {/* A scenario without techs has nothing to research (R522). */}
           {techs.length > 0 ? (
             <div class="panel-block" data-testid="panel-research">
-              <div class="panel-sub">{t('panel.research')}</div>
+              <div class="panel-sub">{t(techs.some((k) => k.arm) ? 'panel.arms' : 'panel.research')}</div>
+              <ArmsOf techs={techs} known={nation.techs} />
               {row('panel.researchBudget', num(nation.research), 'research-budget')}
               {nation.lines.length > 0 ? (
                 nation.lines.map((l) => {
@@ -436,13 +438,37 @@ export function NationPanel({
                   );
                 })
               ) : (
-                <div class="panel-note">{t('panel.researchNone')}</div>
+                <div class="panel-note">{t(techs.some((k) => k.arm) ? 'panel.armsNone' : 'panel.researchNone')}</div>
               )}
             </div>
           ) : null}
         </section>
       )}
     </aside>
+    </>
+  );
+}
+
+/** What an army is armed with in a world of the century's inventions (ROADMAP R559): the newest arms its foot and its guns have, and what each man's fire in a battle is more by all of them. */
+function ArmsOf({ techs, known }: { techs: readonly TechInfo[]; known: readonly [number, number] }) {
+  if (!techs.some((k) => k.arm)) return null;
+  const has = techs.filter((k, i) => k.arm && ((known[i >> 5] ?? 0) >>> (i & 31)) & 1);
+  const more = Math.round(100 * (has.reduce((x, k) => x * (1 + (k.adds ?? 0)), 1) - 1));
+  return (
+    <>
+      {(['foot', 'guns'] as const).map((arm) => {
+        const newest = has.filter((k) => k.arm === arm).pop();
+        return (
+          <div key={arm} class="panel-row">
+            <span>{t(`panel.arms.${arm}` as MessageKey)}</span>
+            <span data-testid={`arms-${arm}`}>{newest ? t(newest.nameKey as MessageKey) : t(`panel.arms.${arm}.old` as MessageKey)}</span>
+          </div>
+        );
+      })}
+      <div class="panel-row">
+        <span>{t('panel.arms.worth')}</span>
+        <span data-testid="arms-worth">+{more}%</span>
+      </div>
     </>
   );
 }

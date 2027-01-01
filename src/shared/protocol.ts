@@ -626,6 +626,9 @@ export interface TechInfo {
   nameKey: string;
   gold: number;
   days: number;
+  /** An army's new arms (ROADMAP R559): of its foot or its guns, and what each man's fire in a battle is more by them. */
+  arm?: 'foot' | 'guns';
+  adds?: number;
 }
 
 export type UnitSymbol = 'infantry' | 'armour' | 'motorised' | 'cavalry' | 'mountain' | 'garrison' | 'fleet';

@@ -143,7 +143,7 @@ import { transportRoom } from '../systems/amphibious';
 import { passageOf } from '../systems/movement';
 import { frontReach } from './invasion';
 import { fleetPower } from '../systems/seaControl';
-import { DAYS_PER_MONTH, researchBudget } from '../systems/research';
+import { budgetFor, DAYS_PER_MONTH, soldiersOf } from '../systems/research';
 import { knowsTechs } from '../tech';
 import { Domain, navBuilt, navOf, portSeaOf, seaOf, seaRangeOf, type World } from '../world';
 import { AiLayer, aiRuns, playerHeld } from './layers';
@@ -441,6 +441,9 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
     const outnumbered = world.settings.aiEnabled ? outnumberedOnLand(world, own) : new Set<number>();
     /** The sea powers with no land neighbour, asked once a month when first wanted (R85e). */
     let landless: Set<number> | undefined;
+    /** What each nation has under arms, for the inventions that are paid for by the man (ROADMAP R559). */
+    let forces: ReadonlyMap<number, number> | undefined;
+    const men = (): ReadonlyMap<number, number> => (forces ??= soldiersOf(world));
     world.nations.forEach((n) => {
       if (nc.living[n] !== 1) return;
       // Projected accounts for the month about to be charged (the AI runs before the economy).
@@ -454,7 +457,7 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
       // The economy's layer of the AI (ADR-759): for the nation played, while its box is ticked.
       if (!world.settings.aiEnabled || !aiRuns(world, n, AiLayer.economy)) {
         if (!world.rules) return;
-        nc.research[n] = researchBudget(world.rules, nc.gold[n]!, income, balance, need, RUNWAY_MONTHS);
+        nc.research[n] = budgetFor(world, n, income, balance, need, RUNWAY_MONTHS, men);
         balance -= nc.research[n]! * DAYS_PER_MONTH + (training.get(n) ?? 0);
         refill(n, income, need, balance, (army.get(n) ?? 0) + (training.get(n) ?? 0), atWar ? ARMY_SHARE_WAR * income : peace);
         return;
@@ -576,7 +579,7 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
       // of its months while its front thinned (Britain's case, ADR-575, had no land front).
       const shipPrice = !outnumbered.has(n) && mix.fleets && !wants && warshipsPending === 0 && income >= POOR_INCOME && (armed.get(n) ?? 0) < NAVY_SHARE * income && (navalFoe || !(fleets.get(n) ?? []).some((id) => fleetPower(world, id) > 0)) && shipyard(world, n) >= 0 ? fleetPrice(world, income, mix.fleets) : 0;
       // 4. Research.
-      nc.research[n] = researchBudget(world.rules, nc.gold[n]!, income, balance, need, RUNWAY_MONTHS);
+      nc.research[n] = budgetFor(world, n, income, balance, need, RUNWAY_MONTHS, men);
       balance -= nc.research[n]! * DAYS_PER_MONTH;
       // 3. Build.
       const slots = Math.min(MAX_PARALLEL, 1 + Math.floor(income / PARALLEL_INCOME) + (outnumbered.has(n) ? OUTNUMBERED_SLOTS : 0));

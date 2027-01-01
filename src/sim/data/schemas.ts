@@ -33,7 +33,7 @@ export const MOBILITIES = ['foot', 'motor', 'tracked', 'ship', 'air'] as const;
 export const MODIFIER_KEYS = [
   'income', 'industry', 'manpower', 'research', 'buildSpeed', 'supply', 'org', 'stability',
   'warExhaustion', 'revoltSuppression', 'landAttack', 'landDefense', 'armorAttack', 'navalAttack',
-  'airAttack', 'airDefense', 'fortStrength', 'aaStrength',
+  'airAttack', 'airDefense', 'fortStrength', 'aaStrength', 'siege',
 ] as const;
 
 export const BUILDING_IDS = ['industry', 'fort', 'airbase', 'port', 'navalBase', 'aa'] as const;
@@ -43,11 +43,13 @@ export const BUILDING_EFFECT_KEYS = [
 
 export const COMBAT_EFFICIENCY_MODES = ['dynamic', 'progressive', 'static', 'locked', 'random'] as const;
 export const GOVERNMENTS = ['democracy', 'fascism', 'communism', 'monarchy', 'authoritarian', 'colonial'] as const;
+export const ARMS_OF_TECHS = ['foot', 'guns'] as const;
 export const TECH_CATEGORIES = ['industry', 'land', 'armor', 'naval', 'air', 'electronics', 'nuclear'] as const;
 
 const id = z.string().regex(/^[a-z][a-z0-9_]*$/, 'ids are lower snake_case');
 const key = z.string().regex(/^[a-z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+$/, 'i18n keys are dotted, e.g. unit.inf');
 const color = z.string().regex(/^#[0-9a-f]{6}$/, 'colours are #rrggbb (lower case)');
+const tag = z.string().regex(/^[A-Z]{3}$/, 'nation tags are three upper-case letters');
 const nonNeg = z.number().finite().nonnegative();
 const mult = z.number().finite().positive().max(10);
 const date = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'dates are YYYY-MM-DD');
@@ -164,13 +166,19 @@ export const TechDef = z.strictObject({
   id,
   nameKey: key,
   category: z.enum(TECH_CATEGORIES),
-  /** The year from which it can be researched: a floor, nobody is ahead of it (PLAN 3.1b, ADR-128). */
-  year: z.number().int().min(1900).max(2100),
+  /** The year from which it can be researched: a floor, nobody is ahead of it (PLAN 3.1b, ADR-128) but who has a year of its own (`early`). */
+  year: z.number().int().min(1800).max(2100),
+  /** Whose year is an earlier one, by nation (ROADMAP R559): Prussia had a breech-loader ten years before the others. */
+  early: z.record(tag, z.number().int().min(1800).max(2100)).optional(),
+  /** Whose new arms it is, the foot's or the guns' (ROADMAP R559); none: nobody's. */
+  arm: z.enum(ARMS_OF_TECHS).optional(),
+  /** What it costs is for so much: for 100,000 men under arms, or for 100,000 km² of land (ROADMAP R559); none: for a state, however large. */
+  per: z.enum(['men', 'land']).optional(),
   cost: z.strictObject({ gold: nonNeg, industry: nonNeg, days: z.number().int().min(1) }),
   prereqs: z.array(id),
   modifiers: partialRecord(MODIFIER_KEYS, z.number().finite().min(-1).max(5)),
-});
-export const TechFile = z.strictObject({ techs: z.array(TechDef).min(1) });
+}).refine((d) => Object.values(d.early ?? {}).every((y) => y < d.year), "a nation's own year is before the others'");
+export const TechFile = z.strictObject({ comment: z.string().optional(), techs: z.array(TechDef).min(1) });
 
 // ── traits (data/traits/*.json) ──────────────────────────────────────────────
 
@@ -398,7 +406,6 @@ export const ScenarioMeta = z.strictObject({
 
 // ── scenario nations + ownership (data/scenarios/<id>/{nations,ownership}.json) ─
 
-const tag = z.string().regex(/^[A-Z]{3}$/, 'nation tags are three upper-case letters');
 /** By nation a figure by the year, in order; between two of them on the straight line. */
 const byYears = z.record(tag, z.array(z.tuple([z.number().int(), z.number().positive().max(3)])).min(1).refine((l) => l.every((p, i) => i === 0 || p[0] > l[i - 1]![0]), 'its years in order'));
 

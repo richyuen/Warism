@@ -373,7 +373,11 @@ export const EventKind = {
   CommanderNews: 102,
   /** A pledge of the scenario's time is given, or runs out (ROADMAP R555, `pledges.ts`): a = the guarantor, b = the target, x = NaN, y = which (`PledgeNews`). */
   PledgeNews: 103,
+  /** An army has an arm of the century from now (ROADMAP R559, `research.ts`): a = its nation, b = the tech's place in the scenario's table times `NewArms.each`, and `first` more when no army had it before; x, y = its capital. */
+  NewArms: 104,
 } as const;
+/** How the b of a `NewArms` counts. */
+export const NewArms = { each: 2, first: 1 } as const;
 /** What a `PledgeNews` tells. */
 export const PledgeNews = { ends: 0, given: 1 } as const;
 

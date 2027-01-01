@@ -90,6 +90,7 @@ import {
   VoyageState,
   type SeaMeet,
   type PeaceNow,
+  type TechInfo,
 } from '../shared/protocol';
 import { peaceWhy } from '../sim/ai/peaceWhy';
 import { geometryOf, SCENARIO_INFO } from '../shared/scenarios';
@@ -119,6 +120,7 @@ import { defenderOf } from '../sim/systems/war';
 import { comesItself, keepersOf, shareOf, stateOf, takenWhole } from '../sim/unions';
 import { isoDate } from '../shared/history';
 import type { AirZones } from '../sim/nav/airZones';
+import type { TechRule } from '../sim/tech';
 import type { War } from '../sim/wars';
 import { BufferPool } from './pool';
 import { canDeliver, dayIndustry, deliveryMeans, restraintOf, warheadsOf } from '../sim/systems/nuclear';
@@ -181,6 +183,9 @@ function falloutOf(world: World, n: number): number {
   for (const c of world.fallout.keys()) if (world.cells.owner[c] === n) k++;
   return k;
 }
+
+/** What the page is told of a tech: its name and its price, and of an invention of the century (ROADMAP R559) what it is the arm of and what it adds. */
+export const techInfo = (t: TechRule): TechInfo => ({ nameKey: `tech.${t.id}`, gold: t.gold, days: t.days, ...(t.arm ? { arm: t.arm, adds: t.arms ?? 0 } : {}) });
 
 /** Nation `n`'s means of delivery as its panel and the editor read them (PLAN 7.37b2): the kept bomber's airbase by name. */
 function meansOf(world: World, n: number): { bombers: number; base: string | null; missiles: boolean } {
@@ -935,7 +940,7 @@ export class SimServer {
       };
       // Every template of the rules, by its index, the fleets' with the land's (PLAN 4.2b): a formation is named and drawn by it.
       const templates = this.content.templates.slice(0, rules.length).map((t, i) => ({ nameKey: `template.${t.id}`, gold: rules[i]!.gold, manpower: rules[i]!.manpower, days: rules[i]!.days, men: men[i] ?? 0, symbol: rules[i]!.domain === Domain.sea ? ('fleet' as const) : symbolOf(t), ...lookOf(rules[i]!.elements), domain: rules[i]!.domain, aircraft: rules[i]!.domain === Domain.air ? wingAircraft(world, i) : 0, techs: rules[i]!.techs, parts: rules[i]!.elements.map((e) => ({ frame: frameOf(units[e.unit]?.cls ?? 'inf', units[e.unit]?.look), count: e.count })), ...(rules[i]!.hero ? { hero: true } : {}), ...(rules[i]!.rising ? { rising: true } : {}) }));
-      const techs = (world.rules?.techs ?? []).map((t) => ({ nameKey: `tech.${t.id}`, gold: t.gold, days: t.days }));
+      const techs = (world.rules?.techs ?? []).map(techInfo);
       const forts = this.holding ? undefined : fortList(world, (id) => this.cityName(id));
       this.post({ type: 'mapLayers', land, terrain, terrainColors, cities, ...(forts ? { forts } : {}), province, templates, techs }, [land.data.buffer, terrain.data.buffer, province.buffer]);
     } catch {

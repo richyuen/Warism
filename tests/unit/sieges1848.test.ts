@@ -9,7 +9,7 @@ import { SIEGE_STRIDE } from '../../src/shared/protocol';
 import { Terrain } from '../../src/shared/terrain';
 import { AiLayer } from '../../src/sim/ai/layers';
 import { holderOf, RING_CELLS, shelterOf, WORKS_CELLS, worksAt, worksOf, type Fortress } from '../../src/sim/fortresses';
-import { SCENARIO_1848 } from '../../src/sim/scenario1848';
+import { RULES_1848, SCENARIO_1848 } from '../../src/sim/scenario1848';
 import { Sim } from '../../src/sim/sim';
 import { landingOf } from '../../src/sim/systems/amphibious';
 import { cellDist, destroyFormation, equipFormation } from '../../src/sim/systems/elements';
@@ -18,6 +18,7 @@ import { reviveNation } from '../../src/sim/systems/revival';
 import { beforeAll, GUNS_AT, MOUTHS, RAISED_HOURS, siegesNow, spentADay, STEP, STORES, TOLD_HOURS } from '../../src/sim/systems/sieges';
 import { frontierOf, frontNeighbours } from '../../src/sim/systems/territory';
 import { declareWar, makePeace } from '../../src/sim/systems/war';
+import { grantTechs, techMask } from '../../src/sim/tech';
 import type { War } from '../../src/sim/wars';
 import { navOf, portSeaOf, seaOf, type World } from '../../src/sim/world';
 import { historyText } from '../../src/ui/historyText';
@@ -350,6 +351,26 @@ describe('a siege', () => {
     expect(w.sieges).toEqual([]);
     // All of Austria's army that there is: it weighs in the war as an army beaten in a battle.
     expect(x.routs![1]).toBeCloseTo(1, 1);
+  });
+
+  it('with the guns of the century\'s inventions before it it is over in that much less time, and the days told of it are those (ROADMAP R559)', () => {
+    const known = (...ids: string[]): number[] => ids.map((t) => RULES_1848.techs.findIndex((q) => q.id === t));
+    const over = (...ids: string[]): { told: number; took: number } => {
+      const { sim, w, f } = siege(6);
+      grantTechs(w, SRD, techMask(known(...ids)));
+      hours(sim, 48, () => w.sieges.length > 0);
+      const { left } = siegesNow(w)[0]!;
+      const { since } = w.sieges[0]!;
+      hours(sim, 24 * 200, () => holderOf(w, f) === SRD);
+      return { told: left, took: (w.tick - 1 - since) / 24 };
+    };
+    const faster = (t: string): number => 1 + RULES_1848.techs[known(t)[0]!]!.siege!;
+    const [smooth, rifled, steel] = [over(), over('rifled_guns'), over('rifled_guns', 'steel_guns')];
+    expect(smooth.took / rifled.took).toBeCloseTo(faster('rifled_guns'), 1);
+    expect(rifled.took / steel.took).toBeCloseTo(faster('steel_guns'), 1);
+    for (const x of [smooth, rifled, steel]) expect(Math.abs(x.told - x.took)).toBeLessThan(0.5);
+    // And none is over in less than half its days (the first rule of a siege, next).
+    expect(faster('rifled_guns') * faster('steel_guns')).toBeLessThan(2);
   });
 
   it('its first look but begins it, so that none is shorter than half its days; who falls so leaves the land behind it on the front', () => {

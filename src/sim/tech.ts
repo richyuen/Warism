@@ -28,6 +28,14 @@ export interface TechRule {
   /** What its research costs, and the days it takes at least (PLAN 3.1b, `systems/research.ts`). */
   gold: number;
   days: number;
+  /** Whose year is an earlier one, by nation; and what its gold is for: 100,000 men under arms, 100,000 km² of land (ROADMAP R559). */
+  early?: ReadonlyMap<number, number>;
+  per?: 'men' | 'land';
+  /** Whose new arms it is (ROADMAP R559). */
+  arm?: 'foot' | 'guns';
+  /** What it adds to the fire of its nation's men in a battle, and to that of its guns at a siege (`Warfare.worthOf`, `Warfare.siegeOf`, ROADMAP R559): read in a world with rules of war of its own alone. */
+  arms?: number;
+  siege?: number;
 }
 
 /** Bits 0..31 and 32..63, both as unsigned 32-bit numbers. */

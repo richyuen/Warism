@@ -11,6 +11,7 @@ import { Sim } from '../../src/sim/sim';
 import { CRUSHED, FRONTLESS_DAYS } from '../../src/sim/systems/war';
 import { Domain, navOf, type World } from '../../src/sim/world';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
+import { ArmsBook } from './armsInvariants';
 import { BattleBook } from './battleInvariants';
 import { CommanderBook } from './commanderInvariants';
 import { SiegeBook } from './siegeInvariants';
@@ -413,15 +414,18 @@ export function playRisings(seed: number, days: number, size = 'S', init: Record
   unions.open(w);
   const men = new CommanderBook(tag, start);
   men.open(w);
+  const arms = new ArmsBook(tag, start);
+  arms.open(w);
   s.step(days * 24, (x) => {
     const e = x.out.events;
     const where = `${seed} day ${Math.floor(x.tick / 24)}`;
     breaks.add(where, silentExits(x, before, bonds, e));
-    breaks.add(where, [...battles.check(x, e), ...sieges.check(x, e), ...unions.check(x, e), ...men.check(x, e)]);
+    breaks.add(where, [...battles.check(x, e), ...sieges.check(x, e), ...unions.check(x, e), ...men.check(x, e), ...arms.check(x, e)]);
     battles.open(x);
     sieges.open(x);
     unions.open(x);
     men.open(x);
+    arms.open(x);
     if (x.tick % 24 === 1) {
       breaks.add(where, hourBreaks(x, was, e, told));
       was = null;

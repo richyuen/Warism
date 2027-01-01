@@ -1,11 +1,12 @@
 import { useRef, useState } from 'preact/hooks';
 import { Refusal, type Command } from '../shared/commands';
-import type { NationStat, TemplateInfo, WarStat, WorldRules } from '../shared/protocol';
+import type { NationStat, TechInfo, TemplateInfo, WarStat, WorldRules } from '../shared/protocol';
 import { hasArm } from '../shared/arms';
 import { fullName, listName, t, type MessageKey } from './i18n';
 import { displayName } from './NationPanel';
 import { PlaceSection } from './PlaceSection';
 import { TRAITS, traitsClash } from '../shared/traits';
+import { traitText } from './traitText';
 
 export type GodToolId = 'revolt' | 'nation' | 'battle' | 'brush' | 'nuke' | 'city' | 'raze' | 'move' | 'pancake' | 'halve';
 const BUFFS = ['attack', 'defense', 'speed', 'income', 'manpower', 'unrest'] as const;
@@ -53,6 +54,8 @@ export const REFUSAL_KEY: Record<Exclude<Refusal, 0>, MessageKey> = {
 
 export interface GodTabProps {
   nation: NationStat;
+  /** The scenario's techs: what a trait does to research is told in their words (`traitText`). */
+  techs: readonly TechInfo[];
   nations: NationStat[];
   wars: WarStat[];
   dead: { id: number; name: string }[];
@@ -75,7 +78,7 @@ export interface GodTabProps {
  * nation, plus map tools (revolt, breakthrough, territory brush) that take the next map clicks.
  * Kill asks for a second click instead of a browser dialog.
  */
-export function GodTab({ nation, nations, wars, dead, aiEnabled, nukesEnabled, rules, refusal, onCommand, place, endsTrack = false }: GodTabProps) {
+export function GodTab({ nation, techs, nations, wars, dead, aiEnabled, nukesEnabled, rules, refusal, onCommand, place, endsTrack = false }: GodTabProps) {
   const n = nation.id;
   const others = nations.filter((o) => o.id !== n).sort((a, b) => displayName(a.name).localeCompare(displayName(b.name)));
   // The name typed and the armed Kill are this nation's (PLAN 2.17e3): each is kept with the
@@ -160,7 +163,7 @@ export function GodTab({ nation, nations, wars, dead, aiEnabled, nukesEnabled, r
           // A trait that would clash with one held is greyed: militarist beside pacifist.
           const clash = !held && traitsClash(nation.traits | bit);
           return (
-            <label key={tr.id} class="god-trait" title={t(tr.descKey as MessageKey)} onPointerDown={() => setTraitSaid(i)} onFocusIn={() => setTraitSaid(i)}>
+            <label key={tr.id} class="god-trait" title={traitText(tr, techs)} onPointerDown={() => setTraitSaid(i)} onFocusIn={() => setTraitSaid(i)}>
               <input type="checkbox" data-testid={`god-trait-${tr.id}`} checked={held} disabled={clash} onChange={() => onCommand({ kind: 'setTraits', nation: n, mask: nation.traits ^ bit })} />
               {t(tr.nameKey as MessageKey)}
             </label>
@@ -168,7 +171,7 @@ export function GodTab({ nation, nations, wars, dead, aiEnabled, nukesEnabled, r
         })}
         {TRAITS[traitSaid] ? (
           <div class="trait-desc" data-testid="god-trait-desc">
-            {t(TRAITS[traitSaid]!.nameKey as MessageKey)}: {t(TRAITS[traitSaid]!.descKey as MessageKey)}
+            {t(TRAITS[traitSaid]!.nameKey as MessageKey)}: {traitText(TRAITS[traitSaid]!, techs)}
           </div>
         ) : null}
       </div>

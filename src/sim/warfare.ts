@@ -50,6 +50,8 @@ export class Warfare {
   private readonly firm = new Map<number, number>();
   /** By nation, what its men are worth in a battle by the year (the file's `battles.worth`); none of those not in it. */
   private readonly worth = new Map<number, readonly (readonly [number, number])[]>();
+  /** By what a nation knows (its `tech0`), what its arms make of a man in a battle and of its guns at a siege (`armedBy`). */
+  private readonly armed = new Map<number, readonly [battle: number, siege: number]>();
   /** `aimsOf` of `year`, as asked: all of a nation's, and those it goes to war for; and `restsOf`. */
   private live = new Map<number, readonly [readonly number[], readonly number[], readonly number[]]>();
   private year = -Infinity;
@@ -164,8 +166,30 @@ export class Warfare {
     return this.recruits.get(n) ?? 1;
   }
 
-  /** What a man of nation `n`'s army is worth in a battle beside another's this year (ROADMAP R535): 1 but where the file says. */
+  /** What the inventions that nation `n` knows make of a man of its in a battle, and of its guns at a siege (ROADMAP R559): of each its share more, one on the other. */
+  private armedBy(world: World, n: number): readonly [battle: number, siege: number] {
+    const techs = world.rules?.techs ?? [];
+    const known = techs.length === 0 ? 0 : world.nations.cols.tech0[n]!;
+    let k = this.armed.get(known);
+    if (!k) {
+      const all = techs.filter((_, i) => (known >>> i) & 1);
+      this.armed.set(known, (k = [all.reduce((x, t) => x * (1 + (t.arms ?? 0)), 1), all.reduce((x, t) => x * (1 + (t.siege ?? 0)), 1)]));
+    }
+    return k;
+  }
+
+  /** How many times as fast as the guns of the start those of nation `n` bring a fortress down (ROADMAP R559). */
+  siegeOf(world: World, n: number): number {
+    return this.armedBy(world, n)[1];
+  }
+
+  /** What a man of nation `n`'s army is worth in a battle beside another's this year (ROADMAP R535): what the file says, and by his arms (R559). */
   worthOf(world: World, n: number): number {
+    return this.lineOf(world, n) * this.armedBy(world, n)[0];
+  }
+
+  /** What the file says of nation `n`'s men this year (`battles.worth`): 1 where it says nothing. */
+  private lineOf(world: World, n: number): number {
     const line = this.worth.get(n);
     if (!line) return 1;
     const { year } = dateOfTick(world.startDay, world.tick);

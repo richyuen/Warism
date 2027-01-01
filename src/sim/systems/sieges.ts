@@ -9,7 +9,7 @@
  *  - Its time runs out by the faster of two clocks (`spentADay`). The guns': its `holds` days with GUNS_AT times as many before it as inside, the longer the fewer they
  *    are, and never with no more than that. Hunger's: STORES times those days for its garrison alone; formations inside eat of the same stores, which last half as long
  *    with MOUTHS times its garrison's men, and a quarter at the least. A port that the enemy's ships do not blockade never goes hungry; and one that stands in the sea (`sea`,
- *    ROADMAP R536) is not brought down by guns either while ships come to it: Cádiz stood 931 days so, Gibraltar 1,324.
+ *    ROADMAP R536) is not brought down by guns either while ships come to it: Cádiz stood 931 days so, Gibraltar 1,324. Rifled guns are faster (`Warfare.siegeOf`, ROADMAP R559).
  *  - With fewer before it than inside the work rests, and what was done is made good at the guns' pace; after RAISED_HOURS of that the siege is over.
  *  - Its time gone, it falls to the nation that leads: the works are the taker's, or their owner's freed by it (`takerOf`), and whoever is in them lays down his arms. An
  *    army lost so weighs in the war as one beaten in a battle does (`War.routs`).
@@ -87,9 +87,9 @@ export function beforeAll(world: World): Map<Fortress, Before> {
   return out;
 }
 
-/** The share of its time that a day takes from fortress `f` with `men` before it and `inside` in it; `fed`: ships come to it. */
-export function spentADay(f: Pick<Fortress, 'holds' | 'garrison' | 'sea'>, men: number, inside: number, fed: boolean): number {
-  const guns = f.sea && fed ? 0 : Math.min(1, Math.max(0, (men / inside - 1) / (GUNS_AT - 1)));
+/** The share of its time that a day takes from fortress `f` with `men` before it and `inside` in it; `fed`: ships come to it; `rifled`: how many times as fast the guns before it are (`Warfare.siegeOf`). */
+export function spentADay(f: Pick<Fortress, 'holds' | 'garrison' | 'sea'>, men: number, inside: number, fed: boolean, rifled = 1): number {
+  const guns = f.sea && fed ? 0 : rifled * Math.min(1, Math.max(0, (men / inside - 1) / (GUNS_AT - 1)));
   const mouths = Math.min(MOUTHS_MOST, 1 + (inside - f.garrison) / (MOUTHS * f.garrison));
   return Math.max(guns, fed ? 0 : mouths / STORES) / f.holds;
 }
@@ -129,7 +129,7 @@ export function siegeSystem(world: World): void {
       s.by = b.by;
       world.wars.stir([s.by, s.of], world.tick); // R544
       shut ??= blockadedPorts(world);
-      s.spent += (spentADay(f, b.men, b.inside, fedBySea(world, f, shut)) * STEP) / 24;
+      s.spent += (spentADay(f, b.men, b.inside, fedBySea(world, f, shut), world.warfare?.siegeOf(world, s.by)) * STEP) / 24;
       if (s.spent >= 1) {
         falls(world, f, s, b);
         continue;
@@ -171,7 +171,7 @@ export function siegesNow(world: World): SiegeNow[] {
     if (!f) return [];
     const b = there.get(f);
     const [men, inside] = [b?.men ?? 0, b?.inside ?? f.garrison];
-    const pace = men >= inside ? spentADay(f, men, inside, fedBySea(world, f, shut)) : 0;
+    const pace = men >= inside ? spentADay(f, men, inside, fedBySea(world, f, shut), world.warfare?.siegeOf(world, s.by)) : 0;
     return [{ s, f, men, inside, left: pace > 0 ? Math.max(0, 1 - s.spent) / pace : men > inside ? -3 : men === inside ? -2 : -1 }];
   });
 }

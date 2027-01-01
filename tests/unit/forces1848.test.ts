@@ -50,7 +50,8 @@ describe('the armies, fleets and money of 1848 (ROADMAP R520)', () => {
     expect(RULES_1848.templates.filter((t) => t.domain !== Domain.land && t.domain !== Domain.sea)).toEqual([]);
     expect(T.templateUpkeep.filter((u) => !(u > 0))).toEqual([]);
     expect((TEMPLATES_1848 as unknown as { id: string; nameKey: string }[]).filter((t) => !(t.nameKey in en)).map((t) => t.id)).toEqual([]);
-    expect(RULES_1848.techs ?? []).toEqual([]);
+    // To research: the inventions of its thirty years alone, none that it has at the start (ROADMAP R559).
+    expect(RULES_1848.techs.filter((t) => t.year <= 1848 || t.year >= 1878).map((t) => t.id)).toEqual([]);
   });
 
   it('the five powers are rich enough for the great powers\' build rules, and each but Russia\'s and Austria\'s conscripts pays its men', () => {

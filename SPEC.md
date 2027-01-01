@@ -980,6 +980,9 @@ nations only the first. God grants a tech with its prerequisites (`grantTech`).
   that goes for the bomb (nukes allowed, income ≥ `NUKE_PROGRAMME_INCOME`, 1000); a line of a nation
   no longer allowed is kept unpaid. A dead nation's lines go; a founded nation's budget is 0 until
   the month's turn.
+- **The century's** (1848 alone: `data/tech/century.json`, ROADMAP R559 [ADR-1460]): `rifled_musket` 1851, `breech_loader` 1866 (`early`: PRE 1855), `rifled_guns` 1858 (FRA 1856), `steel_guns` 1870 (PRE 1861). A state may have one from its year (`yearFor`). Its gold is for 100,000 soldiers (`soldiersOf`: no ships), or for 100,000 km² of its land (`per`: `men`, `land`): `burdenOf` times that, at
+  least 0.05; what is paid is kept in the table's gold. Nothing is set aside while a nation has no line and may open none (`hasResearch`). What it is worth: `landAttack` × a man's worth in a battle (`Warfare.worthOf`, §7.8), `siege` × the pace of the guns before a fortress (`siegeOf`), one tech on the other. A state that comes back has those of the one it leaves with its own. *News* (`NewArms`): the first army that has it (none is, when two have it on one day), the player's own, and those of the `ARMS_TOLD` (8) largest incomes.
+  *Test:* `tests/unit/inventions1848.test.ts`; the checker's `ArmsBook`; by hand `tools/diag/inventions.ts`: who has which when.
 
 **Production** (`src/sim/systems/production.ts`):
 - `queueFormation` (the player's command and the AI's order) pays at once `PRODUCTION_COST_SCALE`
@@ -2107,7 +2110,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
   Austria and of Prussia to each of its states; the powers' guarantees of Switzerland, Belgium and Greece.
 - **Units** (`data/units/land1848.json`, `sea1848.json`, and their templates): divisions and brigades of the line, conscripts, light infantry,
   militia, horse, mountain bands, insurgents; squadrons of the line, of frigates and of steamers, troopships. The AI builds the first two
-  and the ships. What a rising alone puts in the field (`rising` of a template: the insurgents) no nation can order. No tech, aircraft or bomb. Each
+  and the ships. What a rising alone puts in the field (`rising` of a template: the insurgents) no nation can order. Its techs are the century's (§3.7); no aircraft or bomb. Each
   type has its `look` (§8.2), a nation's foot the hat of its nation (`hats.json`, §8.2).
 - **Armies and fleets** (`oob.json`, `fleets.json`): the peace strengths in Europe, 413 formations with 2.41 million men and 76 squadrons.
   A group marked `garrison` stays where it stands until `garrisonsUntil` (1 January 1850): the AI leaves it (`PlayerOrderKind.kept`), the
@@ -2187,7 +2190,7 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
     stops before them where no other way leads or where it is bound for them (`Passage.works`); a landing on them comes ashore beside them. Its place can lie in a corner of them for some hours where a step between two cells outside leads over land round water by it (`World.stepWay`); and who
     stands on a cell that is won back into them stands in them until he is beaten or goes.
   - *A siege* (`World.sieges`, looked at every `STEP` (6) hours) goes on while its holder's enemies within `RING_CELLS` (2.5) of it, on land that hangs together with its works cell by cell in that ring, are as many as the men in it, garrison and formations. Before it are those in order, in no fight and not on a march past it, each before the nearest fortress of its enemies' alone. A day takes from its time the more of two shares (`spentADay`): the guns', 1/`holds` with
-    `GUNS_AT` (3) times as many before it as in it, less with fewer, none with no more; and hunger's, 1/(`STORES` (2) × `holds`) for its garrison alone, up to four times as much the more formations are in it, none for a port the enemy does not blockade. So none is shorter than half of `holds`. With too few before
+    `GUNS_AT` (3) times as many before it as in it, less with fewer, none with no more; and hunger's, 1/(`STORES` (2) × `holds`) for its garrison alone, up to four times as much the more formations are in it, none for a port the enemy does not blockade. So none is shorter than half of `holds`. The guns' pace is a quarter more for rifled guns and again for guns of steel (`Warfare.siegeOf`, §3.7). With too few before
     it the work rests and is made good, and after `RAISED_HOURS` (72) of that the siege is raised. The nation with the most men there leads it. It ends with the war of its leader, or goes on under who else is there.
   - *Its fall:* the works go to who leads the siege (its owner's, freed, to its owner: `takerOf`), and who was in them lays down his arms, which weighs in the war as an army beaten in a battle does (`War.routs`).
   - *A rising* takes the fortresses that went over in their time (`rises`: Komorn, Venice, Rome and six others) and the town of its capital; the rest in its land stay the ruler's, with who is in them. While a fortress stands that a risen people holds in its own land (`holdsOut`), it neither capitulates nor sues.

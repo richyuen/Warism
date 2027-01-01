@@ -548,7 +548,7 @@ export function spawnRebels(world: World, area: number[], holder: number, revive
     nc.tech0[id] = world.nations.has(holder) ? (nc.tech0[holder]! & ~n0) >>> 0 : 0;
     nc.tech1[id] = world.nations.has(holder) ? (nc.tech1[holder]! & ~n1) >>> 0 : 0;
     nc.research[id] = 0; // until the next month's budget (`researchBudget`)
-  }
+  } else if (world.warfare && world.nations.has(holder)) nc.tech0[id] = (nc.tech0[id]! | nc.tech0[holder]!) >>> 0; // one that comes back is armed from the arsenals of whom it leaves (ROADMAP R559)
   nc.living[id] = 1;
   nc.bankrupt[id] = 0;
   nc.gold[id] = Math.max(nc.gold[id]!, START_GOLD);

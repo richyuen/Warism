@@ -11,6 +11,7 @@ import { seaLift, sidesTouch } from '../../src/sim/ai/seaLift';
 import { transportGroupsAtPort } from '../../src/sim/systems/amphibious';
 import { navOf, PlayerOrderKind, type World } from '../../src/sim/world';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
+import { ArmsBook } from './armsInvariants';
 import { BattleBook } from './battleInvariants';
 import { SiegeBook } from './siegeInvariants';
 import { UnionBook } from './unionInvariants';
@@ -382,6 +383,8 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
   unions.open(s.world);
   const ships = new ShippingBook(tag, start);
   ships.open(s.world);
+  const arms = new ArmsBook(tag, start);
+  arms.open(s.world);
   const massings = new Map<number, number>([...s.world.massing].map(([n, m]) => [n, m.since]));
   let due = s.world.tick % 24 === 0 ? garrisonsDue(s.world) : new Map<number, string>();
   // The wars the game began with (the scenario's, or those the seed drew, `randomDiplomacy`): told in the first hour's
@@ -392,7 +395,7 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
     breaks.add(where, silentExits(w, before, bonds.overlord, w.out.events));
     breaks.add(where, riseBreaks(w, bonds, w.out.events));
     const began = w.tick === 1 ? first : undefined;
-    if (w.warfare) breaks.add(where, [...book.check(w, w.out.events, began), ...battles.check(w, w.out.events), ...sieges.check(w, w.out.events), ...unions.check(w, w.out.events), ...ships.check(w)]);
+    if (w.warfare) breaks.add(where, [...book.check(w, w.out.events, began), ...battles.check(w, w.out.events), ...sieges.check(w, w.out.events), ...unions.check(w, w.out.events), ...ships.check(w), ...arms.check(w, w.out.events)]);
     else breaks.add(where, pileBreaks(w, w.out.events, began));
     breaks.add(where, massOffBreaks(w, w.out.events));
     if (w.massing.size > 0 || massings.size > 0) breaks.add(where, massBreaks(w, massings, opening));
@@ -410,6 +413,7 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
     sieges.open(w);
     unions.open(w);
     ships.open(w);
+    arms.open(w);
     w.out.events.length = 0;
     w.out.fires.length = 0;
     before = membersOf(w);

@@ -1,0 +1,9 @@
+{
+  "comment": "The inventions of the century that armies had, for the world of 1848 (ROADMAP R559, ADR-1460). `year`: from when a state may have it, `early` from when one had it before the others; `cost`: the gold for 100,000 men under arms or 100,000 km² of land (`per`), and the days it takes at least. Where each state's dates are from: DATA_SOURCES.md.",
+  "techs": [
+    { "id": "rifled_musket", "nameKey": "tech.rifled_musket", "category": "land", "arm": "foot", "year": 1851, "per": "men", "cost": { "gold": 1200, "industry": 0, "days": 1460 }, "prereqs": [], "modifiers": { "landAttack": 0.5 }},
+    { "id": "breech_loader", "nameKey": "tech.breech_loader", "category": "land", "arm": "foot", "year": 1866, "early": { "PRE": 1855 }, "per": "men", "cost": { "gold": 900, "industry": 0, "days": 1000 }, "prereqs": ["rifled_musket"], "modifiers": { "landAttack": 0.5 }},
+    { "id": "rifled_guns", "nameKey": "tech.rifled_guns", "category": "land", "arm": "guns", "year": 1858, "early": { "FRA": 1856 }, "per": "men", "cost": { "gold": 500, "industry": 0, "days": 1100 }, "prereqs": [], "modifiers": { "landAttack": 0.1, "siege": 0.25 }},
+    { "id": "steel_guns", "nameKey": "tech.steel_guns", "category": "land", "arm": "guns", "year": 1870, "early": { "PRE": 1861 }, "per": "men", "cost": { "gold": 700, "industry": 0, "days": 1280 }, "prereqs": ["rifled_guns"], "modifiers": { "landAttack": 0.15, "siege": 0.25 }}
+  ]
+}

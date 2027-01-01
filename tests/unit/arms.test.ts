@@ -23,8 +23,8 @@ describe('the arms a scenario lacks (ROADMAP R522)', () => {
     for (const id of ids) {
       const { rules } = contentOf(id);
       expect(UNIT_ARMS.filter((a) => !rulesHave(rules, a)), id).toEqual(SCENARIO_INFO[id].without.filter((a) => a !== 'nuclear'));
-      // The bomb is a rule of the world and a tech: a scenario without it allows none and has no tech to make it.
-      if (SCENARIO_INFO[id].without.includes('nuclear')) expect([scenario1848.settings.nukesEnabled, rules.techs.length], id).toEqual([false, 0]);
+      // The bomb is a rule of the world and a tech: a scenario without it allows none and has no tech to make it (1848's have been an army's own since ROADMAP R559).
+      if (SCENARIO_INFO[id].without.includes('nuclear')) expect([scenario1848.settings.nukesEnabled, rules.techs.filter((x) => x.category === 'nuclear').length], id).toEqual([false, 0]);
     }
     expect(SCENARIO_INFO['1848'].without).toEqual([...ARMS]);
     expect(SCENARIO_INFO['1938'].without).toEqual([]);
