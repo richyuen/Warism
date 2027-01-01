@@ -217,7 +217,7 @@ test.describe('the title\'s single battle', () => {
     ['1805', YEARS[1805], 'on a phone', { viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true }],
   ] as const) test.describe(place, () => {
     test.use(screen);
-    test(`in ${time}: its nations, its forces, no aircraft and no sea; and it is fought`, async ({ page }) => {
+    test(`in ${time}: its nations and its forces, no aircraft; and it is fought`, async ({ page }) => {
       test.setTimeout(300_000);
       await page.goto('/');
       const pick = (key: string) => page.getByTestId(`title-battle-${key}`);
@@ -226,7 +226,7 @@ test.describe('the title\'s single battle', () => {
       await pick('time').selectOption(time);
       await expect(pick('air')).toHaveCount(0);
       expect(await pick('west').locator('option').allTextContents()).toContain('Austria');
-      expect(await pick('field').locator('option').evaluateAll((l) => l.map((o) => (o as HTMLOptionElement).value))).not.toContain('sea');
+      expect(await pick('field').locator('option').evaluateAll((l) => l.map((o) => (o as HTMLOptionElement).value))).toContain('sea');
       await pick('west').selectOption('RUE');
       await pick('east').selectOption('OTT');
       await pick('forces').selectOption('brigades');
@@ -247,7 +247,6 @@ test.describe('the title\'s single battle', () => {
       expect(offered).toContain('Russia');
       expect(offered).toContain('Turkey');
       expect(offered).not.toContain('Germany');
-      await expect(page.locator('#hud a[href*="sea=1"]')).toHaveCount(0);
       const result = (await fight(page))!;
       expect(result.final).toBe(true);
       await ended(page, `nation.${at.tags[result.winner as 0 | 1]}`);

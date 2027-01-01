@@ -10,7 +10,7 @@ import type { SeaBattleResultCommand } from './commands';
 export interface GameShip {
   /** The game's id for its element: a result goes back by it. */
   e: number;
-  /** A unit of `data/units/sea.json`, or a hero that sails (`data/units/heroes.json`). */
+  /** A unit of `data/units/sea.json`, of `data/units/sea1848.json`, or a hero that sails (`data/units/heroes.json`). */
   unit: string;
   /** The ships of the element afloat (one, as the fleets' templates are made), and the share of one more that is shot away. */
   ships: number;
@@ -55,6 +55,8 @@ export interface GameSeaSide {
 export interface GameSeaBattle {
   v: 1;
   sea: true;
+  /** The world its ships are of, where that is not 1938's (ROADMAP R560): whoever fights it goes by that time's rules. */
+  world?: '1805' | '1848';
   /** The game's hour, the day it is, and the hour of the day where the battle is. */
   tick: number;
   date: string;

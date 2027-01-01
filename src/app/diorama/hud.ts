@@ -358,8 +358,8 @@ export class Hud {
     });
     const again = make('button', '', controls, TEXT.newBattle);
     again.addEventListener('click', () => handlers.fresh());
-    // The page's other battle, the sea's (ADR-1293): not from a battle of the game's, nor from one of a time that has none here.
-    if (!ofGame && !powder) make('a', 'home', controls, TEXT.toSea).href = '?sea=1';
+    // The page's other battle, the sea's (ADR-1293), of the same time (ROADMAP R560): not from a battle of the game's.
+    if (!ofGame) make('a', 'home', controls, TEXT.toSea).href = powder ? `?sea=1&world=${new URLSearchParams(location.search).get('world') ?? '1848'}` : '?sea=1';
     const home = make('a', 'home', controls, TEXT.toTitle);
     home.href = './';
     // A battle of the game's fought again (ADR-1283): by a press and a second to say so, never by a key.

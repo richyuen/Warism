@@ -7,7 +7,7 @@
  *
  * `--json`: the battles' data, one a line, and nothing else. `--compare` (ROADMAP R560): the battles from that hour on until the other, each as it begins,
  * with so many men or more on its smaller side, fought to its end by the diorama's two AIs and taken back by a copy of the world, and left to the game on another
- * (ADR-1288): what each side loses in the one and in the other.
+ * (ADR-1288): what each side loses in the one and in the other. With `--sea` its sea battles instead, with so many ships or more (`--ships`, 4) on the smaller side.
  */
 import { readFileSync } from 'node:fs';
 import { Sim } from '../../src/sim/sim';
@@ -16,6 +16,9 @@ import { SIZE_1938 } from '../../src/sim/scenario1938';
 import { gameBattleOf, gameBattles, handedBattle, leftToGame } from '../../src/sim/systems/gameBattle';
 import { gameSeaBattleOf, gameSeaBattles } from '../../src/sim/systems/gameSeaBattle';
 import { seaAddressOf, seaPlanOf } from '../../src/app/diorama/seaHandover';
+import { thinkSea } from '../../src/app/diorama/seaAi';
+import { newSeaBattle, seaResultOf, stepSea } from '../../src/app/diorama/seaBattle';
+import { seaResultCommand, type GameSeaBattle } from '../../src/shared/gameSeaBattle';
 import { stateHash } from '../../src/sim/core/state';
 import { addressOf } from '../../src/app/diorama/handover';
 import { fieldForces } from '../../src/app/diorama/forces';
@@ -127,8 +130,52 @@ function compareAll(until: number, least: number): void {
   const ratio = compared.flatMap((c) => [0, 1].map((s) => c.hand[s]! / Math.max(0.001, c.left[s]!)));
   console.log(`${compared.length} battles: a side loses by hand ${pc(middle(compared.flatMap((c) => c.hand)))} in the middle, left to the game ${pc(middle(compared.flatMap((c) => c.left)))}; the one ${middle(ratio).toFixed(2)} times the other; the same side the worse in ${compared.filter((c) => c.same).length}`);
 }
+/** The ships afloat of each side of sea battle `g` in a world. */
+function shipsIn(w: typeof world, g: GameSeaBattle): number[] {
+  const index = elementIndex(w);
+  return g.sides.map((s) => s.fleets.reduce((n, f) => n + (w.formations.has(f.id) ? (index.get(f.id) ?? []).reduce((m, e) => m + w.elements.cols.strength[e]!, 0) : 0), 0));
+}
+/** The sea battles from now until the hour `until`, by hand and left to the game: the share of its ships each side is without at the end of each. */
+function compareSeas(until: number, least: number): void {
+  const compared: { hand: number[]; left: number[]; same: boolean }[] = [];
+  const seen = new Map<number, number>();
+  for (;;) {
+    for (const { fleet, ships } of gameSeaBattles(world)) {
+      if (compared.length >= top || Math.min(...ships) < least) continue;
+      const g = gameSeaBattleOf(world, fleet, names);
+      if (!g) continue;
+      const ids = g.sides.flatMap((s) => s.fleets.map((f) => f.id));
+      const known = ids.some((f) => world.tick - (seen.get(f) ?? -Infinity) < AGAIN);
+      for (const f of ids) seen.set(f, world.tick);
+      if (known) continue;
+      const before = shipsIn(world, g);
+      const b = newSeaBattle(seaPlanOf(g).plan, g.seed);
+      while (!b.over) {
+        thinkSea(b, 0);
+        thinkSea(b, 1);
+        stepSea(b, 1);
+      }
+      const r = seaResultOf(b)!;
+      const taken = twin();
+      if (applyCommand(taken.world, seaResultCommand(g, fleet, r)) !== Refusal.None) continue;
+      const hand = shipsIn(taken.world, g).map((n, s) => 1 - n / Math.max(1, before[s]!));
+      const copy = twin();
+      let hours = 0;
+      for (; hours < 720 && copy.world.seaBattles.some((q) => ids.some((f) => q.fleets.includes(f))); hours++) copy.step(1);
+      const lost = shipsIn(copy.world, g).map((n, s) => 1 - n / Math.max(1, before[s]!));
+      compared.push({ hand, left: lost, same: hand[0]! < hand[1]! === lost[0]! < lost[1]! });
+      const side = (s: 0 | 1): string => `${g.sides[s].tag} ${before[s]} ships, lost by hand ${pc(hand[s]!)}, left to the game ${pc(lost[s]!)}`;
+      console.log(`${g.date}: ${side(0)}; ${side(1)}; ${g.sides[r.winner].tag} won by hand in ${b.minute} minutes; ${hours} hours left to the game`);
+    }
+    if (world.tick >= until || compared.length >= top) break;
+    sim.step(1, (w) => void (w.out.fires.length = 0));
+  }
+  const middle = (v: number[]): number => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 0;
+  console.log(`${compared.length} sea battles: a side loses by hand ${pc(middle(compared.flatMap((c) => c.hand)))} of its ships in the middle, left to the game ${pc(middle(compared.flatMap((c) => c.left)))}; the same side loses more in ${compared.filter((c) => c.same).length}`);
+}
 if (compare) {
-  compareAll(Number(arg('until', '0')), Number(arg('men', '8000')));
+  if (process.argv.includes('--sea')) compareSeas(Number(arg('until', '0')), Number(arg('ships', '4')));
+  else compareAll(Number(arg('until', '0')), Number(arg('men', '8000')));
   process.exit(0);
 }
 const before = stateHash(world.parts());

@@ -872,6 +872,18 @@ describe('the checker of it all, red with each rule out', () => {
     expect(said({ hours: 200 })).toEqual(['beaten']);
     expect(said({}, (x) => x.formations.forEach((f) => void (x.formations.cols.retreat[f]! > 0 && x.formations.cols.nation[f] === SRD && (x.formations.cols.engaged[f] = 1))))).toEqual(['out']);
   });
+  it('nothing of one that broke in the hour before a battle by hand: it is on its way back, and has not fought on it (ROADMAP R560)', () => {
+    const { w } = plain();
+    const [broke] = stand(w, SRD, 1, X0, Y0);
+    [w.formations.cols.retreat[broke!], w.formations.cols.engaged[broke!]] = [96, 1];
+    const book = new BattleBook(tag1848);
+    const says = (hand: boolean): string[] => {
+      book.open(w);
+      return book.check(w, [], hand).map((l) => l.split(':')[0]!);
+    };
+    expect(says(true)).toEqual([]);
+    expect(says(false)).toEqual(['out']);
+  });
   it('a war in which nobody fights, besieges or takes land for longer than the file has it; not one that is to last to its day, nor one with a fight in it, on land or at sea (ROADMAP R544)', () => {
     const { still } = SCENARIO_1848.warfare!.peace;
     /** What it says of `still` days and ten of Austria's war with Sardinia in which the world has no such rule; `each`: the world and the war after each hour. */

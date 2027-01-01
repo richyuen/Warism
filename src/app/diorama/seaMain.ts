@@ -4,15 +4,17 @@
  * are the land's; the battle (`seaBattle.ts`), its picture (`seaView.ts`) and its bars are its own.
  *
  *     /diorama.html?sea=1&seed=7&west=ENG&east=GER     a battle of the page's own
+ *     /diorama.html?sea=1&world=1805&east=FRA           one under sail, of 1805's time or 1848's (ROADMAP R560)
  *     /diorama.html#sea=<a GameSeaBattle as JSON>       a battle of the game's
  *
  * A battle of the game's, in the game's own page: it waits until that page shows it, and its result goes back
  * once, when the player takes it.
  */
 import { handoverOf } from '../../shared/battleHandover';
+import { SETUP_NATIONS_OF } from '../../shared/battleSetup';
 import { Color, DirectionalLight, FogExp2, HemisphereLight, MathUtils, type Object3D, type Ray, Scene, Vector3, WebGLRenderer } from 'three';
 import { FLAG_H as GAME_FLAG_H, FLAG_W as GAME_FLAG_W } from '../../shared/flagPixels';
-import { bringFlag, bringIdentity, bringPixels, flagCanvas, hasFlag, loadModels, lookOf, type Models } from './assets';
+import { bringFlag, bringIdentity, bringNations, bringPixels, flagCanvas, hasFlag, loadModels, lookOf, type Models } from './assets';
 import { warmScene } from './warm';
 import { boardAloft, layBoard } from './board';
 import { CameraRig } from './cameraRig';
@@ -23,12 +25,12 @@ import { isNight } from './rules';
 import { thinkSea } from './seaAi';
 import { addShip, afloat, concede, newSeaBattle, orderAttack, orderMove, seaResultOf, type SeaBattle, type SeaEvent, type SeaSide, shareLeft, shipOf, stepSea } from './seaBattle';
 import { sampleSea, seaBattleOfAddress, seaPlanOf } from './seaHandover';
-import { SEA_D, SEA_W, SHIP_CLASSES, SHIP_MODEL, shipRule, type ShipClass } from './seaRules';
+import { SAIL_IDS, SEA_D, SEA_W, SHIP_CLASSES, SHIP_MODEL, shipRule, type ShipClass, WIND_TOWARD } from './seaRules';
 import { SEA_TEXT } from './seaStrings';
 import { SeaView } from './seaView';
 import { stampLands } from './stamp';
 import { DioramaSound, hearAt, HERE, type Heard, KEY_ON, type SoundKind } from './sound';
-import { nameNation, nationName, unitName } from './strings';
+import { nameNation, nameShort, nationName, unitName } from './strings';
 import { TAP_SLOP, TwoFingers } from './touch';
 import { lookAt } from './weather';
 
@@ -60,20 +62,23 @@ declare global {
 const params = new URLSearchParams(location.search);
 const given = seaBattleOfAddress(location.hash) ?? seaBattleOfAddress(location.search);
 const ofGame = given !== null && window.parent !== window;
+/** The time of the battle where it is not 1938's: the game's own, or for a battle of the page's own the one the address names (`?world=`, ROADMAP R560). */
+const world: '1805' | '1848' | undefined = given ? given.world : (['1805', '1848'] as const).find((w) => w === params.get('world'));
 const tagOr = (key: string, fallback: string): string => {
   const t = (params.get(key) ?? fallback).toUpperCase();
-  return hasFlag(t) ? t : fallback;
+  return (world ? SETUP_NATIONS_OF[world].includes(t) : hasFlag(t)) ? t : fallback;
 };
 const seedParam = Number(params.get('seed'));
 let ownSeed = Number.isFinite(seedParam) && params.has('seed') ? Math.abs(Math.trunc(seedParam)) : 7;
 /** The heroes the address asks into a battle of the page's own, west and east (`?sea=1&heroes=hero_hood:hero_bismarck`; either may be empty). */
 const heroesParam = ((params.get('heroes') ?? '').split(':').concat(['', '']).slice(0, 2)) as [string, string];
-let handed = seaPlanOf(given ?? sampleSea(ownSeed, [tagOr('west', 'ENG'), tagOr('east', 'GER')], heroesParam));
+let handed = seaPlanOf(given ?? sampleSea(ownSeed, [tagOr('west', 'ENG'), tagOr('east', world ? 'FRA' : 'GER')], heroesParam, world));
 for (const n of handed.nations) {
-  if (n.flag) bringFlag(n.tag, n.flag);
+  // (Of 1805 and 1848: its own flag over that of 1938, and its short name.)
+  if (n.flag) bringFlag(n.tag, n.flag, world !== undefined);
   if (n.flies) bringIdentity(n.tag, n.flies);
   if (n.pixels) bringPixels(n.tag, n.pixels, GAME_FLAG_W, GAME_FLAG_H);
-  if (n.name) nameNation(n.tag, n.name);
+  if (n.name) nameNation(n.tag, n.name, world !== undefined);
 }
 
 const tellGame = (message: Record<string, unknown>): void => window.parent.postMessage({ source: 'warism-diorama', ...message }, location.origin);
@@ -117,6 +122,8 @@ let awaited = ofGame;
 /** The width of a ball whose hull is a middling ship's, in the field's units: what the map's is matched to (R395). */
 const SHIP_UNITS = 1.5;
 const fx = new Effects();
+// Powder's smoke goes with the wind the ships sail by.
+fx.setWind(0.4 * Math.cos(WIND_TOWARD), 0.4 * Math.sin(WIND_TOWARD));
 scene.add(fx.group);
 const storeOrNull = (): Storage | null => {
   try {
@@ -178,7 +185,7 @@ let picking = false;
 /** God Mode's hand is offered: in a battle of the page's own, and in the game's when its God Mode is on (`?godmode=1`, ROADMAP R431). */
 const godOffered = !ofGame || params.get('godmode') === '1';
 /** The kinds of ship God Mode sets down: one of each class that fights by itself (a carrier has its wings from its fleet, a transport nothing). */
-const GOD_SHIPS: readonly string[] = ['battleship', 'cruiser_heavy', 'cruiser_light', 'destroyer', 'submarine'];
+const GOD_SHIPS: readonly string[] = world ? SAIL_IDS.filter((id) => shipRule(id).hard > 0 && (world === '1848' || !shipRule(id).sail!.steam)) : ['battleship', 'cruiser_heavy', 'cruiser_light', 'destroyer', 'submarine'];
 /** God Mode: on, the side it sets down for, the kind of ship in its hand. */
 const god: { on: boolean; side: SeaSide; unit: string | null } = { on: false, side: 0, unit: null };
 let hover = 0;
@@ -233,12 +240,40 @@ function newGame(): void {
   buildHud();
 }
 
+/** How high over the water a ship under sail has her guns, and a hull's own wood in splinters. */
+const GUN_DECK = 0.26;
+const WOOD = [0xc79a63, 0x8a5a30] as const;
+/**
+ * A broadside as it is seen and heard (ROADMAP R560): her guns one after another along her side, the smoke that rolls out before
+ * them, and round shot that throws up splinters where it strikes and water where it does not.
+ */
+function broadsideOf(from: number, to: number, side: 1 | -1, hit: boolean, now: number): void {
+  const seen = view!;
+  const s = shipOf(battle, from)!;
+  const t = shipOf(battle, to)!;
+  const along = new Vector3(Math.cos(s.heading), 0, Math.sin(s.heading));
+  const out = new Vector3(-along.z * side, 0, along.x * side);
+  const a = seen.at(from, GUN_DECK).addScaledVector(out, 0.1 * s.rule.length);
+  fx.broadside(a, along, out, s.rule.length, from);
+  for (let k = 0; k < 3; k++) {
+    const p = (1 - k) * 0.24;
+    const at = seen.at(to, GUN_DECK).add(v0.set(Math.cos(t.heading), 0, Math.sin(t.heading)).multiplyScalar(p * t.rule.length));
+    // Short of him, over him or by him.
+    if (!hit) at.addScaledVector(out, (k === 1 ? -1 : 1) * (0.9 + 0.6 * chance())).setY(at.y - 0.2);
+    const start = now + 0.09 * k;
+    fx.shell(a.clone().addScaledVector(along, p * s.rule.length), at, start, start + 0.8, true);
+    later.push({ at: start, run: () => say('cannon', a, (from + k) % 5) });
+    later.push({ at: start + 0.8, run: () => (hit ? fx.thud(at, WOOD) : fx.puff(at, 0.42, 0xf2fbff, 0.8, new Vector3(0, 1.3, 0), 0.85)) });
+  }
+}
+
 /** What a step's events are on the page: fire, smoke, words and sound. */
 function tell(events: readonly SeaEvent[]): void {
   const seen = view!;
   const now = clock();
   for (const ev of events) {
-    if (ev.kind === 'salvo' || ev.kind === 'depth') {
+    if (ev.kind === 'salvo' && ev.side) broadsideOf(ev.from, ev.to, ev.side, ev.hit, now);
+    else if (ev.kind === 'salvo' || ev.kind === 'depth') {
       seen.aim(ev.from, ev.to);
       const a = seen.at(ev.from, seen.highOf(ev.from) * 0.45);
       const b = seen.at(ev.to, 0.15);
@@ -574,7 +609,7 @@ function buildHud(): void {
     again.dataset['testid'] = 'sea-again';
     again.addEventListener('click', () => restart(ownSeed + 1));
     const home = el('a', 'home', SEA_TEXT.menu);
-    home.href = location.pathname;
+    home.href = world ? `${location.pathname}?world=${world}` : location.pathname;
     const title = el('a', 'home', SEA_TEXT.title);
     title.href = './';
     title.dataset['testid'] = 'sea-title';
@@ -660,15 +695,16 @@ function setHud(): void {
     }
     part.note.textContent = SEA_TEXT.afloat(left, part.pips.length);
   }
-  bars.clock.textContent = SEA_TEXT.clock(handed.date, battle.minute);
+  bars.clock.textContent = SEA_TEXT.clock(handed.date, battle.minute, battle.sail);
   bars.pause.textContent = paused ? '▶' : '⏸';
   bars.pause.classList.toggle('on', paused);
   bars.speeds.forEach((b, k) => b.classList.toggle('on', speed === SPEEDS[k]));
   bars.auto.checked = auto;
   const live = mine();
   for (const [cls, b] of bars.classes) {
-    const n = live.filter((id) => shipOf(battle, id)!.rule.cls === cls).length;
-    b.textContent = `${SEA_TEXT.classes[cls]} ${n}`;
+    const units = live.map((id) => shipOf(battle, id)!.rule).filter((r) => r.cls === cls).map((r) => r.id);
+    const n = units.length;
+    b.textContent = `${battle.sail ? SEA_TEXT.sailClass(cls, units) : SEA_TEXT.classes[cls]} ${n}`;
     b.disabled = n === 0 || !orders();
   }
   bars.breakOff.disabled = !orders() || live.length === 0;
@@ -678,7 +714,7 @@ function setHud(): void {
     const u = shipOf(battle, id)!.rule.id;
     kinds.set(u, (kinds.get(u) ?? 0) + 1);
   }
-  bars.picked.textContent = SEA_TEXT.picked(selected.size, [...kinds].map(([u, n]) => `${n} ${unitName(u)}`).join(', '));
+  bars.picked.textContent = SEA_TEXT.picked(selected.size, kinds);
   bars.hand.classList.toggle('hidden', !byTouch || !orders());
   bars.select.classList.toggle('on', picking);
   bars.select.setAttribute('aria-pressed', String(picking));
@@ -692,7 +728,7 @@ function setHud(): void {
     bars.god.sides.forEach((b, k) => b.classList.toggle('on', god.side === k));
     for (const b of bars.god.units) b.classList.toggle('on', b.dataset['unit'] === god.unit);
   }
-  bars.hint.textContent = god.on ? (god.unit ? (byTouch ? SEA_TEXT.hintGodTouch : SEA_TEXT.hintGod)(unitName(god.unit), nationName(battle.tags[god.side])) : SEA_TEXT.hintGodIdle) : byTouch && picking ? SEA_TEXT.hintPickingTouch : handed.skipped.length > 0 && battle.minute < 20 ? SEA_TEXT.skipped(handed.skipped.map(unitName).join(', ')) : auto ? (byTouch ? SEA_TEXT.hintAutoTouch : SEA_TEXT.hintAuto) : byTouch ? SEA_TEXT.hintTouch : SEA_TEXT.hint;
+  bars.hint.textContent = god.on ? (god.unit ? (byTouch ? SEA_TEXT.hintGodTouch : SEA_TEXT.hintGod)(unitName(god.unit), nationName(battle.tags[god.side])) : SEA_TEXT.hintGodIdle) : byTouch && picking ? SEA_TEXT.hintPickingTouch : handed.skipped.length > 0 && battle.minute < 20 ? SEA_TEXT.skipped(handed.skipped.map(unitName).join(', ')) : `${auto ? (byTouch ? SEA_TEXT.hintAutoTouch : SEA_TEXT.hintAuto) : byTouch ? SEA_TEXT.hintTouch : SEA_TEXT.hint}${battle.sail ? ` · ${SEA_TEXT.hintSail}` : ''}`;
   if (battle.over !== null && endedFor > END_AFTER && !endShown) showEnd();
 }
 
@@ -763,7 +799,7 @@ function restart(seed: number): void {
   if (given) attempt++;
   else {
     ownSeed = seed;
-    handed = seaPlanOf(sampleSea(ownSeed, [battle.tags[0], battle.tags[1]], heroesParam));
+    handed = seaPlanOf(sampleSea(ownSeed, [battle.tags[0], battle.tags[1]], heroesParam, world));
   }
   newGame();
 }
@@ -983,7 +1019,11 @@ function resize(): void {
 
 async function start(): Promise<void> {
   // A hero's own model is fetched only where the battle has it (ADR-1336, ADR-1338).
-  models = await loadModels([...new Set(handed.plan.fleets.flatMap((side) => side.flatMap((f) => f.ships.map((s) => shipRule(s.unit).model))))]);
+  // Those God Mode may set down too, where they are no part of what every battle of 1938's has.
+  const looks = new Set(handed.plan.fleets.flatMap((side) => side.flatMap((f) => f.ships.map((s) => shipRule(s.unit).model))));
+  if (world && (godOffered || !given)) for (const id of SAIL_IDS) looks.add(shipRule(id).model);
+  const [loaded] = await Promise.all([loadModels([...looks]), world && !given ? bringNations(world).then((tags) => tags.forEach(nameShort)) : undefined]);
+  models = loaded;
   if (ofGame) sound.prepare();
   newGame();
   window.addEventListener('resize', resize);
@@ -1013,9 +1053,9 @@ async function start(): Promise<void> {
   window.__sea = {
     ready: true,
     state: () => ({
-      sea: true, ofGame, awaited, seed: battle.seed, minute: battle.minute, paused, speed, auto, tags: battle.tags, title: document.title, over: battle.over, selected: [...selected],
-      ships: battle.ships.map((s) => ({ id: s.id, side: s.side, fleet: battle.fleets[s.fleet]!.id, unit: s.rule.id, look: lookOf(models, s.rule.model, SHIP_MODEL[s.rule.cls]).name, clip: view?.playing(s.id) ?? '', x: s.x, z: s.y, lie: view ? { ...view.lieOf(s.id) } : null, hp: s.hp, out: s.out, target: s.target, leaving: battle.fleets[s.fleet]!.leaving })),
-      share: [shareLeft(battle, 0), shareLeft(battle, 1)], skipped: handed.skipped, sound: sound.state, camera: rig.view(), haze: haze.density, print: ENV.print.value, tookOver: rig.tookOverAt(SHIP_UNITS), resultSent, endShown,
+      sea: true, sail: battle.sail, smokes: fx.smokes, ofGame, awaited, seed: battle.seed, minute: battle.minute, paused, speed, auto, tags: battle.tags, title: document.title, over: battle.over, selected: [...selected],
+      ships: battle.ships.map((s) => ({ id: s.id, side: s.side, fleet: battle.fleets[s.fleet]!.id, unit: s.rule.id, look: lookOf(models, s.rule.model, SHIP_MODEL[s.rule.cls]).name, clip: view?.playing(s.id) ?? '', x: s.x, z: s.y, heading: s.heading, lie: view ? { ...view.lieOf(s.id) } : null, hp: s.hp, out: s.out, target: s.target, leaving: battle.fleets[s.fleet]!.leaving })),
+      share: [shareLeft(battle, 0), shareLeft(battle, 1)], skipped: handed.skipped, sound: { on: sound.isOn, context: sound.state, made: { ...sound.made } }, camera: rig.view(), haze: haze.density, print: ENV.print.value, tookOver: rig.tookOverAt(SHIP_UNITS), resultSent, endShown,
     }),
     step: (s) => {
       for (let left = s; left > 0; left -= 0.05) advance(Math.min(0.05, left), true);

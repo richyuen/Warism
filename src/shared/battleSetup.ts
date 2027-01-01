@@ -4,8 +4,8 @@
  * battleSetup.test.ts` holds each to what the diorama takes): nations by tag, fields by the diorama's kinds of
  * country, forces and aircraft as lines of the game's templates (`forces.ts`).
  *
- * A battle is of one of three times (ROADMAP R560), as the worlds beside it are: each has its nations and its formations, and only
- * 1938 has aircraft and a sea to fight on.
+ * A battle is of one of three times (ROADMAP R560), as the worlds beside it are: each has its nations, its formations and its ships,
+ * and only 1938 has aircraft.
  */
 /** The latest first, as the cards about it are. */
 export const SETUP_TIMES = ['1938', '1848', '1805'] as const;
@@ -40,8 +40,6 @@ export const SETUP_FORCES_OLD = {
 } as const;
 type Force = keyof typeof SETUP_FORCES | keyof typeof SETUP_FORCES_OLD;
 export const setupForces = (time: SetupTime): readonly Force[] => Object.keys(time === '1938' ? SETUP_FORCES : SETUP_FORCES_OLD) as Force[];
-/** The grounds of a time: before 1938 the land's alone. */
-export const setupGrounds = (time: SetupTime): readonly BattleSetup['field'][] => (time === '1938' ? SETUP_GROUNDS : SETUP_FIELDS);
 /** The wings over it, the player's then the enemy's, by the game's air templates. */
 export const SETUP_AIR = {
   none: ['', ''],
@@ -63,16 +61,15 @@ export interface BattleSetup {
 
 export const SETUP_DEFAULT: BattleSetup = { time: '1938', west: 'FRA', east: 'GER', field: 'meadow', kind: 'meeting', weather: '', forces: 'combined', air: 'none' };
 
-/** `s` in another time: its two best known enemies and a force of its own; the ground, where that time has it, the kind and the weather stay. */
+/** `s` in another time: its two best known enemies and a force of its own; the ground, the kind and the weather stay. */
 export function setupIn(s: BattleSetup, time: SetupTime): BattleSetup {
   if (time === s.time) return s;
-  const field = setupGrounds(time).includes(s.field) ? s.field : SETUP_DEFAULT.field;
-  return { ...s, time, west: 'FRA', east: time === '1938' ? SETUP_DEFAULT.east : 'HAB', field, forces: time === '1938' ? SETUP_DEFAULT.forces : 'divisions', air: 'none' };
+  return { ...s, time, west: 'FRA', east: time === '1938' ? SETUP_DEFAULT.east : 'HAB', forces: time === '1938' ? SETUP_DEFAULT.forces : 'divisions', air: 'none' };
 }
 
 /** The diorama's page on that battle, beside the game's own page: the player orders every ball, or every ship. */
 export function setupAddress(s: BattleSetup): string {
-  if (s.field === 'sea') return `diorama.html?${new URLSearchParams({ sea: '1', west: s.west, east: s.east }).toString()}`;
+  if (s.field === 'sea') return `diorama.html?${new URLSearchParams({ sea: '1', west: s.west, east: s.east, ...(s.time === '1938' ? {} : { world: s.time }) }).toString()}`;
   const q = new URLSearchParams({ west: s.west, east: s.east, map: s.field, battle: s.kind });
   if (s.time !== '1938') q.set('world', s.time);
   if (s.weather) q.set('weather', s.weather);

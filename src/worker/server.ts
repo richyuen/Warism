@@ -227,12 +227,6 @@ export function battleTables(world: World): { templates: readonly string[]; unit
   return { templates: r.templates.map((t) => t.id), units: r.units.map((u) => u.id), ...(of ? { world: of } : {}) };
 }
 
-/** Whether a sea battle of `world` is handed over: the diorama has no ships under sail yet. */
-const seaByHand = (world: World): boolean => {
-  const t = battleTables(world);
-  return t !== null && t.world === undefined;
-};
-
 export class SimServer {
   sim: Sim | null = null;
   readonly pool = new BufferPool();
@@ -677,7 +671,7 @@ export class SimServer {
         const { world } = sim;
         const tags = SCENARIO_INFO[sim.scenario].nationTags;
         const tagOf = (n: number): string => tags[n - 1] ?? `N${n}`;
-        let battle = Number.isInteger(msg.fleet) && seaByHand(world) ? gameSeaBattleOf(world, msg.fleet, { tagOf, ...battleTables(world)! }) : null;
+        let battle = Number.isInteger(msg.fleet) && battleTables(world) ? gameSeaBattleOf(world, msg.fleet, { tagOf, ...battleTables(world)! }) : null;
         if (battle && this.fought.tick === world.tick && battle.sides.some((s) => s.fleets.some((f) => this.fought.ids.has(f.id)))) battle = null;
         if (battle && world.settings.player !== 0 && battle.sides[1].nations.includes(tagOf(world.settings.player)) && !battle.sides[0].nations.includes(tagOf(world.settings.player))) battle = seaTurned(battle);
         if (battle) {
@@ -1700,7 +1694,7 @@ export class SimServer {
       fight,
       // A land formation's: the battle the worker would hand over (R364: 18 of 13,923 offers opened none, an enemy on
       // the retreat being in no battle; R366: only a battle the game's hour fought).
-      byHand: fight !== null && battleTables(world) !== null && fc.retreat[id] === 0 && !(this.fought.tick === world.tick && this.fought.ids.has(id)) && (fleet ? seaByHand(world) : handedBattle(world, id, NO_NAMES) !== null),
+      byHand: fight !== null && battleTables(world) !== null && fc.retreat[id] === 0 && !(this.fought.tick === world.tick && this.fought.ids.has(id)) && (fleet || handedBattle(world, id, NO_NAMES) !== null),
       units: [...units.values()],
       deck: fleet ? this.deckOf(world, id) : null,
       voyage: this.voyageOf(world, id),
@@ -2080,7 +2074,7 @@ export class SimServer {
       if (mine.length === 0) continue;
       const foe = rec.fleets.filter((f) => world.formations.has(f) && world.wars.atWar(player, c.nation[f]!)).sort((a, b) => a - b)[0];
       if (foe === undefined) continue;
-      this.seaMeet = { fleet: mine[0]!, tick: world.tick, x: rec.x, y: rec.y, enemy: this.nameOf(c.nation[foe]!), byHand: seaByHand(world) };
+      this.seaMeet = { fleet: mine[0]!, tick: world.tick, x: rec.x, y: rec.y, enemy: this.nameOf(c.nation[foe]!), byHand: battleTables(world) !== null };
       return true;
     }
     return false;

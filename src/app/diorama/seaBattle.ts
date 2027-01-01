@@ -9,11 +9,15 @@
  *
  * Its own: where each ship is. A ship fires at what is within its reach of itself (in the game, of its fleet), so
  * who closes and who keeps off is the fight; a salvo hits or misses whole; a torpedo runs to its ship.
+ *
+ * Under sail (1805 and 1848, ROADMAP R560) more of it is where each ship is and how she lies: she fires to her sides alone, so
+ * near her enemy she turns one to him and sails along; shot that runs along a ship does half as much again; and she makes her
+ * speed by the wind.
  */
 import { stream } from './land';
 import {
-  APART, CARRIER_CYCLE, DEPTH_EVERY, FIRE_HOUR, gunOn, HIT, LIMIT_MINUTES, OPEN_MAX, OPEN_MIN, SALVO, screenOf, SEA_D, SEA_FIRE_SCALE, SEA_W, shipRule, STAND_OFF,
-  STRIKE_FIRST, STRIKE_FLIGHT, strikeOn, TORPEDO_KM, TORPEDO_RELOAD, type ShipRule,
+  APART, BEARS, broadside, CARRIER_CYCLE, DEPTH_EVERY, FIRE_HOUR, gunOn, HIT, LIMIT_MINUTES, LINE_PACE, OPEN_MAX, OPEN_MIN, RAKE, RAKE_ARC, SAIL_APART, SAIL_GAP, SAIL_LINE, SAIL_STAND_OFF, SAIL_TURN_AT,
+  SALVO, screenOf, SEA_D, SEA_FIRE_SCALE, SEA_W, shipRule, STAND_OFF, STRIKE_FIRST, STRIKE_FLIGHT, strikeOn, TORPEDO_KM, TORPEDO_RELOAD, WIND_TOWARD, windPace, type ShipRule,
 } from './seaRules';
 
 export type SeaSide = 0 | 1;
@@ -36,7 +40,7 @@ export interface FleetSpec {
 export interface SeaPlan {
   tags: readonly [string, string];
   fleets: readonly [readonly FleetSpec[], readonly FleetSpec[]];
-  /** Between the nearest two fleets, km. */
+  /** Between the nearest two fleets, in the field's units: km, and under sail quarters of one (`SAIL_UNITS`). */
   range: number;
 }
 
@@ -100,7 +104,8 @@ export interface Raid {
 }
 
 export type SeaEvent =
-  | { kind: 'salvo'; from: number; to: number; hit: boolean; heavy: boolean }
+  /** `side`: of a broadside, the side she fires to, 1 to starboard; `raked`: it runs along the ship it is fired at. */
+  | { kind: 'salvo'; from: number; to: number; hit: boolean; heavy: boolean; side?: 1 | -1; raked?: boolean }
   | { kind: 'depth'; from: number; to: number; hit: boolean }
   | { kind: 'torpedo'; from: number; to: number; id: number }
   | { kind: 'torpedoEnd'; id: number; to: number; hit: boolean }
@@ -115,6 +120,8 @@ export interface SeaBattle {
   seed: number;
   minute: number;
   tags: readonly [string, string];
+  /** Its ships are of 1805's or 1848's time. */
+  sail: boolean;
   ships: Ship[];
   fleets: Fleet[];
   torpedoes: Torpedo[];
@@ -143,25 +150,46 @@ function rear(f: FleetSpec): number {
   return 0;
 }
 
+/** Where each squadron of a side under sail stands: its line, its first ship's place there, and how many ships that line has. Squadrons stand beside each other, as many ships as a line holds; those that keep to the rear in one of their own. */
+function berths(order: readonly FleetSpec[]): { column: number; first: number; of: number }[] {
+  const held: number[] = [];
+  let back = -1;
+  const out = order.map((spec) => {
+    const n = spec.ships.length;
+    if (rear(spec) !== back || held[held.length - 1]! + n > SAIL_LINE) held.push(0);
+    back = rear(spec);
+    const column = held.length - 1;
+    const first = held[column]!;
+    held[column] = first + n;
+    return { column, first, of: 0 };
+  });
+  for (const o of out) o.of = held[o.column]!;
+  return out;
+}
+
 export function newSeaBattle(plan: SeaPlan, seed: number): SeaBattle {
-  const b: SeaBattle = { seed, minute: 0, tags: plan.tags, ships: [], fleets: [], torpedoes: [], raids: [], events: [], ai: [false, true], over: null, serial: 0, rand: stream(seed ^ 0x5ea5) };
+  const sail = plan.fleets.some((side) => side.some((f) => f.ships.some((s) => shipRule(s.unit).sail !== undefined)));
+  const b: SeaBattle = { seed, minute: 0, tags: plan.tags, sail, ships: [], fleets: [], torpedoes: [], raids: [], events: [], ai: [false, true], over: null, serial: 0, rand: stream(seed ^ 0x5ea5) };
   const open = Math.min(OPEN_MAX, Math.max(OPEN_MIN, plan.range));
   for (const side of [0, 1] as const) {
     const way = side === 0 ? -1 : 1;
     const order = [...plan.fleets[side]].sort((p, q) => rear(p) - rear(q) || p.km - q.km || p.id - q.id);
-    order.forEach((spec, column) => {
+    // In 1938 each fleet is a line of its own, behind the last.
+    const lines = sail ? berths(order) : order.map((spec, column) => ({ column, first: 0, of: spec.ships.length }));
+    order.forEach((spec, at) => {
+      const { column, first, of } = lines[at]!;
       const fleet = b.fleets.length;
       b.fleets.push({ id: spec.id, side, template: spec.template, nation: spec.nation, came: spec.came, attack: spec.attack, defense: spec.defense, wings: spec.wings, leaving: false });
       // A line abreast, its heaviest ships in the middle; each fleet a line behind the last.
       const ships = [...spec.ships].map((s) => ({ ...s, rule: shipRule(s.unit) })).sort((p, q) => q.rule.hp - p.rule.hp || p.e - q.e);
       const line: typeof ships = [];
       ships.forEach((s, k) => (k % 2 === 0 ? line.push(s) : line.unshift(s)));
-      const gap = Math.min(2.2, (SEA_D - 8) / Math.max(1, line.length));
+      const gap = Math.min(sail ? SAIL_GAP : 2.2, (SEA_D - 8) / Math.max(1, of));
       const x = way * Math.min(SEA_W / 2 - 2, open / 2 + column * 3.4 + (rear(spec) > 0 ? 3 : 0));
       line.forEach((s, k) => {
         const id = b.ships.length + 1;
         b.ships.push({
-          id, side, fleet, e: s.e, rule: s.rule, x, y: (k - (line.length - 1) / 2) * gap + (column % 2 === 1 ? gap / 2 : 0), heading: side === 0 ? 0 : Math.PI, speed: 0,
+          id, side, fleet, e: s.e, rule: s.rule, x, y: (first + k - (of - 1) / 2) * gap + (column % 2 === 1 ? gap / 2 : 0), heading: side === 0 ? 0 : Math.PI, speed: 0,
           hp: s.rule.hp * Math.min(1, Math.max(0.02, 1 - s.wound)), goal: null, target: 0, byHand: false,
           gunAt: 1 + (id % SALVO[s.rule.cls]), torpedoAt: 2 + (id % 5), depthAt: 1 + (id % DEPTH_EVERY), out: null, outAt: 0, hit: false,
         });
@@ -196,6 +224,7 @@ export function addShip(b: SeaBattle, side: SeaSide, unit: string, x: number, y:
 export const canHurt = (a: ShipRule, o: ShipRule): boolean => (o.cls === 'ss' ? a.asw > 0 : a.hard > 0 || a.torpedo > 0);
 /** How near it closes on a ship to fight it: within its torpedoes of a ship worth one, else within its guns. */
 export function standOff(a: ShipRule, o: ShipRule): number {
+  if (a.sail) return SAIL_STAND_OFF * a.rangeKm;
   if (o.cls === 'ss') return STAND_OFF * a.rangeKm;
   if (a.torpedo > 0 && (o.cls !== 'dd' || a.hard === 0)) return STAND_OFF * a.torpedoKm;
   return STAND_OFF * (a.hard > 0 ? a.rangeKm : a.torpedoKm);
@@ -239,29 +268,72 @@ function pick(b: SeaBattle, s: Ship, reach: number, pass: (o: Ship) => boolean):
   return best;
 }
 
+/** An angle as a turn: from −π to π. */
+function turnOf(a: number): number {
+  let t = a;
+  while (t > Math.PI) t -= 2 * Math.PI;
+  while (t < -Math.PI) t += 2 * Math.PI;
+  return t;
+}
+const bearing = (s: Ship, o: Ship): number => Math.atan2(o.y - s.y, o.x - s.x);
+/** Whether a ship's broadside bears on another: he is off one of her sides. */
+export const bears = (s: Ship, o: Ship): boolean => Math.abs(Math.sin(bearing(s, o) - s.heading)) >= Math.cos(BEARS);
+/** Whether her shot runs along him: she is off his bow or his stern. */
+export const rakes = (s: Ship, o: Ship): boolean => Math.abs(Math.cos(bearing(s, o) - o.heading)) >= Math.cos(RAKE_ARC);
+
+/**
+ * How a ship steers near her enemy under sail, and how much way she keeps on: her bow on him at `SAIL_TURN_AT` of her guns' reach, her
+ * side to him at her stand-off, edging away nearer than that. Of the two ways round the one that turns her least; bow on,
+ * where they are as far, the one before the wind, so that a line turns as one; neither if it takes her off the field.
+ */
+function alongside(s: Ship, o: Ship): { heading: number; way: number } {
+  const at = bearing(s, o);
+  const near = standOff(s.rule, o.rule);
+  const lean = Math.min(1, Math.max(-0.22, (between(s, o) - near) / (SAIL_TURN_AT * s.rule.rangeKm - near)));
+  let best = s.heading;
+  let bc = Infinity;
+  for (const side of [1, -1] as const) {
+    const h = at + side * (1 - lean) * (Math.PI / 2);
+    const y = s.y + 5 * Math.sin(h);
+    const x = s.x + 5 * Math.cos(h);
+    const off = Math.abs(y) > SEA_D / 2 - 1 || Math.abs(x) > SEA_W / 2 - 1;
+    const cost = Math.abs(turnOf(h - s.heading)) - 0.4 * Math.cos(h - WIND_TOWARD) + (off ? 4 : 0);
+    if (cost < bc) [best, bc] = [h, cost];
+  }
+  return { heading: best, way: LINE_PACE + (1 - LINE_PACE) * Math.max(0, lean) };
+}
+
 function sail(b: SeaBattle, s: Ship): void {
   const fleet = b.fleets[s.fleet]!;
   let to: { x: number; y: number } | null;
   let stop = 0.3;
+  /** The enemy she turns her side to: the one she is ordered at, once he is near; at rest, the nearest in her reach. */
+  let facing: Ship | null = null;
   if (fleet.leaving) to = { x: homeX(s.side) * 1.2, y: s.y };
   else {
     const t = shipOf(b, s.target);
     if (t && afloat(t)) {
       to = t;
       stop = standOff(s.rule, t.rule);
+      if (broadside(s.rule) && between(s, t) <= SAIL_TURN_AT * s.rule.rangeKm) facing = t;
     } else {
       s.target = 0;
       to = s.goal;
+      if (!to && broadside(s.rule)) facing = pick(b, s, s.rule.rangeKm, () => true);
     }
   }
-  const top = s.rule.kmh / 60;
+  const top = (s.rule.kmh / 60) * windPace(s.rule, s.heading);
   let want = 0;
-  if (to) {
+  if (facing) {
+    const { heading, way } = alongside(s, facing);
+    const turn = turnOf(heading - s.heading);
+    s.heading += Math.max(-s.rule.turn, Math.min(s.rule.turn, turn));
+    // At rest she only turns.
+    if (to) want = top * way * Math.max(0.35, Math.cos(turn));
+  } else if (to) {
     const d = hypot(to.x - s.x, to.y - s.y);
     if (d > stop) {
-      let turn = Math.atan2(to.y - s.y, to.x - s.x) - s.heading;
-      while (turn > Math.PI) turn -= 2 * Math.PI;
-      while (turn < -Math.PI) turn += 2 * Math.PI;
+      const turn = turnOf(Math.atan2(to.y - s.y, to.x - s.x) - s.heading);
       s.heading += Math.max(-s.rule.turn, Math.min(s.rule.turn, turn));
       // Slower through a turn: no ship swings about at full speed.
       want = Math.min(top * Math.max(0.35, Math.cos(turn)), d - stop);
@@ -295,12 +367,13 @@ function fire(b: SeaBattle, s: Ship): void {
   const r = s.rule;
   const scale = (o: Ship): number => fleet.attack / b.fleets[o.fleet]!.defense;
   if (r.hard > 0 && r.rangeKm > 0 && b.minute >= s.gunAt) {
-    const t = pick(b, s, r.rangeKm, (o) => o.rule.cls !== 'ss');
+    const t = pick(b, s, r.rangeKm, (o) => o.rule.cls !== 'ss' && (!r.sail || bears(s, o)));
     if (t) {
       s.gunAt = b.minute + SALVO[r.cls];
       const hit = b.rand() < HIT;
-      b.events.push({ kind: 'salvo', from: s.id, to: t.id, hit, heavy: r.cls === 'bb' || r.cls === 'ca' });
-      if (hit) strike(b, t, (gunOn(r, t.rule) * scale(t) * SALVO[r.cls]) / FIRE_HOUR / HIT);
+      const raked = r.sail !== undefined && rakes(s, t);
+      b.events.push({ kind: 'salvo', from: s.id, to: t.id, hit, heavy: r.cls === 'bb' || r.cls === 'ca', ...(r.sail ? { side: Math.sin(bearing(s, t) - s.heading) > 0 ? 1 : -1, raked } : {}) });
+      if (hit) strike(b, t, (gunOn(r, t.rule) * scale(t) * (raked ? RAKE : 1) * SALVO[r.cls]) / FIRE_HOUR / HIT);
     }
   }
   if (r.torpedo > 0 && b.minute >= s.torpedoAt) {
@@ -389,13 +462,34 @@ export function concede(b: SeaBattle, side: SeaSide): void {
   });
 }
 
+/**
+ * Every ship's way in a minute. Under sail they go at once, each by where all lay before it: a side that moves first is
+ * answered by the other within the minute, and how two lines lie to each other is the fight there. The side in the west,
+ * the player's, lost two battles in three between equal fleets by it.
+ */
+function sailAll(b: SeaBattle): void {
+  if (!b.sail) {
+    for (const s of b.ships) if (afloat(s)) sail(b, s);
+    return;
+  }
+  const to = b.ships.map((s) => {
+    const { x, y } = s;
+    if (afloat(s)) sail(b, s);
+    const then = { x: s.x, y: s.y };
+    [s.x, s.y] = [x, y];
+    return then;
+  });
+  b.ships.forEach((s, k) => Object.assign(s, to[k]));
+}
+
 /** One minute a step. */
 export function stepSea(b: SeaBattle, minutes = 1): void {
   b.events = [];
   for (let n = 0; n < minutes && !b.over; n++) {
     b.minute++;
-    for (const s of b.ships) if (afloat(s)) sail(b, s);
+    sailAll(b);
     // Apart: two ships too near push off, each half the way.
+    const apart = b.sail ? SAIL_APART : APART;
     for (let i = 0; i < b.ships.length; i++) {
       const a = b.ships[i]!;
       if (!afloat(a)) continue;
@@ -405,8 +499,8 @@ export function stepSea(b: SeaBattle, minutes = 1): void {
         const dx = o.x - a.x;
         const dy = o.y - a.y;
         const d = hypot(dx, dy);
-        if (d >= APART) continue;
-        const push = (APART - d) / 2;
+        if (d >= apart) continue;
+        const push = (apart - d) / 2;
         const [ux, uy] = d > 1e-6 ? [dx / d, dy / d] : [0, 1];
         a.x -= ux * push;
         a.y -= uy * push;
@@ -446,12 +540,14 @@ export function stepSea(b: SeaBattle, minutes = 1): void {
     // Who breaks off: a fleet under half the ships it came with; one with nothing that can hurt the enemy, once it is hit.
     // Not in the minute the last of a side went: the battle is over then, and the side left holds the water (with no
     // enemy afloat nothing "can hurt the enemy", and every battle won was the winner's breaking off; critic run 97).
+    // Under sail one with nothing that can hurt him goes by the game's rule alone (R560): its hunters are hardly faster
+    // than it, and at the first hit every convoy was off the field before they were up with it, which in the game is lost.
     const both = [0, 1].every((side) => b.ships.some((s) => s.side === side && afloat(s)));
     b.fleets.forEach((fleet, k) => {
       if (fleet.leaving || !both) return;
       const mine = b.ships.filter((s) => s.fleet === k && afloat(s));
       if (mine.length === 0) return;
-      if (2 * mine.length < fleet.came || (mine.some((s) => s.hit) && !armed(b, k))) {
+      if (2 * mine.length < fleet.came || (!b.sail && mine.some((s) => s.hit) && !armed(b, k))) {
         fleet.leaving = true;
         b.events.push({ kind: 'breaks', fleet: k });
       }
@@ -475,7 +571,7 @@ export function orderMove(b: SeaBattle, ids: readonly number[], x: number, y: nu
   const cx = ships.reduce((n, s) => n + s.x, 0) / ships.length;
   const cy = ships.reduce((n, s) => n + s.y, 0) / ships.length;
   const spread = Math.max(1, ...ships.map((s) => hypot(s.x - cx, s.y - cy)));
-  const close = Math.min(1, (1.2 * Math.sqrt(ships.length)) / spread + 0.35);
+  const close = Math.min(1, ((b.sail ? 2.4 : 1.2) * Math.sqrt(ships.length)) / spread + 0.35);
   for (const s of ships) {
     s.goal = { x: Math.max(-SEA_W / 2 + 1, Math.min(SEA_W / 2 - 1, x + (s.x - cx) * close)), y: Math.max(-SEA_D / 2 + 1, Math.min(SEA_D / 2 - 1, y + (s.y - cy) * close)) };
     s.target = 0;

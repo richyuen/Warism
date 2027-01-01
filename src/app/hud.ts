@@ -7,7 +7,7 @@
 import { flagSpecOf } from './flagStore';
 import { leftBySide, resultCommand, summaryOf, type BattleSummary, type GameBattle, type GameSide } from '../shared/gameBattle';
 import type { BattleHandover } from '../shared/battleHandover';
-import { seaResultCommand, seaSummaryOf, type GameSeaBattle, type SeaResult } from '../shared/gameSeaBattle';
+import { seaResultCommand, seaSummaryOf, type GameSeaBattle, type GameSeaSide, type SeaResult } from '../shared/gameSeaBattle';
 import { TimeLapsePlayer } from '../shared/timeLapse';
 import { Director } from './director';
 import { computed, effect, signal } from '@preact/signals';
@@ -34,7 +34,7 @@ import type { TickerRow } from '../shared/history';
 import { nextPlayerAlerts, type PlayerAlert } from '../shared/playerAlert';
 
 /** A side of a battle handed to the diorama with the flag its nation flies in the game: its own, or that of the identity it has taken. One founded in the game brings its own. */
-const withFlag = (s: GameSide): GameSide => {
+const withFlag = <S extends GameSide | GameSeaSide>(s: S): S => {
   const flag = s.flag ?? flagSpecOf(s.flies ?? s.tag);
   return flag ? { ...s, flag } : s;
 };
@@ -286,7 +286,8 @@ export class Hud {
     if (ran) this.togglePause();
     // A fleet's fight is the sea's (ADR-1294): the same overlay on the diorama's sea, and no reckoning of it left to the game.
     if (atSea) {
-      const sea = await this.sim.gameSeaBattle(id);
+      const told = await this.sim.gameSeaBattle(id);
+      const sea = told?.world ? { ...told, sides: [withFlag(told.sides[0]), withFlag(told.sides[1])] as [GameSeaSide, GameSeaSide] } : told;
       if (!sea) {
         // Left paused, saying so (ROADMAP R383): the press is the player's, the battle ended in the hour it raced.
         this.fightOver.value = { id, tick: this.tick.value };

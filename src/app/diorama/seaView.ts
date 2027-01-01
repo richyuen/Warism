@@ -10,13 +10,15 @@ import {
 import { flagSkin, isMesh, lookOf, type Models } from './assets';
 import { ENV, paintSky, skyMaterial } from './nature';
 import { afloat, type SeaBattle, type Ship, shipOf } from './seaBattle';
-import { SEA_D, SEA_W, SHIP_MODEL } from './seaRules';
+import { SEA_D, SEA_W, SHIP_MODEL, WIND_TOWARD } from './seaRules';
 import { type Lie, lieOf, waveAt, WAVES_GLSL } from './seaWaves';
 
 /** The two sides' colours: the page's west and east. */
 export const SIDE_COLOUR = [0x3d8bff, 0xf0483e] as const;
 /** Seconds a ship takes to go down. */
 const SINKS = 5;
+/** How far a ship under sail leans from the wind on her beam, radians. */
+const HEEL = 0.1;
 
 const linear = (hex: string): Color => new Color(hex);
 
@@ -503,7 +505,8 @@ export class SeaView {
       s.root.position.set(s.x, 0, s.z);
       s.model.position.y = lie.y + under;
       s.root.rotation.set(0, -s.yaw, 0);
-      s.model.rotation.set(0.025 * Math.sin(seconds * 1.1 + sway) - 0.8 * lie.starboard, 0, 0.8 * lie.bow);
+      const heel = ship.rule.sail && !ship.rule.sail.steam ? HEEL * Math.sin(WIND_TOWARD - s.yaw) : 0;
+      s.model.rotation.set(0.025 * Math.sin(seconds * 1.1 + sway) - 0.8 * lie.starboard + heel, 0, 0.8 * lie.bow);
       // The ball looks at whoever looks at it.
       if (s.crew) s.crew.rotation.y = Math.atan2(camera.position.x - s.x, camera.position.z - s.z) + s.yaw;
       // Its guns on its target, or fore and aft.

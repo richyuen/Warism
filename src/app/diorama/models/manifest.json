@@ -111,6 +111,20 @@
       "clips": {},
       "kind": "prop"
     },
+    "corvette": {
+      "broadside": 6,
+      "centre": 0.495,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 1.9,
+      "radius": 0.17,
+      "top": 1.3599999999999999,
+      "turrets": 0
+    },
     "cruiser-heavy": {
       "centre": 0.64,
       "clips": {},
@@ -200,6 +214,20 @@
       "clips": {},
       "height": 0.17,
       "kind": "tuft"
+    },
+    "frigate": {
+      "broadside": 9,
+      "centre": 0.615,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 2.5,
+      "radius": 0.21,
+      "top": 1.74,
+      "turrets": 0
     },
     "grenadier": {
       "centre": 0.3,
@@ -538,6 +566,20 @@
       "radius": 0.3,
       "top": 0.66
     },
+    "ironclad": {
+      "broadside": 11,
+      "centre": 0.615,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 3.3,
+      "radius": 0.22,
+      "top": 1.56,
+      "turrets": 0
+    },
     "line-foot": {
       "centre": 0.3,
       "clips": {
@@ -717,6 +759,34 @@
       "clips": {},
       "kind": "scenery"
     },
+    "ship-of-the-line": {
+      "broadside": 18,
+      "centre": 0.785,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 2.9,
+      "radius": 0.24,
+      "top": 2.06,
+      "turrets": 0
+    },
+    "steam-frigate": {
+      "broadside": 7,
+      "centre": 0.555,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 2.5,
+      "radius": 0.21,
+      "top": 1.32,
+      "turrets": 0
+    },
     "stook": {
       "clips": {},
       "kind": "scenery"
@@ -753,6 +823,20 @@
       "length": 2.1,
       "radius": 0.2,
       "top": 0.96,
+      "turrets": 0
+    },
+    "troopship": {
+      "broadside": 0,
+      "centre": 0.595,
+      "clips": {},
+      "flag": [
+        0,
+        1
+      ],
+      "kind": "ship",
+      "length": 2.1,
+      "radius": 0.19,
+      "top": 1.48,
       "turrets": 0
     },
     "tuft": {

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import {
-  SETUP_AIR, SETUP_DEFAULT, SETUP_KINDS, SETUP_NATIONS_OF, SETUP_TIMES, SETUP_WEATHERS, setupAddress, setupForces, setupGrounds, setupIn, type BattleSetup, type SetupTime,
+  SETUP_AIR, SETUP_DEFAULT, SETUP_GROUNDS, SETUP_KINDS, SETUP_NATIONS_OF, SETUP_TIMES, SETUP_WEATHERS, setupAddress, setupForces, setupIn, type BattleSetup, type SetupTime,
 } from '../shared/battleSetup';
 import { shortName, t, type MessageKey } from './i18n';
 
@@ -38,7 +38,7 @@ export function BattleCard() {
         {pick('time', 'title.battle.time', SETUP_TIMES, (v) => t(`scenario.${v}` as MessageKey))}
         {pick('west', 'title.battle.west', SETUP_NATIONS_OF[setup.time], nation)}
         {pick('east', 'title.battle.east', SETUP_NATIONS_OF[setup.time], nation)}
-        {pick('field', 'title.battle.field', setupGrounds(setup.time), (v) => t(`title.battle.field.${v}` as MessageKey))}
+        {pick('field', 'title.battle.field', SETUP_GROUNDS, (v) => t(`title.battle.field.${v}` as MessageKey))}
         {!sea && pick('kind', 'title.battle.kind', SETUP_KINDS, (v) => t(`title.battle.kind.${v}` as MessageKey))}
         {!sea && pick('weather', 'title.battle.weather', SETUP_WEATHERS, (v) => t(`title.battle.weather.${v || 'any'}` as MessageKey))}
         {!sea && pick('forces', 'title.battle.forces', setupForces(setup.time), (v) => t(`title.battle.forces.${v}` as MessageKey))}
@@ -46,7 +46,7 @@ export function BattleCard() {
       </div>
       {sea && (
         <p class="title-desc" data-testid="title-battle-sea">
-          {t('title.battle.sea')}
+          {t(old ? 'title.battle.sea.old' : 'title.battle.sea')}
         </p>
       )}
       <a class="start-btn title-battle-start" data-testid="title-battle-start" href={setupAddress(setup)}>

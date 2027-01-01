@@ -105,6 +105,27 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Weighed and left.** That the nearest goes each day, whoever is on the way: two equally far off would change places as they march. More than a tenth: with the tenth going on to where it was sent it is enough in these games. And to keep who is sent at a place until it is taken, whatever comes: an army that needs him still calls him, as it is nearer to what decides the war.
 - **Tests:** `emptyLand1805.test.ts` (land by a fortress of 8,000 men; two on the way to Brittany while land in Champagne is lost that comes first, and one of them halted; a third man of France's at Laval, who goes in the stead of one of the two, and at Poitiers, who does not; the checker's rule on who is on the way), `drawn1805.test.ts` (Italy's land given up at France's peace). Seventeen faults made on purpose, each noticed.
 
+## ADR-1462 · 2027-01-01 · accepted · The diorama's sea under sail (R560c)
+
+**What was so.** The diorama's sea (ADR-1293) was 1938's: turrets that fire any way, engines that go any way, ranges of tens of kilometres. A fleet's battle in 1805 or 1848 was not handed over, and the title had no sea in those times (ADR-1481).
+
+**What is decided.**
+- **The same field at a quarter of a kilometre a unit.** Those ships reach three kilometres and make fifteen an hour, 1938's thirty and sixty: four units to the kilometre give the same picture and the same minutes. Their figures are the game's (`data/units/sea1848.json`).
+- **A ship fires to her sides** (within 50° of her beam) and never ahead. So she turns a side to her enemy by herself as she nears, wholly at three fifths of her guns' reach, and sails along him; a line turns as one, the way the wind helps. The player says where to and at whom, as in 1938; nobody has to steer.
+- **Shot that runs along a ship does half as much again:** who comes on bow first, or is caught at the stern, pays for it.
+- **The wind** blows from the north, straight across both sides' way, so that neither has the better of it (the page's longest waves run 13° off it). A ship makes her whole speed across it, a little less before it and a third into it; one with steam the same on any course, which is what 1848's steam frigates are for.
+- **Both sides move at once,** each ship by where all lay as the minute began. In 1938 they go one after another, the west first, and nothing comes of it; under sail the line that moves first is answered by the other within the minute. Between equal fleets the west, which is the player's side, won 43 battles of 200 in 1805 and 68 in 1848 (a wind 13° off had its part in it); now it wins 108 and 100.
+- **Squadrons stand beside each other in a line,** fourteen ships at the most, a second line behind; troopships in one of their own.
+- **A convoy is not off the field at the first hit.** In 1938 a fleet that can hurt nothing breaks off as soon as it is hit, and faster hunters are up with it all the same. Under sail they are not: every convoy got away that the game would have lost. There it goes by the game's rule alone, and breaks off at half its ships.
+- **A battle at sea is seen as smoke:** a broadside runs along her side from the bow aft, and its bank goes down the wind with the rest; splinters where it strikes, water where it does not.
+- **The title offers the sea in each of its three times** (ADR-1481), with that time's ships, and the page's two battles lead to each other within one time.
+
+**Measured.** Two AIs with the same ships: four and a half hours of the battle's clock in the middle, the winner loses 47 % of its ships and the loser 68 to 73 (1938: two hours, 50 and 71); with the squadrons the page draws, three and a half, 33 and 68 to 76. With the worlds as a player has them (XL), four of 1805 over two years and three of 1848 over five, 65 battles fought by the page's two AIs and left to the game: a side loses 58 % of its ships in the middle by hand and 60 % left to the game (45 and 49 in the mean), the same side the greater share in 59. By hand a battle is over in two minutes of the page in the middle (53 to 309 seconds, nine in ten). Sixty battles at sea of 1938 from sixty seeds are the same as before in every minute, place, shot and hit point.
+
+**Turned down.** Tacking drawn and steered (a ship that must zigzag looks lost, and an order to go north would be three). Boarding and prizes: the game counts a ship that struck as lost. The wind drawn anew for each battle: the page's sea runs one way, and a wind down the field gives one side the day.
+
+**Checked.** `tests/unit/dioramaSail.test.ts`; the checker's battles by hand (ADR-1461) are at sea too, every second one that is fought there: the ships handed over and taken back, a beaten fleet on its way home, one row in the news; `tests/e2e/dioramaSail.spec.ts`: two squadrons of 1805 fought from the notice that they met and brought back, the title's sea on a desk and a phone. By hand `fromSave.ts --scenario 1805 --compare --sea`. 25 faults put into the rules and the hand-over one after another each turned a case of the unit tests red, 13 in the page one of its browser tests.
+
 ## ADR-1461 · 2027-01-01 · accepted · A land battle of 1805 or 1848 by hand (R560a)
 
 **What was so.** "Fight this battle" (ADR-1281) was 1938's alone. The diorama knew its units by their names there and had no ball for foot in line, for horse or for a field gun; a battle of the two older worlds was not handed over.

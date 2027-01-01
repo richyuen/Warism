@@ -359,6 +359,14 @@ describe('the diorama\'s sea (ADR-1293)', () => {
     expect(SEA_TEXT.clock('1944-10-24', 125)).toBe('24 Oct 1944 · 2 h 05 min');
   });
 
+  it('ships of a kind are counted in words: one, several, those of the line, and a hero by her name', () => {
+    const rows = [{ unit: 'corvette', lost: 4, of: 5 }, { unit: 'ship_of_the_line', lost: 2, of: 4 }, { unit: 'frigate', lost: 1, of: 1 }, { unit: 'destroyer', lost: 0, of: 3 }, { unit: 'hero_yamato', lost: 1, of: 1 }];
+    expect(SEA_TEXT.lostBy(rows)).toBe('4 of 5 corvettes, 2 of 4 ships of the line, 1 of 1 frigate, Yamato');
+    expect(SEA_TEXT.picked(4, new Map([['cruiser_light', 2], ['battleship', 1], ['hero_yamato', 1]]))).toBe('4 ships picked: 2 light cruisers, 1 battleship, Yamato');
+    expect(SEA_TEXT.picked(0, new Map())).toBe('No ship picked');
+    expect(SEA_TEXT.hintGod('Ironclad', 'Britain')).toContain('set down an ironclad for Britain');
+    expect(SEA_TEXT.hintGodTouch('Ship of the line', 'France')).toContain('set down a ship of the line for France');
+  });
   it('a battle travels in an address and comes back the same; what the diorama has no ship for is left out and said', () => {
     const g = sampleSea(5, ['ENG', 'JAP']);
     expect(seaAddressOf(g).startsWith('#sea=')).toBe(true);
@@ -372,10 +380,10 @@ describe('the diorama\'s sea (ADR-1293)', () => {
     expect(wantsSea('#game=x', '?map=ridge')).toBe(false);
     expect(seaTurned(g).sides[0]).toBe(g.sides[1]);
     const odd = JSON.parse(JSON.stringify(g)) as typeof g;
-    odd.sides[0].fleets[0]!.ships.push({ e: 9999, unit: 'ironclad', ships: 1, wound: 0 });
+    odd.sides[0].fleets[0]!.ships.push({ e: 9999, unit: 'galley', ships: 1, wound: 0 });
     odd.sides[0].fleets[0]!.ships[0]!.wound = 0.4;
     const p = seaPlanOf(odd);
-    expect(p.skipped).toEqual(['ironclad']);
+    expect(p.skipped).toEqual(['galley']);
     expect(p.plan.fleets[0][0]!.ships.length).toBe(g.sides[0].fleets[0]!.ships.length);
     // What a ship has taken already, it comes with.
     const b = newSeaBattle(p.plan, 1);

@@ -515,7 +515,8 @@ export class BattleBook {
         if (has(id) && left.length === 0 && !m.camps[camp].includes(f.nation[id]!)) out.push(`fought: battle ${m.id} has a formation of ${tag(f.nation[id]!)}'s in a camp it is not of`);
       }
     }
-    for (const id of was.away) if (has(id) && f.retreat[id]! > 0 && f.engaged[id] === 1) out.push(`out: a formation of ${tag(f.nation[id]!)}'s fights on its way back`);
+    // (`engaged` is the hour's until the next: right after a battle by hand it still has who broke in that hour.)
+    if (!hand) for (const id of was.away) if (has(id) && f.retreat[id]! > 0 && f.engaged[id] === 1) out.push(`out: a formation of ${tag(f.nation[id]!)}'s fights on its way back`);
     for (const x of w.wars.list) {
       const had = was.routs.get(x.id) ?? [0, 0];
       const fell = [0, 1].map((s) => (x.routs?.[s] ?? 0) - had[s]!);

@@ -1,9 +1,13 @@
 import { planOf } from '../../src/app/diorama/handover';
+import { seaPlanOf } from '../../src/app/diorama/seaHandover';
 import { Refusal } from '../../src/shared/commands';
 import { EventKind } from '../../src/shared/events';
 import { resultCommand, withoutLate, type GameBattle } from '../../src/shared/gameBattle';
+import { seaResultCommand, type GameSeaBattle, type SeaResult } from '../../src/shared/gameSeaBattle';
 import { elementIndex } from '../../src/sim/systems/elements';
 import { gameBattles, handedBattle, type BattleNames } from '../../src/sim/systems/gameBattle';
+import { gameSeaBattleOf, gameSeaBattles } from '../../src/sim/systems/gameSeaBattle';
+import { atOwnPort } from '../../src/sim/systems/navalCombat';
 import { applyCommand } from '../../src/sim/tick';
 import type { World } from '../../src/sim/world';
 import { EUROPE } from './europeFiles';
@@ -18,6 +22,8 @@ import { EUROPE } from './europeFiles';
 //   broke    who broke is on the way back, or has no way and stays; who did not stays in the fight, but with a camp that is beaten;
 //   told     a battle that ends with it has its end and its toll in the news, won by nobody of the side that broke;
 //   again    it is not on offer again in that hour.
+// And a battle at sea (R560c) by the same words: `handed` its fleets and each of their ships, with what it has taken; `taken` the ships that came back and no more, none of them mended; `broke` a fleet that
+// breaks off is out of it and on its way home, but at its own port; `told` its one row in the news; `again` it is over.
 
 /** Of `taken`: as many battalions and batteries as a formation has, and some. */
 const ROUNDED = 30;
@@ -109,9 +115,57 @@ export function takenBreaks(w: World, g: GameBattle, asked: number, given: reado
   return out;
 }
 
+/** What is wrong with the battle at sea `g` as it is handed over (`handed`). */
+export function seaHandedBreaks(w: World, g: GameSeaBattle, names: BattleNames): string[] {
+  const c = w.formations.cols;
+  const ec = w.elements.cols;
+  const out: string[] = [];
+  const say = (line: string): void => void out.push(`handed: the sea battle of ${g.sides[0].tag} and ${g.sides[1].tag} ${line}`);
+  const [ours, theirs] = g.sides.map((s) => [...new Set(s.fleets.map((f) => c.nation[f.id]!))]) as [number[], number[]];
+  if (ours.length === 0 || theirs.length === 0) say('has nobody on a side');
+  else if (!ours.some((a) => theirs.some((b) => w.wars.atWar(a, b)))) say('is between states at peace');
+  const fleets = g.sides.flatMap((s) => s.fleets);
+  if (new Set(fleets.map((f) => f.id)).size !== fleets.length) say('has a fleet twice');
+  const of = elementIndex(w);
+  for (const f of fleets) {
+    const real = (of.get(f.id) ?? []).filter((e) => ec.strength[e]! > 0);
+    if (real.length !== f.ships.length || f.ships.some((s) => !real.includes(s.e) || s.ships !== ec.strength[s.e] || s.wound !== ec.wound[s.e] || s.unit !== names.units[ec.unit[s.e]!])) say('gives a fleet other ships than it has');
+  }
+  if (ours.length === 0 || theirs.length === 0) return out;
+  const { skipped, plan } = seaPlanOf(g);
+  if (skipped.length > 0) say(`has what the page has no ship for: ${skipped.join(', ')}`);
+  else if (plan.fleets.some((x, k) => x.reduce((n, f) => n + f.ships.length, 0) !== g.sides[k]!.fleets.reduce((n, f) => n + f.ships.reduce((m, s) => m + s.ships, 0), 0))) say('loses a ship on its way to the page');
+  return out;
+}
+
+/** What is wrong with what the world made of the sea battle's result (`taken`, `broke`, `told`, `again`); `wounds`: by ship, what it had taken before. */
+export function seaTakenBreaks(w: World, g: GameSeaBattle, asked: number, given: SeaResult['fleets'], was: ReturnType<typeof beforeTaken>, wounds: ReadonlyMap<number, number>, names: BattleNames): string[] {
+  const c = w.formations.cols;
+  const ec = w.elements.cols;
+  const out: string[] = [];
+  const say = (rule: string, line: string): void => void out.push(`${rule}: after the sea battle of ${g.sides[0].tag} and ${g.sides[1].tag} by hand ${line}`);
+  const of = elementIndex(w);
+  for (const f of given) {
+    const left = f.ships.filter((s) => s.ships > 0);
+    const real = w.formations.has(f.id) ? (of.get(f.id) ?? []).filter((e) => ec.strength[e]! > 0) : [];
+    if (left.length !== real.length || (left.length === 0) === w.formations.has(f.id) || left.some((s) => !real.includes(s.e) || ec.strength[s.e] !== s.ships)) say('taken', `a fleet has ${real.length} ships, and ${left.length} came back`);
+    else if (left.some((s) => ec.wound[s.e]! < (wounds.get(s.e) ?? 0) - 1e-6)) say('taken', 'a ship has less wrong with it than before');
+    if (!w.formations.has(f.id)) continue;
+    if (f.breaks && c.retreat[f.id] === 0 && !atOwnPort(w, f.id)) say('broke', 'a fleet that breaks off stays');
+    if (!f.breaks && c.retreat[f.id] !== 0 && was.retreat[f.id] === 0) say('broke', 'a fleet that stood its ground makes for home');
+    if (c.engaged[f.id] === 1) say('again', 'a fleet of it is still in a battle');
+  }
+  const e = w.out.events;
+  let rows = 0;
+  for (let i = was.events; i < e.length; i += 6) if (e[i + 1] === EventKind.SeaBattle) rows++;
+  if (rows !== 1) say('told', `${rows} rows tell of it`);
+  if (w.formations.has(asked) && gameSeaBattleOf(w, asked, names)) say('again', 'it is on offer again');
+  return out;
+}
+
 export class RandomHands {
   /** The battles it was handed, those that ended the game's own battle, those given up at once, and those that nobody broke in. */
-  readonly told = { handed: 0, decided: 0, yielded: 0, drawn: 0 };
+  readonly told = { handed: 0, decided: 0, yielded: 0, drawn: 0, atSea: 0 };
 
   /** `next`: its luck, 0 to 1, no draw of the world's. `every`: an hour in so many it looks for a battle. */
   constructor(
@@ -123,6 +177,8 @@ export class RandomHands {
   /** Between two hours, whatever watches the world having looked at it: a battle by hand, or none. What the world's rules say of it. */
   hour(w: World): string[] {
     const { next, names, told } = this;
+    // (They are few: half of them, in the hour they begin or a later one.)
+    if (w.seaBattles.length > 0 && next() < 0.5) return this.atSea(w);
     if (next() * this.every >= 1) return [];
     const on = gameBattles(w).filter((b) => handedBattle(w, b.formation, names));
     if (on.length === 0) return [];
@@ -154,5 +210,28 @@ export class RandomHands {
     if (why !== Refusal.None) return [...out, `taken: the result of the battle of ${g.sides[0].tag} and ${g.sides[1].tag} is refused (${why})`];
     for (let i = was.events; i < w.out.events.length; i += 6) if (w.out.events[i + 1] === EventKind.MajorBattleEnded) told.decided++;
     return [...out, ...takenBreaks(w, g, asked, given, was, names)];
+  }
+
+  /** The greatest battle at sea by hand. */
+  private atSea(w: World): string[] {
+    const { next, names, told } = this;
+    const asked = gameSeaBattles(w)[0]?.fleet;
+    const g = asked === undefined ? null : gameSeaBattleOf(w, asked, names);
+    if (asked === undefined || !g) return [];
+    const out = seaHandedBreaks(w, g, names);
+    told.handed++;
+    told.atSea++;
+    const lost = (next() < 0.5 ? 0 : 1) as 0 | 1;
+    const given = g.sides.flatMap((s, k) =>
+      s.fleets.map((f) => {
+        const sunk = k === lost ? 0.5 * next() : 0.15 * next();
+        return { id: f.id, breaks: k === lost && next() < 0.8, ships: f.ships.map((x) => ({ e: x.e, ships: next() < sunk ? 0 : x.ships, wound: Math.min(0.9, x.wound + 0.5 * next()) })) };
+      }),
+    );
+    const wounds = new Map(g.sides.flatMap((s) => s.fleets.flatMap((f) => f.ships.map((x) => [x.e, x.wound] as const))));
+    const was = beforeTaken(w);
+    const why = applyCommand(w, seaResultCommand(g, asked, { winner: (1 - lost) as 0 | 1, fleets: given }));
+    if (why !== Refusal.None) return [...out, `taken: the result of the sea battle of ${g.sides[0].tag} and ${g.sides[1].tag} is refused (${why})`];
+    return [...out, ...seaTakenBreaks(w, g, asked, given, was, wounds, names)];
   }
 }

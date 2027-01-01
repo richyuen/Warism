@@ -144,26 +144,38 @@ export class Effects {
   /** A line's volley from about `at` along `dir`: flashes across its front, one after another, and the bank of smoke they leave. `vary`: a number of the line's own. */
   volley(at: Vector3, dir: Vector3, vary: number): void {
     const [px, pz] = [-dir.z, dir.x];
-    for (let i = -1; i <= 1; i++) {
-      this.v.set(at.x + px * i * 0.2, at.y, at.z + pz * i * 0.2);
-      const { mesh, material } = this.add(SPIKE, 0xffe08a);
-      mesh.position.copy(this.v).addScaledVector(dir, 0.1);
-      mesh.quaternion.setFromUnitVectors(UP, dir);
-      let t = -0.35 * ((i + 1 + vary) % 3);
-      this.items.push({
-        node: mesh,
-        material,
-        step: (dt) => {
-          t += dt / 0.11;
-          const k = t < 0 ? 0 : Math.sin(Math.min(1, t) * Math.PI);
-          mesh.scale.set(0.06 * k + 0.0001, 0.2 * k + 0.0001, 0.06 * k + 0.0001);
-          return t < 1;
-        },
-      });
-    }
+    for (let i = -1; i <= 1; i++) this.spark(this.v.set(at.x + px * i * 0.2, at.y, at.z + pz * i * 0.2), dir, 0.2, 0.35 * ((i + 1 + vary) % 3));
     for (let i = 0; i < 2; i++) {
       const side = (i - 0.5) * 0.42 + 0.1 * Math.sin(vary * 2.3 + i);
       this.smoke.add(at.x + dir.x * 0.32 + px * side, at.y + 0.04 * ((vary + i) % 3), at.z + dir.z * 0.32 + pz * side, 0.24 + 0.05 * ((vary + i) % 3), 2.6 + 0.35 * ((vary + i) % 4));
+    }
+  }
+
+  /** A tongue of flame `size` long out of a muzzle at `at`, for a moment, after so many of its own lengths of time. */
+  private spark(at: Vector3, dir: Vector3, size: number, wait: number): void {
+    const { mesh, material } = this.add(SPIKE, 0xffe08a);
+    mesh.position.copy(at).addScaledVector(dir, 0.5 * size);
+    mesh.quaternion.setFromUnitVectors(UP, dir);
+    let t = -wait;
+    this.items.push({
+      node: mesh,
+      material,
+      step: (dt) => {
+        t += dt / 0.11;
+        const k = t < 0 ? 0 : Math.sin(Math.min(1, t) * Math.PI);
+        mesh.scale.set(0.3 * size * k + 0.0001, size * k + 0.0001, 0.3 * size * k + 0.0001);
+        return t < 1;
+      },
+    });
+  }
+
+  /** A ship's broadside from `at`, the middle of her side (`along`: her bow's way, `out`: her side's): her guns one after another from the bow aft, and the smoke that rolls out before them. */
+  broadside(at: Vector3, along: Vector3, out: Vector3, length: number, vary: number): void {
+    for (let i = 0; i < 6; i++) {
+      const p = (0.3 - 0.12 * i) * length;
+      this.v.set(at.x + along.x * p, at.y, at.z + along.z * p);
+      this.spark(this.v, out, 0.4, 0.45 * i);
+      if (i % 2 === 0) this.smoke.add(this.v.x + out.x * 0.4, at.y + 0.06, this.v.z + out.z * 0.4, 0.55 + 0.08 * ((vary + i) % 3), 4.2 + 0.5 * ((vary + i) % 4));
     }
   }
 
@@ -173,11 +185,11 @@ export class Effects {
     for (let i = 0; i < 3; i++) this.smoke.add(at.x + dir.x * (0.3 + 0.22 * i), at.y + 0.03 * i, at.z + dir.z * (0.3 + 0.22 * i), 0.26 + 0.06 * ((vary + i) % 3), 3 + 0.4 * ((vary + i) % 3));
   }
 
-  /** Where round shot comes down: earth thrown up, and no fire. */
-  thud(at: Vector3): void {
+  /** Where round shot comes down: earth thrown up, or a ship's splinters, and no fire. */
+  thud(at: Vector3, thrown: readonly [number, number] = [0xb7ab94, 0x8b8478]): void {
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + at.x * 3;
-      this.puff(this.v.set(at.x + Math.cos(a) * 0.1, at.y, at.z + Math.sin(a) * 0.1), 0.15 + 0.03 * i, i % 2 ? 0x8b8478 : 0xb7ab94, 0.55 + 0.1 * i, new Vector3(Math.cos(a) * 0.35, 0.7, Math.sin(a) * 0.35), 0.85);
+      this.puff(this.v.set(at.x + Math.cos(a) * 0.1, at.y, at.z + Math.sin(a) * 0.1), 0.15 + 0.03 * i, thrown[i % 2 ? 1 : 0], 0.55 + 0.1 * i, new Vector3(Math.cos(a) * 0.35, 0.7, Math.sin(a) * 0.35), 0.85);
     }
   }
 

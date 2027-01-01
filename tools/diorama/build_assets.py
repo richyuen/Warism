@@ -273,6 +273,29 @@ class Part:
         bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
         self._take(tmp, mat, outline, **kw)
 
+    def _sheet(self, tmp, mat, m, thick, outline):
+        """A sheet of `tmp` through `m`, `thick` through, with its line."""
+        bmesh.ops.transform(tmp, matrix=m, verts=tmp.verts[:])
+        tmp.normal_update()
+        bmesh.ops.solidify(tmp, geom=tmp.faces[:], thickness=thick)
+        bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
+        self._take(tmp, mat, outline)
+
+    def sail(self, mat, m, belly, foot=1.0, thick=0.012, outline=0.01):
+        """A square sail of side 1 in YZ about the origin through `m`, blown out by `belly` to +X; `foot`: how much wider it is at its foot."""
+        tmp = bmesh.new()
+        bmesh.ops.create_grid(tmp, x_segments=6, y_segments=5, size=0.5, matrix=Matrix(), calc_uvs=False)
+        for v in tmp.verts:
+            y, z = v.co.x, v.co.y
+            v.co = Vector((belly * (1 - (2 * y) ** 2) * (1 - (2 * z) ** 2), y * (1 + (foot - 1) * (0.5 - z)), z))
+        self._sheet(tmp, mat, m, thick, outline)
+
+    def jib(self, mat, a, b, c, thick=0.01, outline=0.008):
+        """A three-cornered sail by its corners."""
+        tmp = bmesh.new()
+        tmp.faces.new([tmp.verts.new(v) for v in (a, b, c)])
+        self._sheet(tmp, mat, Matrix(), thick, outline)
+
     def build(self, parent=None, at=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), sharp=38.0, normals=None, tint=None):
         """
         The part as an object: smooth but at edges sharper than `sharp` degrees. `normals`: of a vertex's
@@ -1363,8 +1386,8 @@ def hull(root, length, beam, height, draft, bow=0.34, stern=0.14, deck="Deck", s
     return rise
 
 
-def crew(root, r, at):
-    """The ship's countryball: `Crew`, which the page turns to the camera; its flag across its front (-Y here)."""
+def crew(root, r, at, cap=True):
+    """The ship's countryball: `Crew`, which the page turns to the camera; its flag across its front (-Y here); `cap`: a sailor's, white."""
     node = empty("Crew", root, at=at)
     body = Part("Body")
     body.sphere("Flag", S(r), outline=OUTLINE * r, segs=28, rings=14, uv=lambda co: (0.5 + co.x / (2 * r), 0.5 + co.z / (2 * r)))
@@ -1377,11 +1400,13 @@ def crew(root, r, at):
         eye.sphere("Outline", S((EYE_RX + 0.03) * r, 0.062 * r, (EYE_RZ + 0.03) * r), segs=20, rings=10)
         eye.sphere("Eye", S(EYE_RX * r, 0.075 * r, EYE_RZ * r), segs=20, rings=10)
         eye.build(face).matrix_local = on_ball(r, side * gap, up, lift=-0.012 * r)
+    if not cap:
+        return node
     # A sailor's cap: a white disc and its band.
-    cap = Part("Cap")
-    cap.cyl("Pole", T(0, 0, 0.93 * r) @ S(0.62 * r, 0.62 * r, 0.16 * r), outline=0.02 * r, segs=20, bevel=0.02 * r, segments=1)
-    cap.cyl("ShipDark", T(0, 0, 0.84 * r) @ S(0.5 * r, 0.5 * r, 0.08 * r), segs=20)
-    cap.build(node, at=(0, 0, r))
+    white = Part("Cap")
+    white.cyl("Pole", T(0, 0, 0.93 * r) @ S(0.62 * r, 0.62 * r, 0.16 * r), outline=0.02 * r, segs=20, bevel=0.02 * r, segments=1)
+    white.cyl("ShipDark", T(0, 0, 0.84 * r) @ S(0.5 * r, 0.5 * r, 0.08 * r), segs=20)
+    white.build(node, at=(0, 0, r))
     return node
 
 
@@ -1772,6 +1797,164 @@ ASSETS.update({
     "mountaineer": musketeer("fur", "Mountaineer"),
     "cavalry": cavalry,
     "field-gun": field_gun,
+})
+
+
+# ---------------------------------------------------------------------------------------------------
+# The ships of 1805 and 1848 (ROADMAP R560): what the map draws under sail and steam (`src/render/units/dress.ts`)
+# ---------------------------------------------------------------------------------------------------
+
+PALETTE.update({
+    "Oak": "#403026", "Ochre": "#debd75", "Sail": "#ede6cf", "Furled": "#d8cdb0", "Iron": "#2f343e", "Buff": "#d6bd88",
+})
+
+
+def wooden_sides(root, length, beam, height, bow, stern, sheer, bands, stations=16, paint="Ochre"):
+    """The painted bands along a wooden hull that `hull` made with the same figures, and their gun ports: `bands`, each (z of its middle as a share of the height, width, ports a side)."""
+    def half(t):
+        if t > 1 - bow:
+            return max(0.03, 1 - ((t - (1 - bow)) / bow) ** 1.7)
+        return 0.7 + 0.3 * math.sin(0.5 * math.pi * t / stern) if t < stern else 1.0
+
+    def side(t, z):
+        """How far out the side is at height `z`, and how much the sheer lifts it there."""
+        up = 1 + sheer * max(0.0, (t - 0.6) / 0.4) ** 2
+        return 0.5 * beam * half(t) * (0.93 + 0.07 * z), z * height * up
+
+    p = Part("Bands")
+    for z, wide, ports in bands:
+        for s in (1, -1):
+            tmp = bmesh.new()
+            rows = []
+            for i in range(stations):
+                t = 0.02 + 0.955 * i / (stations - 1)
+                (ya, za), (yb, zb) = side(t, z + 0.5 * wide), side(t, z - 0.5 * wide)
+                x = (t - 0.5) * length
+                rows.append([tmp.verts.new((x, s * (ya + 0.004), za)), tmp.verts.new((x, s * (yb + 0.004), zb))])
+            for a, b in zip(rows, rows[1:]):
+                tmp.faces.new([a[0], a[1], b[1], b[0]] if s > 0 else [a[0], b[0], b[1], a[1]])
+            tmp.normal_update()
+            if sum(f.normal.y * s for f in tmp.faces) < 0:
+                bmesh.ops.reverse_faces(tmp, faces=tmp.faces[:])
+            p._take(tmp, paint)
+            for k in range(ports):
+                t = 0.1 + 0.74 * k / max(1, ports - 1)
+                y, h = side(t, z)
+                p.box("Port", T((t - 0.5) * length, s * (y + 0.004), h) @ S(0.05, 0.02, 0.62 * wide * height))
+    return p.build(root, sharp=60)
+
+
+def rigged(p, x, z, h, sails, wide, belly=0.07):
+    """A mast of height `h` at (x, 0, z): its yards, and `sails` square sails one over the other, the lowest the widest; none, furled on two yards."""
+    p.cyl("Wood", T(x, 0, z + 0.5 * h) @ S(0.02, 0.02, h), outline=0.008, segs=8, top=0.6)
+    if sails == 0:
+        for up, w in ((0.42, 1.0), (0.74, 0.7)):
+            p.cyl("Wood", T(x + 0.02, 0, z + up * h) @ R(90, "X") @ S(0.011, 0.011, w * wide), segs=6)
+            p.cyl("Furled", T(x + 0.03, 0, z + up * h - 0.018) @ R(90, "X") @ S(0.028, 0.028, 0.92 * w * wide), outline=0.01, segs=8)
+        return
+    at, left = 0.16, 0.8
+    heights = [0.42, 0.34, 0.24][:sails]
+    k = left / sum(heights)
+    for i, part in enumerate(heights):
+        tall = part * k * h
+        w = wide * (1 - 0.2 * i)
+        p.sail("Sail", T(x + 0.03, 0, z + at * h + 0.5 * tall) @ S(1, w, 0.92 * tall), belly, foot=1.12)
+        at += part * k
+        p.cyl("Wood", T(x + 0.015, 0, z + at * h) @ R(90, "X") @ S(0.012, 0.012, 0.96 * w), segs=6)
+
+
+def round_hat(node, r):
+    """A sailor's hat of tarred straw: a low crown and a brim."""
+    p = Part("Cap")
+    p.cyl("Tar", T(0, 0, 1.0 * r) @ S(0.54 * r, 0.54 * r, 0.36 * r), outline=0.05 * r, segs=20, top=0.94, bevel=0.03 * r, segments=1)
+    p.cyl("Tar", T(0, 0, 0.84 * r) @ S(0.88 * r, 0.88 * r, 0.06 * r), outline=0.04 * r, segs=22)
+    p.cyl("Lace", T(0, 0, 0.91 * r) @ S(0.555 * r, 0.555 * r, 0.07 * r), segs=20)
+    p.build(node, at=(0, 0, r))
+
+
+def sail_ship(name, length, beam, height, draft, r, bands, masts, transport=False):
+    """A ship under sail, its bow to +X. `bands`: `wooden_sides`; `masts`: each (x as a share of the length from its middle, height, sails, width of the lowest)."""
+    def make(rng):
+        root = empty(name)
+        bow, stern, sheer = 0.3, 0.12, 0.3
+        rise = hull(root, length, beam, height, draft, bow=bow, stern=stern, side="Oak", sheer=sheer, stations=16)
+        wooden_sides(root, length, beam, height, bow, stern, sheer, bands)
+        p = Part("Works")
+        # The quarterdeck, its rail and the stern's windows; the bowsprit.
+        p.box("Oak", T(-0.37 * length, 0, height + 0.05) @ S(0.24 * length, 0.78 * beam, 0.1), outline=0.016, bevel=0.015, segments=1)
+        p.box("Deck", T(-0.37 * length, 0, height + 0.103) @ S(0.22 * length, 0.7 * beam, 0.012))
+        for y in (-0.24, 0.0, 0.24):
+            p.box("Pane", T(-0.5 * length - 0.004, y * beam, 0.72 * height) @ S(0.012, 0.16 * beam, 0.2 * height))
+        p.cyl("Wood", T(0.5 * length + 0.12, 0, rise(1.0) + 0.05) @ R(66, "Y") @ S(0.018, 0.018, 0.42), outline=0.008, segs=8, top=0.5)
+        for x, h, sails, wide in masts:
+            rigged(p, x * length, height * 0.9, h, sails, wide)
+        # A jib from the foremast to the bowsprit.
+        fore = max(masts)[0] * length
+        p.jib("Sail", (fore + 0.06, 0.0, height + 0.68 * masts[0][1]), (fore + 0.08, 0.0, height + 0.16), (0.5 * length + 0.26, 0.0, rise(1.0) + 0.1))
+        p.build(root, sharp=48)
+        node = crew(root, r, (-0.37 * length, 0, height + 0.105), cap=False)
+        round_hat(node, r)
+        return {"kind": "ship", "length": length, "radius": r, "centre": height + 0.105 + r, "top": height + max(m[1] for m in masts), "flag": [0, 1], "turrets": 0, "broadside": 0 if transport else sum(b[2] for b in bands)}
+    return make
+
+
+def steam_frigate(rng):
+    """A paddle steamer: a black hull, a paddle box to either side, a tall funnel, her sails furled on two masts."""
+    length, beam, height, r = 2.5, 0.44, 0.26, 0.21
+    root = empty("SteamFrigate")
+    bow, stern, sheer = 0.32, 0.12, 0.3
+    rise = hull(root, length, beam, height, 0.1, bow=bow, stern=stern, side="Oak", sheer=sheer, stations=16)
+    wooden_sides(root, length, beam, height, bow, stern, sheer, [(0.62, 0.3, 7)])
+    p = Part("Works")
+    for s in (1, -1):
+        p.cyl("Lace", T(0.02 * length, s * (0.5 * beam + 0.07), 0.2) @ R(90, "X") @ S(0.29, 0.29, 0.14), outline=0.018, segs=24)
+        p.cyl("Oak", T(0.02 * length, s * (0.5 * beam + 0.145), 0.2) @ R(90, "X") @ S(0.2, 0.2, 0.01), segs=24)
+        for k in range(4):
+            p.box("Lace", T(0.02 * length, s * (0.5 * beam + 0.152), 0.2) @ R(k * 45, "Y") @ S(0.03, 0.012, 0.36))
+    p.box("Deck", T(0.02 * length, 0, height + 0.03) @ S(0.5, beam * 1.3, 0.05), outline=0.014, bevel=0.012, segments=1)
+    p.cyl("Tar", T(-0.06 * length, 0, height + 0.36) @ R(-4, "Y") @ S(0.075, 0.075, 0.66), outline=0.016, segs=14)
+    p.cyl("Ochre", T(-0.06 * length - 0.018, 0, height + 0.6) @ R(-4, "Y") @ S(0.078, 0.078, 0.07), segs=14)
+    p.box("Oak", T(-0.37 * length, 0, height + 0.04) @ S(0.24 * length, 0.78 * beam, 0.08), outline=0.016, bevel=0.015, segments=1)
+    p.box("Deck", T(-0.37 * length, 0, height + 0.083) @ S(0.22 * length, 0.7 * beam, 0.012))
+    p.cyl("Wood", T(0.5 * length + 0.1, 0, rise(1.0) + 0.04) @ R(68, "Y") @ S(0.016, 0.016, 0.36), outline=0.008, segs=8, top=0.5)
+    for x, h in ((0.27, 1.0), (-0.2, 1.06)):
+        rigged(p, x * length, height * 0.9, h, 0, 0.7)
+    p.build(root, sharp=48)
+    node = crew(root, r, (-0.37 * length, 0, height + 0.085), cap=False)
+    round_hat(node, r)
+    return {"kind": "ship", "length": length, "radius": r, "centre": height + 0.085 + r, "top": height + 1.06, "flag": [0, 1], "turrets": 0, "broadside": 7}
+
+
+def ironclad(rng):
+    """An ironclad of the 1860s: a long straight hull of iron with a white line at her deck, two funnels, her sails furled on three masts; no bowsprit, a ram under the water."""
+    length, beam, height, r = 3.3, 0.5, 0.32, 0.22
+    root = empty("Ironclad")
+    bow, stern, sheer = 0.24, 0.1, 0.06
+    hull(root, length, beam, height, 0.13, bow=bow, stern=stern, side="Iron", sheer=sheer, stations=18)
+    wooden_sides(root, length, beam, height, bow, stern, sheer, [(0.5, 0.34, 11)], stations=18, paint="Iron")
+    wooden_sides(root, length, beam, height, bow, stern, sheer, [(0.93, 0.07, 0)], stations=18, paint="Lace")
+    p = Part("Works")
+    for x in (-0.09, 0.08):
+        p.cyl("Buff", T(x * length, 0, height + 0.3) @ S(0.085, 0.085, 0.56), outline=0.016, segs=16)
+        p.cyl("Tar", T(x * length, 0, height + 0.54) @ S(0.089, 0.089, 0.1), segs=16)
+    p.box("Oak", T(-0.4 * length, 0, height + 0.035) @ S(0.15 * length, 0.74 * beam, 0.07), outline=0.016, bevel=0.015, segments=1)
+    p.box("Deck", T(-0.4 * length, 0, height + 0.073) @ S(0.135 * length, 0.66 * beam, 0.012))
+    p.box("Oak", T(-0.005 * length, 0, height + 0.05) @ S(0.05 * length, 1.12 * beam, 0.035), outline=0.012)
+    for x, h in ((0.27, 1.12), (0.0, 1.24), (-0.24, 0.98)):
+        rigged(p, x * length, height * 0.9, h, 0, 0.72)
+    p.build(root, sharp=48)
+    node = crew(root, r, (-0.4 * length, 0, height + 0.075), cap=False)
+    round_hat(node, r)
+    return {"kind": "ship", "length": length, "radius": r, "centre": height + 0.075 + r, "top": height + 1.24, "flag": [0, 1], "turrets": 0, "broadside": 11}
+
+
+ASSETS.update({
+    "ship-of-the-line": sail_ship("ShipOfTheLine", 2.9, 0.6, 0.44, 0.14, 0.24, [(0.36, 0.17, 9), (0.74, 0.17, 9)], [(0.26, 1.42, 3, 1.02), (0.0, 1.62, 3, 1.14), (-0.24, 1.3, 3, 0.86)]),
+    "frigate": sail_ship("Frigate", 2.5, 0.46, 0.3, 0.11, 0.21, [(0.6, 0.27, 9)], [(0.27, 1.26, 3, 0.86), (0.0, 1.44, 3, 0.96), (-0.24, 1.14, 3, 0.72)]),
+    "corvette": sail_ship("Corvette", 1.9, 0.36, 0.22, 0.09, 0.17, [(0.6, 0.3, 6)], [(0.2, 1.06, 2, 0.74), (-0.12, 1.14, 2, 0.78)]),
+    "troopship": sail_ship("Troopship", 2.1, 0.48, 0.3, 0.12, 0.19, [(0.68, 0.16, 0)], [(0.22, 1.1, 2, 0.84), (-0.12, 1.18, 2, 0.88)], transport=True),
+    "steam-frigate": steam_frigate,
+    "ironclad": ironclad,
 })
 
 

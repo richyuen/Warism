@@ -74,7 +74,7 @@ export function gameSeaBattleOf(world: World, id: number, names: BattleNames): G
   const date = dateOfTick(world.startDay, world.tick);
   const two = (n: number): string => (n < 10 ? `0${n}` : `${n}`);
   return {
-    v: 1, sea: true, tick: world.tick, date: `${date.year}-${two(date.month)}-${two(date.day)}`, hour: (((date.hour + Math.round(lon / 15)) % 24) + 24) % 24,
+    v: 1, sea: true, ...(names.world ? { world: names.world } : {}), tick: world.tick, date: `${date.year}-${two(date.month)}-${two(date.day)}`, hour: (((date.hour + Math.round(lon / 15)) % 24) + 24) % 24,
     x: Math.floor(c.x[id]!), y: Math.floor(c.y[id]!), lat: Math.round(lat * 10) / 10, range: Math.round(rec.range * 10) / 10,
     sides, units: unitIndex, seed: (world.tick * 7919 + rec.fleets.reduce((m, f) => Math.min(m, f), id)) % 1_000_000,
   };

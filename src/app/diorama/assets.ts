@@ -89,6 +89,17 @@ const POWDER_URLS: Readonly<Record<string, string>> = {
 };
 export const POWDER_MODELS: readonly string[] = Object.keys(POWDER_URLS);
 
+/** The ships of 1805 and 1848 (ROADMAP R560): fetched only for a battle at sea of that time. */
+const SAIL_URLS: Readonly<Record<string, string>> = {
+  'ship-of-the-line': new URL('./models/ship-of-the-line.glb', import.meta.url).href,
+  frigate: new URL('./models/frigate.glb', import.meta.url).href,
+  'steam-frigate': new URL('./models/steam-frigate.glb', import.meta.url).href,
+  corvette: new URL('./models/corvette.glb', import.meta.url).href,
+  troopship: new URL('./models/troopship.glb', import.meta.url).href,
+  ironclad: new URL('./models/ironclad.glb', import.meta.url).href,
+};
+export const SAIL_MODELS: readonly string[] = Object.keys(SAIL_URLS);
+
 /** What `manifest.json` tells of a piece. */
 export interface ModelInfo {
   kind: 'ball' | 'prop' | 'tree' | 'tuft' | 'scenery' | 'ship';
@@ -140,8 +151,8 @@ RAMP.needsUpdate = true;
 
 /** Materials drawn as they are, with no light: the dark line round a part, the white of an eye. */
 const UNLIT: ReadonlySet<string> = new Set(['Outline']);
-/** Lit, and bright in the shade too. */
-const GLOW: Readonly<Record<string, number>> = { Eye: 0.35 };
+/** Lit, and bright in the shade too; canvas lets the light through. */
+const GLOW: Readonly<Record<string, number>> = { Eye: 0.35, Sail: 0.25, Furled: 0.15 };
 
 const made = new Map<string, Material>();
 
@@ -207,7 +218,7 @@ function dress(name: string, scene: Group, info: ModelInfo): void {
 /** The page's models, and of the heroes' own and the old arms' those named in `more` (others are not fetched). */
 export async function loadModels(more: readonly string[] = []): Promise<Models> {
   const loader = new GLTFLoader();
-  const own = { ...HERO_URLS, ...POWDER_URLS };
+  const own = { ...HERO_URLS, ...POWDER_URLS, ...SAIL_URLS };
   const urls: Readonly<Record<string, string>> = { ...URLS, ...Object.fromEntries(more.filter((h) => h in own).map((h) => [h, own[h]!])) };
   const names = Object.keys(urls) as ModelName[];
   const loaded = await Promise.all(names.map((n) => loader.loadAsync(urls[n]!)));
