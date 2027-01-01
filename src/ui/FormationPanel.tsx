@@ -104,7 +104,7 @@ export function FormationPanel({
       ? t('formation.status.retreat', { n: info.retreat })
       : voyage && !info?.engaged
         ? voyageText(voyage)
-        : t(info?.engaged ? 'formation.status.engaged' : info?.moving ? 'formation.status.moving' : 'formation.status.holding');
+        : t(info?.engaged ? 'formation.status.engaged' : info?.moving ? (info.rail ? 'formation.status.rail' : 'formation.status.moving') : 'formation.status.holding');
   // At its port, waiting for the rest of its landing (ROADMAP R22c, R33b): how many, and how far the last.
   const waitText = waitOf(voyage);
   const old = notice !== null && noticeOld !== undefined && noticeOld();

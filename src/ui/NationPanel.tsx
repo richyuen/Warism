@@ -449,11 +449,12 @@ export function NationPanel({
   );
 }
 
-/** What an army is armed with in a world of the century's inventions (ROADMAP R559): the newest arms its foot and its guns have, and what each man's fire in a battle is more by all of them. */
+/** What an army is armed with in a world of the century's inventions (ROADMAP R559): the newest arms its foot and its guns have, whether it goes by rail, and what each man's fire in a battle is more by all of them. */
 function ArmsOf({ techs, known }: { techs: readonly TechInfo[]; known: readonly [number, number] }) {
   if (!techs.some((k) => k.arm)) return null;
   const has = techs.filter((k, i) => k.arm && ((known[i >> 5] ?? 0) >>> (i & 31)) & 1);
   const more = Math.round(100 * (has.reduce((x, k) => x * (1 + (k.adds ?? 0)), 1) - 1));
+  const rail = techs.findIndex((k) => k.rail);
   return (
     <>
       {(['foot', 'guns'] as const).map((arm) => {
@@ -465,6 +466,12 @@ function ArmsOf({ techs, known }: { techs: readonly TechInfo[]; known: readonly 
           </div>
         );
       })}
+      {rail >= 0 ? (
+        <div class="panel-row">
+          <span>{t('panel.arms.rail')}</span>
+          <span data-testid="arms-rail">{t(((known[rail >> 5] ?? 0) >>> (rail & 31)) & 1 ? 'panel.arms.rail.has' : 'panel.arms.rail.none')}</span>
+        </div>
+      ) : null}
       <div class="panel-row">
         <span>{t('panel.arms.worth')}</span>
         <span data-testid="arms-worth">+{more}%</span>

@@ -980,8 +980,9 @@ nations only the first. God grants a tech with its prerequisites (`grantTech`).
   that goes for the bomb (nukes allowed, income ≥ `NUKE_PROGRAMME_INCOME`, 1000); a line of a nation
   no longer allowed is kept unpaid. A dead nation's lines go; a founded nation's budget is 0 until
   the month's turn.
-- **The century's** (1848 alone: `data/tech/century.json`, ROADMAP R559 [ADR-1460]): `rifled_musket` 1851, `breech_loader` 1866 (`early`: PRE 1855), `rifled_guns` 1858 (FRA 1856), `steel_guns` 1870 (PRE 1861). A state may have one from its year (`yearFor`). Its gold is for 100,000 soldiers (`soldiersOf`: no ships), or for 100,000 km² of its land (`per`: `men`, `land`): `burdenOf` times that, at
+- **The century's** (1848 alone: `data/tech/century.json`, ROADMAP R559 [ADR-1460]): `rifled_musket` 1851, `breech_loader` 1866 (`early`: PRE 1855), `rifled_guns` 1858 (FRA 1856), `steel_guns` 1870 (PRE 1861). A state may have one from its year (`yearFor`). Its gold is for 100,000 soldiers (`per` `men`, `soldiersOf`: no ships): `burdenOf` times that, at
   least 0.05; what is paid is kept in the table's gold. Nothing is set aside while a nation has no line and may open none (`hasResearch`). What it is worth: `landAttack` × a man's worth in a battle (`Warfare.worthOf`, §7.8), `siege` × the pace of the guns before a fortress (`siegeOf`), one tech on the other. A state that comes back has those of the one it leaves with its own. *News* (`NewArms`): the first army that has it (none is, when two have it on one day), the player's own, and those of the `ARMS_TOLD` (8) largest incomes.
+  `railways` 1850, for the three quarters' power of the land (`per` `land`: (km²/100,000)^¾ times its gold), and after the army's arms: each day those that it may have are taken up and paid for first, and the railways have what they leave (`isLater`; ADR-1464): §7.8.
   *Test:* `tests/unit/inventions1848.test.ts`; the checker's `ArmsBook`; by hand `tools/diag/inventions.ts`: who has which when.
 
 **Production** (`src/sim/systems/production.ts`):
@@ -2112,6 +2113,10 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
   militia, horse, mountain bands, insurgents; squadrons of the line, of frigates and of steamers, troopships. The AI builds the first two
   and the ships. What a rising alone puts in the field (`rising` of a template: the insurgents) no nation can order. Its techs are the century's (§3.7); no aircraft or bomb. Each
   type has its `look` (§8.2), a nation's foot the hat of its nation (`hats.json`, §8.2).
+- **Railways, and the telegraph along them** (ROADMAP R559 [ADR-1464], `src/sim/railways.ts`): once a state has the invention (§3.7), a land formation on the march goes by train over its land: its own, and that of who may cross it. Not over a cell held by another than its owner, not in a province where an enemy of
+  the formation's nation stands, not on a retreat. Its pace over such a cell is `railKmPerHour` of its whole way as the crow flies: `LOAD` (5) days and `RUN` (400) km a day; a way under `WORTH` (160 km) is gone on foot, and so is any cell where the foot is the faster. Of a state `AT_ONCE` (10) formations have a place at a time, those that have come the farthest;
+  the others march. The generals of who has them plan twice a day (`planArmies`). Nothing of it is state. *Told:* `NewArms`; the nation's panel ("Railways"); a formation some of whose way is by train says so (`marchLeft`).
+  *Test:* `tests/unit/railways1848.test.ts`; the checker's `RailBook` (`tests/helpers/railInvariants.ts`).
 - **Armies and fleets** (`oob.json`, `fleets.json`): the peace strengths in Europe, 413 formations with 2.41 million men and 76 squadrons.
   A group marked `garrison` stays where it stands until `garrisonsUntil` (1 January 1850): the AI leaves it (`PlayerOrderKind.kept`), the
   player may move it, and its panel says so.

@@ -172,7 +172,9 @@ export const TechDef = z.strictObject({
   early: z.record(tag, z.number().int().min(1800).max(2100)).optional(),
   /** Whose new arms it is, the foot's or the guns' (ROADMAP R559); none: nobody's. */
   arm: z.enum(ARMS_OF_TECHS).optional(),
-  /** What it costs is for so much: for 100,000 men under arms, or for 100,000 km² of land (ROADMAP R559); none: for a state, however large. */
+  /** It is the railways that carry an army, and the telegraph along them (ROADMAP R559). */
+  rail: z.literal(true).optional(),
+  /** What it costs is for so much: for 100,000 men under arms, or by the three quarters' power of the land in 100,000 km² (ROADMAP R559, `burdenOf`); none: for a state, however large. */
   per: z.enum(['men', 'land']).optional(),
   cost: z.strictObject({ gold: nonNeg, industry: nonNeg, days: z.number().int().min(1) }),
   prereqs: z.array(id),

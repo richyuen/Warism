@@ -43,7 +43,7 @@ import { carrierStrikes, inShipReach, nearestOwnPort, strikeTarget } from '../si
 import { landedAway } from '../sim/systems/amphibious';
 import { CORRIDOR_HALF_WIDTH, CORRIDOR_LEN } from '../sim/systems/majorBattles';
 import { heldBy, heldByFleet, LandingState, landingOfDivision, landingRows, nextVoyageHours, seaHint, seaOrderLanding, voyageOf } from '../sim/systems/landings';
-import { marchHoursLeft, waitsForFront } from '../sim/systems/movement';
+import { marchHoursLeft, marchLeft, waitsForFront } from '../sim/systems/movement';
 import { takingCells } from '../sim/systems/territory';
 import { isLand } from '../shared/terrain';
 import { chartRows } from '../sim/stats';
@@ -185,7 +185,7 @@ function falloutOf(world: World, n: number): number {
 }
 
 /** What the page is told of a tech: its name and its price, and of an invention of the century (ROADMAP R559) what it is the arm of and what it adds. */
-export const techInfo = (t: TechRule): TechInfo => ({ nameKey: `tech.${t.id}`, gold: t.gold, days: t.days, ...(t.arm ? { arm: t.arm, adds: t.arms ?? 0 } : {}) });
+export const techInfo = (t: TechRule): TechInfo => ({ nameKey: `tech.${t.id}`, gold: t.gold, days: t.days, ...(t.arm ? { arm: t.arm, adds: t.arms ?? 0 } : {}), ...(t.rail ? { rail: true as const } : {}) });
 
 /** Nation `n`'s means of delivery as its panel and the editor read them (PLAN 7.37b2): the kept bomber's airbase by name. */
 function meansOf(world: World, n: number): { bombers: number; base: string | null; missiles: boolean } {
@@ -1685,6 +1685,7 @@ export class SimServer {
       engaged: fc.engaged[id] === 1,
       moving: fc.moving[id] === 1,
       ...(fc.moving[id] === 1 ? { goal: fc.targetCell[id]! } : {}),
+      ...(!world.isFleet(id) && !world.isWing(id) && marchLeft(world, id).rail ? { rail: true as const } : {}),
       retreat: fc.retreat[id]!,
       ...place,
       fight,

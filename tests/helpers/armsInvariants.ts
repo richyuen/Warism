@@ -12,6 +12,8 @@ import type { OldWorld } from './europeFiles';
 //            And what an army has it keeps;
 //   paid     a line goes on by no more in a day than the file's gold over its days, and all of a state's together by no more than what it had set aside: for its men under arms (or its
 //            land), and by how good it is at it (its traits);
+//   first    on a day on which a state's railways went on, each arm that its army may have had its line, and that went on by all that a day may give it: they are paid for out of what
+//            the arms leave;
 //   idle     as a month opens nothing is set aside by who has no line and may take none up: so nothing by anybody before the first year of the file;
 //   told     an army's new arm has one row of news at the most, in the hour that it has it: it has one when no other army has it, and when its state is one of the eight of the largest
 //            income; and it is the first of any army when nobody else has it, living or dead.
@@ -24,21 +26,21 @@ interface Invention {
   gold: number;
   days: number;
   per: string;
+  /** Paid for out of what the others leave. */
+  later: boolean;
   needs: readonly number[];
-  /** Whether it is an arm, of which there is news. */
-  arm: boolean;
 }
-const FILE: readonly Invention[] = (century.techs as readonly { id: string; year: number; early?: Record<string, number>; per?: string; cost: { gold: number; days: number }; prereqs: string[]; modifiers: object }[]).map((t, _, all) => ({
+const FILE: readonly Invention[] = (century.techs as readonly { id: string; year: number; early?: Record<string, number>; per?: string; rail?: boolean; cost: { gold: number; days: number }; prereqs: string[] }[]).map((t, _, all) => ({
   id: t.id,
   year: t.year,
   early: t.early ?? {},
   gold: t.cost.gold,
   days: t.cost.days,
   per: t.per ?? '',
+  later: t.rail === true,
   needs: t.prereqs.map((p) => all.findIndex((q) => q.id === p)),
-  arm: Object.keys(t.modifiers).length > 0,
 }));
-/** So many men, or km², the file's gold is for; and the least share of it that a state pays. */
+/** So many men, or km², the file's gold is for, the land by its three quarters' power; and the least times that a state pays. */
 const PER = 100_000;
 const LEAST = 0.05;
 /** How many of the largest incomes have their arms told. */
@@ -147,11 +149,13 @@ export class ArmsBook {
 
   /** What a day's lines cost, and what is set aside for none. */
   private money(w: World, was: Was, year: number, out: string[]): void {
-    const { file, tag } = this;
+    const { file, tag, knew } = this;
     const c = w.nations.cols;
     const now = paidIn(w);
     const men = menIn(w);
     const spent = new Map<number, number>();
+    /** By nation and tech, by how much its line went on, and by how much it may in a day. */
+    const went = new Map<number, [more: number, most: number]>();
     for (const k of new Set([...was.paid.keys(), ...now.keys()])) {
       const [n, t] = [Math.floor(k / 64), k % 64];
       const rule = file[t];
@@ -161,10 +165,20 @@ export class ArmsBook {
       const more = (now.get(k) ?? (has(c.tech0[n]!, t) ? rule.gold : before)) - before;
       const good = was.good.get(n) ?? Math.max(0.05, 1 + traitMod(w, n, 'research'));
       if (more > ((rule.gold * good) / rule.days) * SLACK) out.push(`paid: ${tag(n)}'s ${rule.id} went on by ${more.toFixed(2)} in a day, and may by ${((rule.gold * good) / rule.days).toFixed(2)}`);
-      const size = rule.per === 'men' ? Math.min(was.men.get(n) ?? 0, men.get(n) ?? 0) : was.land[n]!;
-      spent.set(n, (spent.get(n) ?? 0) + (more * (rule.per === '' ? 1 : Math.max(LEAST, size / PER))) / good);
+      went.set(k, [more, (rule.gold * good) / rule.days]);
+      const size = rule.per === 'men' ? Math.min(was.men.get(n) ?? 0, men.get(n) ?? 0) / PER : (was.land[n]! / PER) ** 0.75;
+      spent.set(n, (spent.get(n) ?? 0) + (more * (rule.per === '' ? 1 : Math.max(LEAST, size))) / good);
     }
     for (const [n, gold] of spent) if (gold > was.budget[n]! * SLACK + 1e-6) out.push(`paid: ${tag(n)}'s lines went on by ${gold.toFixed(2)} gold's worth in a day, and it had set ${was.budget[n]!.toFixed(2)} aside`);
+    for (const [k, [more]] of went) {
+      const [n, t] = [Math.floor(k / 64), k % 64];
+      if (!file[t]!.later || more <= 1e-9) continue;
+      file.forEach((rule, q) => {
+        if (rule.later || has(knew[n]!, q) || has(c.tech0[n]!, q) || this.year(n, q) > year || !rule.needs.every((p) => has(knew[n]!, p))) return;
+        const [by, most] = went.get(n * 64 + q) ?? [0, 0];
+        if (most === 0 || by * SLACK < most) out.push(`first: ${tag(n)}'s ${file[t]!.id} went on, and its ${rule.id} ${most === 0 ? 'had no line' : `by ${by.toFixed(2)} of ${most.toFixed(2)}`}`);
+      });
+    }
     if (!was.month) return;
     w.nations.forEach((n) => {
       if (c.living[n] !== 1 || !(c.research[n]! > 0)) return;
@@ -186,7 +200,6 @@ export class ArmsBook {
       if (!ready.some(([m, s]) => m === n && s === t)) out.push(`told: ${tag(n)}'s ${file[t]?.id ?? t}, which it has not from this hour`);
     }
     for (const [n, t] of ready) {
-      if (!file[t]!.arm) continue;
       const first = !knew.some((k, m) => m !== n && has(k, t)) && !ready.some(([m, s]) => m !== n && s === t);
       let rank = 1;
       for (let m = 1; m < was!.income.length; m++) if (m !== n && lived[m] === 1 && was!.income[m]! > was!.income[n]!) rank++;

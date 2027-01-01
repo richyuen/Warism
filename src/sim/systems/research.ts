@@ -23,8 +23,9 @@
  * A dead nation's lines are dropped (`eliminateNation`); what it knew it knows when it returns.
  *
  * In a world with rules of war of its own (`World.warfare`: 1848, ROADMAP R559) the inventions are of another kind: a new rifle is not found out, it is made for every man. What such a tech
- * costs is for 100,000 men under arms, a railway's for 100,000 km² of land (`per`, `burdenOf`), so that a large army has it later than a small one of as rich a state; and nothing is set aside
- * for it before its year (`hasResearch`): until the first of them that world is the one it was. One state may have a year of its own, before the others' (`early`, `yearFor`).
+ * costs is for 100,000 men under arms (`per`, `burdenOf`), so that a large army has it later than a small one of as rich a state; and nothing is set aside for it before its year
+ * (`hasResearch`): until the first of them that world is the one it was. One state may have a year of its own, before the others' (`early`, `yearFor`). Railways cost by the three
+ * quarters' power of the land, and are paid for out of what the army's arms leave (`isLater`): those are taken up, and paid, before them.
  */
 import { traitMod } from '../traits';
 import { civilFromDays, isDayStart } from '../../shared/calendar';
@@ -44,7 +45,7 @@ export const DAYS_PER_MONTH = 365 / 12;
 export const HELD_CATEGORIES: readonly string[] = ['nuclear'];
 /** Below this a tech is paid for (the payments are fractions that add up to its gold). */
 const PAID = 1e-9;
-/** The men, or the km² of land, that the gold of a tech `per` them is for; and the least share of that which a state pays for. */
+/** The men, or the km² of land, that the gold of a tech `per` them is for; and the least times that which a state pays. */
 const PER = 100_000;
 const LEAST_BURDEN = 0.05;
 /** Of the states of the largest income so many have their new arms told of. */
@@ -60,11 +61,19 @@ export function soldiersOf(world: World): Map<number, number> {
   return m;
 }
 
-/** How many times the gold of its table tech `t` costs nation `n`: by its soldiers (`men`), by its land, or once. */
+/**
+ * How many times the gold of its table tech `t` costs nation `n`: by its soldiers (`men`); by its land (`land`), the three quarters' power of it, which is more than one line across it
+ * and less than a net over all of it; or once.
+ */
 export function burdenOf(world: World, n: number, t: TechRule, men: ReadonlyMap<number, number>): number {
   if (!t.per) return 1;
-  return Math.max(LEAST_BURDEN, (t.per === 'men' ? (men.get(n) ?? 0) : world.landCounts().owned[n]!) / PER);
+  if (t.per === 'men') return Math.max(LEAST_BURDEN, (men.get(n) ?? 0) / PER);
+  const land = world.landCounts().owned[n]! / PER;
+  return Math.max(LEAST_BURDEN, Math.sqrt(land * Math.sqrt(land)));
 }
+
+/** Whether a state pays for `t` out of what the arms of its army leave: its railways (ROADMAP R559). */
+export const isLater = (t: TechRule): boolean => t.rail === true;
 
 /** The year from which nation `n` can have tech `t`: its own of the table, else everybody's. */
 export const yearFor = (t: TechRule, n: number): number => t.early?.get(n) ?? t.year;
@@ -93,14 +102,18 @@ export function hasResearch(world: World, n: number): boolean {
   return world.research.ids().some((id) => nation[id] === n) || nextTech(world, n, civilFromDays(world.startDay + world.tick / 24).year, []) >= 0;
 }
 
-/** The tech `nation` takes up next in `year`, not one of `busy` (indices); -1 when there is none. */
-export function nextTech(world: World, nation: number, year: number, busy: readonly number[]): number {
+/** The tech `nation` takes up next in `year`, not one of `busy` (indices), of those that are paid for `later` or of the others (`isLater`; not given: of all, the others first); -1 when there is none. */
+export function nextTech(world: World, nation: number, year: number, busy: readonly number[], later?: boolean): number {
+  if (later === undefined) {
+    const t = nextTech(world, nation, year, busy, false);
+    return t >= 0 ? t : nextTech(world, nation, year, busy, true);
+  }
   const techs = world.rules?.techs ?? [];
   const bomb = goesForBomb(world, nation);
   let best = -1;
   for (let i = 0; i < techs.length; i++) {
     const t = techs[i]!;
-    if (yearFor(t, nation) > year || (HELD_CATEGORIES.includes(t.category) && !(bomb && t.category === 'nuclear')) || busy.includes(i)) continue;
+    if (isLater(t) !== later || yearFor(t, nation) > year || (HELD_CATEGORIES.includes(t.category) && !(bomb && t.category === 'nuclear')) || busy.includes(i)) continue;
     if (best >= 0 && yearFor(t, nation) >= yearFor(techs[best]!, nation)) continue;
     if (knowsTechs(world, nation, techMask([i])) || !knowsTechs(world, nation, techMask(t.prereqs))) continue;
     best = i;
@@ -133,41 +146,46 @@ export function researchSystem(world: World): void {
   const men = rules.techs.some((t) => t.per === 'men') ? soldiersOf(world) : new Map<number, number>();
   /** What is new today that is told (`tellArms`), nation by nation. */
   const arms: [nation: number, tech: number][] = [];
+  const turns = rules.techs.some(isLater) ? [false, true] : [false];
   world.nations.forEach((n) => {
     if (nc.living[n] !== 1 || nc.bankrupt[n] === 1) return;
     let left = nc.research[n]!;
     // Its research tradition (ROADMAP R16b): each gold paid counts 1 + research towards the tech.
     const tradition = Math.max(0.05, 1 + traitMod(world, n, 'research'));
-    const own = lines.get(n) ?? [];
-    const busy = own.map((id) => r.cols.tech[id]!);
-    for (let i = 0; i < MAX_LINES && left > 0; i++) {
-      let id = own[i];
-      if (id === undefined) {
-        const t = nextTech(world, n, year, busy);
-        if (t < 0) return;
-        id = r.create();
-        r.cols.nation[id] = n;
-        r.cols.tech[id] = t;
-        busy.push(t);
+    const open = lines.get(n) ?? [];
+    const busy = open.map((id) => r.cols.tech[id]!);
+    for (const later of turns) {
+      const own = turns.length === 1 ? open : open.filter((id) => isLater(rules.techs[r.cols.tech[id]!]!) === later);
+      for (let i = 0; i < MAX_LINES && left > 0; i++) {
+        let id = own[i];
+        if (id === undefined) {
+          const t = nextTech(world, n, year, busy, later);
+          if (t < 0) break;
+          id = r.create();
+          r.cols.nation[id] = n;
+          r.cols.tech[id] = t;
+          busy.push(t);
+        }
+        const t = r.cols.tech[id]!;
+        const rule = rules.techs[t]!;
+        // A nuclear line of a nation no longer allowed nukes (PLAN 6.1a): kept, not paid.
+        if (rule.category === 'nuclear' && !nukesAllowed(world, n)) continue;
+        // (What is paid is kept in the gold of the table: of a tech that costs this nation twice that, each gold counts half.)
+        const burden = burdenOf(world, n, rule, men);
+        const worth = tradition / burden;
+        const pay = Math.min((rule.gold * burden) / rule.days, (rule.gold - r.cols.paid[id]!) / worth, left);
+        if (nc.gold[n]! < pay) return;
+        nc.gold[n] = nc.gold[n]! - pay;
+        r.cols.paid[id] = r.cols.paid[id]! + pay * worth;
+        left -= pay;
+        if (rule.gold - r.cols.paid[id]! > PAID) continue;
+        r.remove(id);
+        grantTechs(world, n, techMask([t]));
+        world.out.emit(world.tick, EventKind.TechResearched, n, t, NaN, NaN);
+        if (rule.arms !== undefined || rule.siege !== undefined) arms.push([n, t]);
+        if (rule.rail) arms.push([n, t]);
+        if (rule.id === 'atomic_bomb') world.out.emit(world.tick, EventKind.NuclearPower, n, incomeRankOf(world, n), nc.capitalX[n]!, nc.capitalY[n]!);
       }
-      const t = r.cols.tech[id]!;
-      const rule = rules.techs[t]!;
-      // A nuclear line of a nation no longer allowed nukes (PLAN 6.1a): kept, not paid.
-      if (rule.category === 'nuclear' && !nukesAllowed(world, n)) continue;
-      // (What is paid is kept in the gold of the table: of a tech that costs this nation twice that, each gold counts half.)
-      const burden = burdenOf(world, n, rule, men);
-      const worth = tradition / burden;
-      const pay = Math.min((rule.gold * burden) / rule.days, (rule.gold - r.cols.paid[id]!) / worth, left);
-      if (nc.gold[n]! < pay) return;
-      nc.gold[n] = nc.gold[n]! - pay;
-      r.cols.paid[id] = r.cols.paid[id]! + pay * worth;
-      left -= pay;
-      if (rule.gold - r.cols.paid[id]! > PAID) continue;
-      r.remove(id);
-      grantTechs(world, n, techMask([t]));
-      world.out.emit(world.tick, EventKind.TechResearched, n, t, NaN, NaN);
-      if (rule.arms !== undefined || rule.siege !== undefined) arms.push([n, t]);
-      if (rule.id === 'atomic_bomb') world.out.emit(world.tick, EventKind.NuclearPower, n, incomeRankOf(world, n), nc.capitalX[n]!, nc.capitalY[n]!);
     }
   });
   // The player's own last: of a day's news the page shows the newest.

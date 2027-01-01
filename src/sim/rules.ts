@@ -35,6 +35,7 @@ export interface TechRow {
   early?: Record<string, number>;
   per?: 'men' | 'land';
   arm?: 'foot' | 'guns';
+  rail?: true;
   modifiers?: { landAttack?: number; siege?: number };
 }
 
@@ -90,6 +91,7 @@ export function buildRules(files: RuleFiles): BuiltRules {
     ...(t.early ? { early: new Map(Object.entries(t.early).map(([tag, year]) => [nationOf(tag), year])) } : {}),
     ...(t.per ? { per: t.per } : {}),
     ...(t.arm ? { arm: t.arm } : {}),
+    ...(t.rail ? { rail: true as const } : {}),
     ...(files.tags && t.modifiers?.landAttack ? { arms: t.modifiers.landAttack } : {}),
     ...(files.tags && t.modifiers?.siege ? { siege: t.modifiers.siege } : {}),
   }));

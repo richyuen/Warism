@@ -101,6 +101,7 @@ import { orderSail, sailStep } from './sail';
 import { blocOf, netFeeds } from './supply';
 import { crossable } from '../warfare';
 import { FALLOUT_SLOW, falloutAt } from './nuclear';
+import { Rails } from '../railways';
 
 /** Share of each hour a formation marches (rest, forming up, roads): infantry ≈ 29 km/day. */
 export const MARCH_DUTY = 0.3;
@@ -920,22 +921,29 @@ export function marchKmPerHour(world: World, id: number, rule: TemplateRule): nu
  * war with it, where it waits for the front (PLAN 7.73b). 0 when it is not on the march.
  */
 export function marchHoursLeft(world: World, id: number): number {
+  return marchLeft(world, id).hours;
+}
+
+/** The hours that `marchHoursLeft` tells, and whether a train carries it over some of that way (ROADMAP R559, `railways.ts`). */
+export function marchLeft(world: World, id: number): { hours: number; rail: boolean } {
   const c = world.formations.cols;
-  if (c.moving[id] !== 1) return 0;
-  if (holdsInFight(world, id)) return Infinity;
+  if (c.moving[id] !== 1) return { hours: 0, rail: false };
+  if (holdsInFight(world, id)) return { hours: Infinity, rail: false };
   const path = world.paths.get(id);
   const rule = world.rules?.templates[c.template[id]!];
-  if (!path || !rule) return Infinity;
+  if (!path || !rule) return { hours: Infinity, rail: false };
   const nav = navOf(world);
   const w = world.cells.w;
   const costRow = MOVE_COST[rule.mobility]!;
   const kmPerHour = marchKmPerHour(world, id, rule);
+  const rails = new Rails(world);
   const i0 = c.pathStep[id]!;
   if (i0 < path.length - 1 && c.retreat[id] === 0) {
     const holder = world.cells.controller[path[i0 + 1]!]!;
-    if (holder !== 0 && holder !== c.nation[id] && world.wars.atWar(c.nation[id]!, holder)) return Infinity;
+    if (holder !== 0 && holder !== c.nation[id] && world.wars.atWar(c.nation[id]!, holder)) return { hours: Infinity, rail: false };
   }
   let hours = 0;
+  let train = false;
   for (let i = i0; i < path.length - 1; i++) {
     const a = path[i]!;
     const b = path[i + 1]!;
@@ -945,10 +953,15 @@ export function marchHoursLeft(world: World, id: number): number {
     if (dx > 1) dx -= w;
     if (dx < -1) dx += w;
     const ground = world.cells.terrain[b]!;
-    const seg = (stepKm(nav.grid, by > ay ? ay : by, dx, by - ay) * costRow[ground]!) / (kmPerHour * rule.terrainSpeed[ground]!);
+    const km = stepKm(nav.grid, by > ay ? ay : by, dx, by - ay);
+    const onFoot = (km * costRow[ground]!) / (kmPerHour * rule.terrainSpeed[ground]!);
+    const rail = rails.pace(id, b);
+    const rides = rail > 0 && km / rail < onFoot;
+    const seg = rides ? km / rail : onFoot;
+    train ||= rides;
     hours += i === i0 ? seg * (1 - c.stepFrac[id]!) : seg;
   }
-  return hours;
+  return { hours, rail: train };
 }
 
 /** Whether cell `b` is of the works of a fortress that a march to `to` is not bound for. */
@@ -990,6 +1003,7 @@ export function movementSystem(world: World): void {
   const c = f.cols;
   const nav = navOf(world);
   const w = world.cells.w;
+  const rails = new Rails(world);
   f.forEach((id) => {
     if (c.moving[id] !== 1 || holdsInFight(world, id)) return; // in contact: holds and fights (PLAN 1.13), but on a player's order given in the fight (ADR-759)
     if (world.isFleet(id)) {
@@ -1074,7 +1088,11 @@ export function movementSystem(world: World): void {
       if (dx > 1) dx -= w; // wrap
       if (dx < -1) dx += w;
       const ground = world.cells.terrain[b]!;
-      let segHours = (stepKm(nav.grid, by > ay ? ay : by, dx, by - ay) * costRow[ground]!) / (kmPerHour * rule.terrainSpeed[ground]!);
+      const km = stepKm(nav.grid, by > ay ? ay : by, dx, by - ay);
+      let segHours = (km * costRow[ground]!) / (kmPerHour * rule.terrainSpeed[ground]!);
+      // By train where one goes for it (ROADMAP R559, `railways.ts`).
+      const rail = rails.pace(id, b);
+      if (rail > 0) segHours = Math.min(segHours, km / rail);
       // Fallout on the cell (PLAN 6.3b): slower across it.
       if (world.fallout.size > 0) segHours /= 1 - FALLOUT_SLOW * falloutAt(world, b);
       const left = segHours * (1 - frac);

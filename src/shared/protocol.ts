@@ -629,6 +629,8 @@ export interface TechInfo {
   /** An army's new arms (ROADMAP R559): of its foot or its guns, and what each man's fire in a battle is more by them. */
   arm?: 'foot' | 'guns';
   adds?: number;
+  /** It is the railways, that carry an army (ROADMAP R559). */
+  rail?: true;
 }
 
 export type UnitSymbol = 'infantry' | 'armour' | 'motorised' | 'cavalry' | 'mountain' | 'garrison' | 'fleet';
@@ -932,6 +934,8 @@ export interface FormationDetail {
   moving: boolean;
   /** The cell its march or voyage is for while `moving` (row-major); absent when it stands. A new order taken changes it (ROADMAP R23c). */
   goal?: number;
+  /** On the march, some of the rest of its way by train (ROADMAP R559). */
+  rail?: true;
   /** Hours of its retreat left (PLAN 3.5a; 0 = none): it takes no order in them (PLAN 3.7m). */
   retreat: number;
   /** Where its block stands: as `SnapshotFormations.block` has it. */

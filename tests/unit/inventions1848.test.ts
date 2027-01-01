@@ -60,7 +60,7 @@ describe('the inventions of the century (ROADMAP R559)', () => {
 
   it('stand in a table of their own, each after the one that it is built on, and one state\'s own year is before the others\'', () => {
     expect(TechFile.safeParse(century).success).toBe(true);
-    expect(RULES_1848.techs.map((t) => t.id)).toEqual(['rifled_musket', 'breech_loader', 'rifled_guns', 'steel_guns']);
+    expect(RULES_1848.techs.map((t) => t.id)).toEqual(['rifled_musket', 'breech_loader', 'rifled_guns', 'steel_guns', 'railways']);
     for (const t of RULES_1848.techs) {
       for (const p of t.prereqs) expect(RULES_1848.techs[p]!.year).toBeLessThan(t.year);
       for (const y of t.early?.values() ?? []) expect(y).toBeLessThan(t.year);
@@ -124,7 +124,8 @@ describe('the inventions of the century (ROADMAP R559)', () => {
     expect(men.get(ENG)).toBeCloseTo(ashore.reduce((s, f) => s + w.formations.cols.strength[f]!, 0), 3);
     expect(men.get(ENG)).toBeLessThan(0.9 * menOf(w).get(ENG)!);
     expect(burdenOf(w, RUE, rule, men)).toBeCloseTo(men.get(RUE)! / 100_000, 9);
-    expect(burdenOf(w, RUE, { ...rule, per: 'land' }, men)).toBeCloseTo(w.landCounts().owned[RUE]! / 100_000, 9);
+    // Railways by its land, whatever its army: more than one line across it, less than a net over all of it.
+    expect(burdenOf(w, RUE, RULES_1848.techs[tech('railways')]!, men)).toBeCloseTo((w.landCounts().owned[RUE]! / 100_000) ** 0.75, 9);
     const { per: _, ...once } = rule;
     expect(burdenOf(w, RUE, once, men)).toBe(1);
     // Who has more to pay for may set more aside for it: no state of whatever income more than three lines of its dearest cost by the day.
@@ -147,8 +148,14 @@ describe('the inventions of the century (ROADMAP R559)', () => {
   it('come to each from its year on and no sooner: the needle gun to Prussia first, and to nobody before the rifle', () => {
     const w = world();
     const next = (n: number, year: number, ...busy: string[]): string | undefined => RULES_1848.techs[nextTech(w, n, year, busy.map(tech))]?.id;
-    expect(next(PRE, 1850)).toBeUndefined();
+    // The railways before any arm may be had, and after each that may.
+    expect(next(PRE, 1849)).toBeUndefined();
+    expect(next(PRE, 1850)).toBe('railways');
+    expect(next(PRE, 1850, 'railways')).toBeUndefined();
     expect(next(PRE, 1851)).toBe('rifled_musket');
+    expect(next(PRE, 1851, 'rifled_musket')).toBe('railways');
+    for (const n of [PRE, FRA]) grantTechs(w, n, techMask([tech('railways')]));
+    expect(next(PRE, 1850)).toBeUndefined();
     expect(next(PRE, 1860, 'rifled_musket')).toBe('rifled_guns');
     grantTechs(w, PRE, techMask([tech('rifled_musket')]));
     grantTechs(w, FRA, techMask([tech('rifled_musket')]));
@@ -161,6 +168,32 @@ describe('the inventions of the century (ROADMAP R559)', () => {
     expect(next(FRA, yearFor(RULES_1848.techs[tech('rifled_guns')]!, FRA))).toBe('rifled_guns');
     expect(next(FRA, 1865, 'rifled_guns')).toBeUndefined();
     expect(next(FRA, 1866, 'rifled_guns')).toBe('breech_loader');
+  });
+
+  it('an army\'s arms are paid for before its state\'s railways, which have what those leave', () => {
+    const w = world();
+    const r = w.research.cols;
+    const paid = (t: string): number => w.research.ids().reduce((s, k) => s + (r.nation[k] === RUE && r.tech[k] === tech(t) ? r.paid[k]! : 0), 0);
+    const day = (gold: number): void => {
+      [w.nations.cols.research[RUE], w.nations.cols.gold[RUE]] = [gold, 1000];
+      researchSystem(w);
+      (w as { tick: number }).tick += 24;
+    };
+    // In 1850 there is nothing else to pay for.
+    at(w, 1850);
+    day(5);
+    const before = paid('railways');
+    expect(before).toBeGreaterThan(0);
+    // From 1851 on the rifle, though their line was open before its: while it takes all there is they stand still.
+    at(w, 1851);
+    const costs = (t: string): number => burdenOf(w, RUE, RULES_1848.techs[tech(t)]!, soldiersOf(w));
+    const rifle = RULES_1848.techs[tech('rifled_musket')]!;
+    const all = (rifle.gold * costs('rifled_musket')) / rifle.days;
+    day(0.9 * all);
+    expect(paid('rifled_musket')).toBeGreaterThan(0);
+    expect(paid('railways')).toBe(before);
+    day(all + 1);
+    expect(((paid('railways') - before) * costs('railways')) / (1 + traitMod(w, RUE, 'research'))).toBeCloseTo(1, 6);
   });
 });
 
@@ -234,7 +267,8 @@ describe('their news', () => {
       for (const n of nations) {
         const r = w.research.create();
         [w.research.cols.nation[r], w.research.cols.tech[r], w.research.cols.paid[r]] = [n, tech(t), RULES_1848.techs[tech(t)]!.gold - 1e-6];
-        [w.nations.cols.research[n], w.nations.cols.gold[n]] = [0.01, 1000];
+        // (Gold for its other lines too: the railways have what the arms leave.)
+        [w.nations.cols.research[n], w.nations.cols.gold[n]] = [1000, 1e5];
       }
       const had = w.history.rows.length;
       researchSystem(w);
@@ -258,6 +292,8 @@ describe('their news', () => {
     expect(told(FRA, 'breech_loader')).toEqual(["FRA's infantry has the breech-loading rifle"]);
     w.nations.cols.living[PRE] = 1;
     expect(told(FRA, 'steel_guns')).toEqual(["FRA's artillery has breech-loading guns of steel, the first of any army"]);
+    expect(told(FRA, 'railways')).toEqual(["FRA's army can go by rail, the first of any army"]);
+    expect(told(id('PMA'), 'railways')).toEqual([]);
     // Two that have it on one day: neither is the first.
     expect(toldOf([HAB, RUE], 'rifled_guns').sort()).toEqual(['HAB\'s artillery has rifled guns', 'RUE\'s artillery has rifled guns']);
     // The player's own is the newest of a day's, which the page shows before the others.
@@ -339,6 +375,25 @@ describe('the checker of the arms, red with each rule out', () => {
     expect(said(1851, 3, (w) => { more(2)(w); w.nations.cols.research[RUE] = 1000; })[0]).toEqual(['paid']);
     expect(said(1851, 40, more(0.2))[0]).toEqual(['paid']);
     expect(said(1848, 31, (w) => void (isMonthStart(w.startDay, w.tick - 1) && (w.nations.cols.research[SWI] = 1)))[0]).toEqual(['idle']);
+  });
+  it('railways that go on while an arm that the army may have stands still, or has no line', () => {
+    const line = (w: World, t: string, by: number): void => {
+      const c = w.research.cols;
+      let r = w.research.ids().find((k) => c.nation[k] === RUE && c.tech[k] === tech(t));
+      if (r === undefined) [c.nation[(r = w.research.create())], c.tech[r], c.paid[r]] = [RUE, tech(t), 0];
+      c.paid[r] = c.paid[r]! + by;
+    };
+    const rifle = (w: World): number => w.research.ids().reduce((s, k) => s + (w.research.cols.nation[k] === RUE && w.research.cols.tech[k] === tech('rifled_musket') ? w.research.cols.paid[k]! : 0), 0);
+    let was = 0;
+    // A day's gold for the rifle goes to the railways.
+    expect(said(1851, 4, (w) => {
+      if (w.tick % 24 === 1 && was > 0 && rifle(w) > was) { line(w, 'rifled_musket', was - rifle(w)); line(w, 'railways', 0.05); }
+      was = rifle(w);
+    })[0]).toEqual(['first']);
+    expect(said(1851, 4, (w) => {
+      const r = w.research.ids().find((k) => w.research.cols.nation[k] === RUE && w.research.cols.tech[k] === tech('rifled_musket'));
+      if (w.tick % 24 === 1 && r !== undefined) { w.research.remove(r); line(w, 'railways', 0.05); }
+    })[0]).toEqual(['first']);
   });
   it('an arm that nobody is told of, or twice, or as the first when it is not; a small army\'s; one that no army has', () => {
     const both = ready('rifled_musket', PRE, FRA, PMA);

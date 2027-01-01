@@ -63,6 +63,7 @@ import { nearestCellWhere } from '../data/ownership';
 import { piecesOf } from '../nav/pieces';
 import { holderOf, shelterOf, worksAt, type Fortress } from '../fortresses';
 import { ledBy } from '../commanders';
+import { Rails } from '../railways';
 import type { Passage } from '../nav/grid';
 import { marchingToPort, transportPorts } from '../systems/amphibious';
 import { capitalCell } from '../systems/capitals';
@@ -337,7 +338,10 @@ export function planArmies(world: World): void {
     if (f.retreat[id]! > lately) inBattle.add(f.nation[id]!);
   });
   const pressed = (n: number): boolean => inBattle.has(n) || [...inBattle].some((m) => world.wars.sameSide(n, m));
-  const actors = fighting.filter((n) => nc.living[n] === 1 && aiRuns(world, n, AiLayer.army) && ((step + n) % STAGGER === 0 || pressed(n)));
+  // By the telegraph along its railways a state's orders are with its armies the same day: it plans twice in one (ROADMAP R559).
+  const rails = new Rails(world);
+  const wired = (n: number): boolean => rails.has(n) && (step + n) % STAGGER === STAGGER / 2;
+  const actors = fighting.filter((n) => nc.living[n] === 1 && aiRuns(world, n, AiLayer.army) && ((step + n) % STAGGER === 0 || pressed(n) || wired(n)));
   if (actors.length === 0) return;
   const field = fieldOf(world, fighting);
   for (const n of actors) {
