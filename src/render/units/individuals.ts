@@ -397,15 +397,15 @@ export interface FiringFigure {
  * Which figure of `element` fires its volley of `tick`, and where it stands: one of those the
  * element has now, by the element and the tick, so the same in every frame and after a reload,
  * and another for the next volley. Null for an element without a figure. `fit` is the element's
- * (`fitScales`): its figures' places and sizes are scaled by it.
+ * (`fitScales`): its figures' places and sizes are scaled by it; `lies` as `shownFrame` has it.
  */
-export function firingFigure(element: number, tick: number, frame: number, strength: number, size: number, facing: number, inContact: boolean, fit = 1): FiringFigure | null {
+export function firingFigure(element: number, tick: number, frame: number, strength: number, size: number, facing: number, inContact: boolean, fit = 1, lies = false): FiringFigure | null {
   const n = figureCount(strength, size);
   if (n === 0) return null;
   const side = shownSide(frame, figureCount(size, size), inContact);
   const off = figureOffsets(element, side, n, facing);
   const k = hash2(hash2(element, tick), 0x6d7a) % n;
-  const f: FiringFigure = { dx: off[k * 2]! * fit, dy: off[k * 2 + 1]! * fit, frame: shownFrame(frame, inContact), side, facing };
+  const f: FiringFigure = { dx: off[k * 2]! * fit, dy: off[k * 2 + 1]! * fit, frame: shownFrame(frame, inContact, lies), side, facing };
   if (fit !== 1) f.fit = fit;
   return f;
 }

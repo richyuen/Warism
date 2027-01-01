@@ -30,6 +30,7 @@ const SHIP_HULL: Readonly<Partial<Record<Frame, readonly [number, number]>>> = {
   [Frame.corvette]: [-22, 22],
   [Frame.steamer]: [-29, 29],
   [Frame.troopship]: [-24, 23],
+  [Frame.ironclad]: [-30, 30],
 };
 const sternOf = (f: Frame): number => SHIP_HULL[f]![0];
 const bowOf = (f: Frame): number => SHIP_HULL[f]![1];
@@ -390,7 +391,7 @@ const SAILCLOTH = '#e9e4d6';
 
 /**
  * The arms of 1848 from above, facing +x (ROADMAP R524, ADR-1414): men with a musket, by their hats; a horseman; a field
- * gun on two high wheels, its trail behind and no shield; ships under sail by their masts, and a paddle steamer.
+ * gun on two high wheels, its trail behind and no shield; ships under sail by their masts, a paddle steamer, and an ironclad.
  */
 function earlierFrames(frame: (i: number, draw: (g: CanvasRenderingContext2D) => void) => void): void {
   /** A man's shoulders and his musket, bayonet fixed; his hat is drawn over them. */
@@ -612,6 +613,41 @@ function earlierFrames(frame: (i: number, draw: (g: CanvasRenderingContext2D) =>
     g.lineWidth = 2.5;
     g.beginPath();
     for (const x of [-18, 14]) {
+      g.moveTo(x, -11);
+      g.lineTo(x, 11);
+    }
+    g.stroke();
+  });
+  // An ironclad (ROADMAP R559): long and straight, a ram for a bow and no bowsprit, its belt of iron about a pale deck, two funnels and three bare masts.
+  frame(Frame.ironclad, (g) => {
+    const [stern, bow] = [sternOf(Frame.ironclad), bowOf(Frame.ironclad)];
+    const side = (half: number, from: number, to: number): void => {
+      g.beginPath();
+      g.moveTo(from, -half * 0.55);
+      g.quadraticCurveTo(from + 2, -half, from + 9, -half);
+      g.lineTo(to - 17, -half);
+      g.quadraticCurveTo(to - 6, -half * 0.75, to, 0);
+      g.quadraticCurveTo(to - 6, half * 0.75, to - 17, half);
+      g.lineTo(from + 9, half);
+      g.quadraticCurveTo(from + 2, half, from, half * 0.55);
+      g.closePath();
+    };
+    side(8, stern, bow);
+    g.stroke();
+    g.fill();
+    g.strokeStyle = SHIP_DETAIL;
+    g.lineWidth = 2.5;
+    side(5.2, stern + 4, bow - 8);
+    g.stroke();
+    g.fillStyle = '#111111';
+    for (const x of [-7, 5]) {
+      g.beginPath();
+      g.arc(x, 0, 3.4, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.lineWidth = 2;
+    g.beginPath();
+    for (const x of [-19, -1, 15]) {
       g.moveTo(x, -11);
       g.lineTo(x, 11);
     }

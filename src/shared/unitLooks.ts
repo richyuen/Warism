@@ -70,6 +70,8 @@ export const Frame = {
   crestedHelmet: 31,
   fez: 32,
   feltCap: 33,
+  /** An ironclad of the 1860s (ROADMAP R559). */
+  ironclad: 34,
 } as const;
 export type Frame = (typeof Frame)[keyof typeof Frame];
 
@@ -77,7 +79,7 @@ export type Frame = (typeof Frame)[keyof typeof Frame];
  * What a unit type may be drawn as, its `look` in its scenario's data, where that is not its class's frame (ROADMAP R524):
  * the class says how it fights, and a battalion of 1848 is `inf` as one of 1938 is.
  */
-export const UNIT_TYPE_LOOKS = ['bicorne', 'shako', 'feltHat', 'furHat', 'horse', 'fieldGun', 'lineShip', 'frigate', 'corvette', 'steamer', 'troopship', 'spikedHelmet', 'crestedHelmet', 'fez', 'feltCap'] as const;
+export const UNIT_TYPE_LOOKS = ['bicorne', 'shako', 'feltHat', 'furHat', 'horse', 'fieldGun', 'lineShip', 'frigate', 'corvette', 'steamer', 'troopship', 'spikedHelmet', 'crestedHelmet', 'fez', 'feltCap', 'ironclad'] as const;
 export type UnitTypeLook = (typeof UNIT_TYPE_LOOKS)[number];
 
 /** What a nation's regular foot may wear by its scenario's table (`hats.json`, ROADMAP R557). */
@@ -104,7 +106,7 @@ const FOOT_FRAMES: readonly number[] = [Frame.infantry, Frame.shako, Frame.bicor
 export const isFootFrame = (frame: number): boolean => FOOT_FRAMES.includes(frame);
 
 /** The frames of the ships (PLAN 4.7b), an earlier time's with them (R524). */
-export const SHIP_FRAMES: readonly number[] = [Frame.ship, Frame.battleship, Frame.carrier, Frame.submarine, Frame.transport, Frame.destroyer, Frame.lineShip, Frame.frigate, Frame.corvette, Frame.steamer, Frame.troopship];
+export const SHIP_FRAMES: readonly number[] = [Frame.ship, Frame.battleship, Frame.carrier, Frame.submarine, Frame.transport, Frame.destroyer, Frame.lineShip, Frame.frigate, Frame.corvette, Frame.steamer, Frame.troopship, Frame.ironclad];
 
 /** Whether `frame` is a ship's. */
 export function isShipFrame(frame: number): boolean {
@@ -136,10 +138,10 @@ export function smallFrameOf(frame: number): number {
 /**
  * The frame an element is drawn with: its class's (`frameOf`, what the snapshot carries), but
  * infantry in contact is down and firing (PLAN 2.14c2). A battalion under fire looked like one
- * at rest: men standing in their grid. The men of 1848 fire standing, in their ranks (R524).
+ * at rest: men standing in their grid. The men of 1848 fire standing, in their ranks (R524), but for those whose rifle loads at the breech (`lies`, R559): nobody loads a ramrod's lying down.
  */
-export function shownFrame(frame: number, inContact: boolean): number {
-  return inContact && frame === Frame.infantry ? Frame.prone : frame;
+export function shownFrame(frame: number, inContact: boolean, lies = false): number {
+  return inContact && (frame === Frame.infantry || (lies && isFootFrame(frame))) ? Frame.prone : frame;
 }
 
 /** The frame of a unit of class `cls`, or its type's own `look` where its scenario gives it one (ROADMAP R524). */

@@ -21,7 +21,7 @@ import { COUNTER_SCALE, CounterLayer, counterNation, heroScaleAt, type CounterSo
 import { drawSeaBattles } from '../render/units/seaBattles';
 import { drawSieges, type SiegeMark } from '../render/units/sieges';
 import { FlagAtlas, NO_FLAG_SLOT } from '../render/units/flagAtlas';
-import { BallState, HERO_BIT, HERO_SCALE, HeroPass, HURT_SHIFT, hurtLevel } from '../render/units/ballShader';
+import { BallState, HERO_BIT, HERO_SCALE, HeroPass, HURT_SHIFT, hurtLevel, LIES_BIT } from '../render/units/ballShader';
 import { heroKindOf, heroSideCanvas, heroTopCanvas, topMuzzle, topRing } from '../render/units/heroArt';
 import { HeroLayer, heroSideBox, heroSideMuzzle, heroTopHalf, heroTopMuzzle, heroTopTint, type HeroSprite, type HeroTop } from '../render/units/heroLayer';
 import { DeadBalls } from '../render/units/deadBalls';
@@ -60,7 +60,7 @@ const FLAG_MOVE_MS = 150;
 const FLAG_MAX_RISE = 40;
 import { drawNationLabels, fadeNationLabels, GlyphSprites, landInk, layoutNationLabels, movedNationLabels, type NameInk, PHONE_GLYPHS_A_FRAME, type Measure, type NameCover, type PlacedNationLabel } from '../render/labels/nationLabels';
 import { fullName, t, type MessageKey } from '../ui/i18n';
-import { DEFAULT_UNIT_LOOK, Frame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook, type Worn, wornBy, wornOf } from '../shared/unitLooks';
+import { DEFAULT_UNIT_LOOK, Frame, isFootFrame, isShipFrame, shownFrame, smallFrameOf, turretOf, type UnitLook, type Worn, wornBy, wornOf } from '../shared/unitLooks';
 import { landColor, modeColor, ownColours, type MapMode, type Relation } from '../shared/mapModes';
 import { CORRIDOR_STRIDE, NATION_STRIDE, NationField, RAID_STRIDE, SEA_STRIDE, SIEGE_STRIDE, VOYAGE_STRIDE, type FortInfo, type FortMark, type Snapshot, type SnapshotCommander } from '../shared/protocol';
 import { SEAM_MARGIN, cellOfPoint, itemOffsets, minScale, screenToWorld, worldToScreen, wrapOffsets, type Camera, type MapGeometry } from '../render/camera';
@@ -224,6 +224,8 @@ export class MapView {
   private readonly ownColor = new Map<number, number>();
   /** What the foot of a nation wears where that is not what the units' types have (ROADMAP R557). */
   private readonly hats = new Map<number, Worn>();
+  /** Whose foot fires lying down (ROADMAP R559). */
+  private readonly lying = new Set<number>();
   /** A name's ink in a map mode that prints the land in other colours than its nations' own (R473). */
   private readonly nameInks = new Map<number, NameInk>();
   /** The nations founded in the game (PLAN 2.15c): their flags are made, not the scenario's. */
@@ -959,6 +961,7 @@ export class MapView {
     // a scenario without that nation was imported.
     this.ownColor.clear();
     this.hats.clear();
+    this.lying.clear();
     this.founded.clear();
     this.allianceLeader.clear();
     this.overlordOf.clear();
@@ -971,6 +974,7 @@ export class MapView {
       if (s.nations.data[o + NationField.founded] === 1) this.founded.add(id);
       const hat = wornOf(s.nations.data[o + NationField.hat]!);
       if (hat) this.hats.set(id, hat);
+      if (s.nations.data[o + NationField.lies] === 1) this.lying.add(id);
       this.allianceLeader.set(id, s.nations.data[o + NationField.alliance]!);
       this.overlordOf.set(id, s.nations.data[o + NationField.overlord]!);
       this.income.set(id, s.nations.data[o + NationField.income]!);
@@ -1846,6 +1850,8 @@ export class MapView {
       // Its losses (PLAN 7.178): cracks and plasters, by the share of its men left.
       // A hero's sprite is drawn twice its kind's size (PLAN 7.184b2).
       p.states[i] = ((e.flags[i]! & FormationFlag.engaged) !== 0 ? BallState.engaged : 0) | (e.hit[i] ? BallState.hit : 0) | (hurtLevel(e.strength[i]!, e.size[i]!) << HURT_SHIFT) | (heroes.has(e.formation[i]!) ? HERO_BIT : 0);
+      // Men who lie down with an earlier time's hat on (ROADMAP R559): the classic sprite's business, a ball keeps its hat.
+      if ((e.flags[i]! & FormationFlag.engaged) !== 0 && this.lying.has(e.nation[i]!) && isFootFrame(e.frame[i]!)) p.states[i]! |= LIES_BIT;
     }
     this.elementTurrets = hulls;
     this.elementTurretOwner = new Uint32Array(hulls);
@@ -1939,7 +1945,7 @@ export class MapView {
       if (i === undefined) return null;
       // Its figures as drawn: fitted to their neighbours (PLAN 7.34c2).
       fit ??= fitScales(e);
-      return firingFigure(shooter, tick, e.frame[i]!, e.strength[i]!, e.size[i]!, e.facing[i]!, (e.flags[i]! & FormationFlag.engaged) !== 0, fit[i]!);
+      return firingFigure(shooter, tick, e.frame[i]!, e.strength[i]!, e.size[i]!, e.facing[i]!, (e.flags[i]! & FormationFlag.engaged) !== 0, fit[i]!, this.unitLook !== 'balls' && this.lying.has(e.nation[i]!));
     };
   }
   /** m/px of the camera when the last element section arrived (tests). */
@@ -2035,7 +2041,7 @@ export class MapView {
         p.data[o + 3] = e.y[i]! + dy - p.originY;
         p.data[o + 4] = e.facing[i]!;
         p.data[o + 5] = size;
-        p.data[o + 6] = shownFrame(frame, inContact) + (moving ? marchFraction(hash2(e.id[i]!, k)) : 0);
+        p.data[o + 6] = shownFrame(frame, inContact, this.lying.has(e.nation[i]!)) + (moving ? marchFraction(hash2(e.id[i]!, k)) : 0);
         p.data[o + 7] = 1;
         p.colors.set(rgba, j * 4);
         p.flagSlots[j] = flagSlot;

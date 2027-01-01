@@ -31,13 +31,14 @@ import { TEMPLATES_1848, UNITS_1848 } from './scenario1848';
 import type { ScenarioRules } from './world';
 
 export const NATIONS_1805 = nations1805.nations as unknown as NationDef[];
-const STEAM = 'steam_frigate';
+/** The ships of 1848 that burn coal. */
+const STEAM: readonly string[] = ['steam_frigate', 'ironclad'];
 /** The foot that wears the bicorne (ROADMAP R537), as France's line did until its shako of 1806; its light foot has the shako, as all of 1848's. */
 const BICORNES = ['line_infantry', 'conscript_infantry'];
 /** 1848's arms without its steamers. */
-export const UNITS_1805: readonly UnitDef[] = UNITS_1848.filter((u) => u.id !== STEAM).map((u) => (BICORNES.includes(u.id) ? { ...u, look: 'bicorne' } : u));
+export const UNITS_1805: readonly UnitDef[] = UNITS_1848.filter((u) => !STEAM.includes(u.id)).map((u) => (BICORNES.includes(u.id) ? { ...u, look: 'bicorne' } : u));
 /** Every template of the rules, by its index: 1848's without its steamers. The first is what a rising puts in the field. */
-export const TEMPLATES_1805: readonly TemplateDef[] = TEMPLATES_1848.filter((t) => !t.elements.some((e) => e.type === STEAM));
+export const TEMPLATES_1805: readonly TemplateDef[] = TEMPLATES_1848.filter((t) => !t.elements.some((e) => STEAM.includes(e.type)));
 export const RULES_1805: ScenarioRules = buildRules({ units: UNITS_1805, templates: TEMPLATES_1805, techs: [], namedNations: NATIONS_1805.length }).rules;
 
 const at = (id: string): number => TEMPLATES_1805.findIndex((t) => t.id === id);

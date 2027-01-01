@@ -449,7 +449,7 @@ export function NationPanel({
   );
 }
 
-/** What an army is armed with in a world of the century's inventions (ROADMAP R559): the newest arms its foot and its guns have, whether it goes by rail, and what each man's fire in a battle is more by all of them. */
+/** What an army is armed with in a world of the century's inventions (ROADMAP R559): the newest arms its foot, its guns and its fleet have, whether it goes by rail, and what each man's fire in a battle is more by all of them. */
 function ArmsOf({ techs, known }: { techs: readonly TechInfo[]; known: readonly [number, number] }) {
   if (!techs.some((k) => k.arm)) return null;
   const has = techs.filter((k, i) => k.arm && ((known[i >> 5] ?? 0) >>> (i & 31)) & 1);
@@ -457,7 +457,7 @@ function ArmsOf({ techs, known }: { techs: readonly TechInfo[]; known: readonly 
   const rail = techs.findIndex((k) => k.rail);
   return (
     <>
-      {(['foot', 'guns'] as const).map((arm) => {
+      {(['foot', 'guns', 'ships'] as const).filter((arm) => techs.some((k) => k.arm === arm)).map((arm) => {
         const newest = has.filter((k) => k.arm === arm).pop();
         return (
           <div key={arm} class="panel-row">

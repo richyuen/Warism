@@ -247,7 +247,8 @@ export interface BuildMix {
   armour: readonly number[];
   /** The fleets the AI builds (PLAN 4.6e1); none, it builds no fleet. */
   /** The fleets the AI builds (PLAN 4.6e1); `carrier`, a carrier group (PLAN 7.137). */
-  fleets?: { battle: number; cruiser: number; destroyer: number; transport: number; carrier?: number };
+  /** (`ironclad`: what takes the place of the battle squadron in the yards of who can build it, ROADMAP R559.) */
+  fleets?: { battle: number; cruiser: number; destroyer: number; transport: number; carrier?: number; ironclad?: number };
   /** The wings the AI builds (PLAN 5.8s2); none, it builds no wing. */
   wings?: { fighter: number; tactical: number; strategic?: number };
 }
@@ -398,6 +399,9 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
     });
     const restless = restlessNations(world);
     const acc = monthlyAccounts(world, tables, keepSums(world, landSums(world)));
+    /** The fleets of `n` that may be laid up: at rest, on no order of a player's and where no player has put them, no hero aboard. */
+    const standingFleets = (n: number): number[] =>
+      (fleets.get(n) ?? []).filter((id) => f.moving[id] !== 1 && f.engaged[id] !== 1 && seaRangeOf(world, id) === undefined && !world.station.has(id) && !playerHeld(world, id) && !world.heroes.has(id));
     /**
      * 3a. Refills (PLAN 7.3e1, ADR-435), after the army's new orders: n's land formations that may be
      * refilled (`refillable`), in the order of their ids, each by up to REFILL_MONTH of its
@@ -475,7 +479,7 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
           balance += WARHEAD_UPKEEP;
         }
         let laid = 0;
-        const standing = (fleets.get(n) ?? []).filter((id) => f.moving[id] !== 1 && f.engaged[id] !== 1 && seaRangeOf(world, id) === undefined && !world.station.has(id) && !playerHeld(world, id) && !world.heroes.has(id)).sort((a, b) => upkeepOf(world, b) - upkeepOf(world, a) || a - b);
+        const standing = standingFleets(n).sort((a, b) => upkeepOf(world, b) - upkeepOf(world, a) || a - b);
         for (const id of standing) {
           if (balance >= need || nc.gold[n]! >= RUNWAY_MONTHS * (need - balance) || (navy.get(n) ?? 0) <= NAVY_SHARE * income) break;
           const u = upkeepOf(world, id);
@@ -654,13 +658,24 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
       // 3b. A fleet (PLAN 4.6e1), with what the army's orders left: one at a time, while the
       // armed navy is under its share of the income (PLAN 7.46b1, ADR-574: its submarines and
       // transports are not of the battle line it builds).
-      const fleet = mix.fleets && !wants && warshipsPending === 0 && (armed.get(n) ?? 0) < NAVY_SHARE * income ? pickFleet(world, n, income, mix.fleets, carrierTraining > 0) : -1;
+      // A squadron of ironclads is laid down, in peace, for one of the line that is given up, the weakest that lies in port, and its crews go over (ROADMAP R559): so a navy of wood
+      // is made new though it costs more than its share, as Russia's of 1848 does.
+      const iron = mix.fleets?.ironclad;
+      const room = (armed.get(n) ?? 0) < NAVY_SHARE * income;
+      const wood = iron === undefined || atWar ? undefined : standingFleets(n).filter((id) => f.template[id] === mix.fleets!.battle).sort((a, b) => f.strength[a]! - f.strength[b]! || a - b)[0];
+      const next = mix.fleets && !wants && warshipsPending === 0 && (room || wood !== undefined) ? pickFleet(world, n, income, mix.fleets, carrierTraining > 0) : -1;
+      const fleet = room || next === iron ? next : -1;
       if (fleet >= 0 && shipyard(world, n) >= 0) {
         const rule = rules.templates[fleet]!;
-        const u = upkeepOfTemplate(fleet);
+        const given = fleet === iron ? wood : undefined;
+        const u = upkeepOfTemplate(fleet) - (given === undefined ? 0 : upkeepOf(world, given));
         if (balance - u > need && nc.gold[n]! >= rule.gold + RESERVE_MONTHS * income && nc.manpower[n]! >= rule.manpower && queueFormation(world, n, fleet) !== 0) {
           nc.builds[n] = nc.builds[n]! + 1;
           balance -= u;
+          if (given !== undefined) {
+            nc.manpower[n] = nc.manpower[n]! + DISBAND_MANPOWER * f.strength[given]!;
+            destroyFormation(world, given);
+          }
         }
       }
       // 3c0. Decks (PLAN 7.151, ADR-746), before the other wings: a carrier afloat with no wing aboard gets one
@@ -820,6 +835,9 @@ export function pickFleet(world: World, n: number, income: number, kinds: NonNul
   const gold = world.nations.cols.gold[n]!;
   const pays = (t: number): boolean => templates[t] !== undefined && gold >= templates[t]!.gold + RESERVE_MONTHS * income;
   const wanted = fleetsWanted(income, kinds);
+  // Who can build ironclads builds no ship of the line any more, and whoever builds frigates builds them (ROADMAP R559: Spain and the Porte had them, and no fleet to match Britain's of the line).
+  const iron = kinds.ironclad;
+  if (iron !== undefined && templates[iron] && income >= RICH_INCOME && knowsTechs(world, n, templates[iron]!.techs)) wanted.splice(0, wanted[0] === kinds.battle ? 1 : 0, iron);
   // A nation of a battle fleet's income with fewer than CARRIERS_KEPT carriers afloat orders a carrier group first,
   // where it knows its techs (PLAN 7.137): the start's 18 carriers were all sunk by year 20 and none was built again.
   // Not while one is in training (`carrierTraining`, PLAN 7.141): that one holds no other warship back, so the next is one.

@@ -10,8 +10,8 @@ describe('the countryballs\' props (PLAN 7.174d)', () => {
   it('gives every frame a class: men a helmet, hulls treads, turrets a barrel, ships a hull', () => {
     for (let f = 0; f < ATLAS_FRAMES; f++) {
       const c = ballClassOf(f);
-      // A ship of 1848 is under sail or steam (ROADMAP R524): a dress of its own.
-      if (isShipFrame(f)) expect(c, `frame ${f}`).toBe(dressOf(f) === null ? BallClass.ship : dressOf(f) === 'steam' ? BallClass.steam : BallClass.sail);
+      // A ship of 1848 is under sail or steam (ROADMAP R524), or an ironclad (R559): a dress of its own.
+      if (isShipFrame(f)) expect(c, `frame ${f}`).toBe(f === Frame.ironclad ? BallClass.ironclad : dressOf(f) === null ? BallClass.ship : dressOf(f) === 'steam' ? BallClass.steam : BallClass.sail);
     }
     // Each dress has its class, in the order the shader's branches and quads are made in.
     DRESS_NAMES.forEach((d, i) => expect(BallClass[d], d).toBe(BallClass.crew + 1 + i));

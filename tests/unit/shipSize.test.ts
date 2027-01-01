@@ -15,6 +15,7 @@ describe('a ship\'s length at T3 (PLAN 4.7b)', () => {
   });
   it('those of 1848 are shorter: a ship of the line 60 m or so, a corvette the least of the fighting ships (ROADMAP R524)', () => {
     const metres = (f: number): number => shipSideCells(f, km) * km * 1000;
+    expect(metres(Frame.ironclad)).toBeGreaterThan(metres(Frame.lineShip));
     expect(metres(Frame.lineShip)).toBeGreaterThan(metres(Frame.frigate));
     expect(metres(Frame.frigate)).toBeGreaterThan(metres(Frame.corvette));
     for (const f of [Frame.lineShip, Frame.frigate, Frame.corvette, Frame.steamer, Frame.troopship]) {

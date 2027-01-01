@@ -25,7 +25,8 @@
  * In a world with rules of war of its own (`World.warfare`: 1848, ROADMAP R559) the inventions are of another kind: a new rifle is not found out, it is made for every man. What such a tech
  * costs is for 100,000 men under arms (`per`, `burdenOf`), so that a large army has it later than a small one of as rich a state; and nothing is set aside for it before its year
  * (`hasResearch`): until the first of them that world is the one it was. One state may have a year of its own, before the others' (`early`, `yearFor`). Railways cost by the three
- * quarters' power of the land, and are paid for out of what the army's arms leave (`isLater`): those are taken up, and paid, before them.
+ * quarters' power of the land, and are paid for out of what the army's arms leave (`isLater`): those are taken up, and paid, before them. An ironclad's plans were for sale, in
+ * France and in Britain, and cost next to nothing: what is dear is the ship. Only who has a port on the sea takes them up.
  */
 import { traitMod } from '../traits';
 import { civilFromDays, isDayStart } from '../../shared/calendar';
@@ -34,6 +35,7 @@ import { grantTechs, knowsTechs, techMask } from '../tech';
 import type { TechRule } from '../tech';
 import type { ScenarioRules, World } from '../world';
 import { goesForBomb, nukesAllowed } from './nuclear';
+import { shipyard } from './production';
 
 /** Share of a nation's monthly income its research budget is. */
 export const RESEARCH_SHARE = 0.05;
@@ -115,6 +117,8 @@ export function nextTech(world: World, nation: number, year: number, busy: reado
     const t = techs[i]!;
     if (isLater(t) !== later || yearFor(t, nation) > year || (HELD_CATEGORIES.includes(t.category) && !(bomb && t.category === 'nuclear')) || busy.includes(i)) continue;
     if (best >= 0 && yearFor(t, nation) >= yearFor(techs[best]!, nation)) continue;
+    // (A ship of the century is for who has a yard on the sea: Bavaria has no use for it.)
+    if (t.arm === 'ships' && shipyard(world, nation) < 0) continue;
     if (knowsTechs(world, nation, techMask([i])) || !knowsTechs(world, nation, techMask(t.prereqs))) continue;
     best = i;
   }
@@ -182,7 +186,7 @@ export function researchSystem(world: World): void {
         r.remove(id);
         grantTechs(world, n, techMask([t]));
         world.out.emit(world.tick, EventKind.TechResearched, n, t, NaN, NaN);
-        if (rule.arms !== undefined || rule.siege !== undefined) arms.push([n, t]);
+        if (rule.arms !== undefined || rule.siege !== undefined || rule.arm === 'ships') arms.push([n, t]);
         if (rule.rail) arms.push([n, t]);
         if (rule.id === 'atomic_bomb') world.out.emit(world.tick, EventKind.NuclearPower, n, incomeRankOf(world, n), nc.capitalX[n]!, nc.capitalY[n]!);
       }
@@ -194,7 +198,7 @@ export function researchSystem(world: World): void {
   for (const [n, t] of arms) tellArms(world, n, t);
 }
 
-/** Tells that nation `n`'s army has the arm `t` from today (ROADMAP R559, `NewArms`): the first army that has it (none is, when two have it on one day), the player's own, and the armies of the ARMS_TOLD states of the largest income. */
+/** Tells that nation `n`'s army or its fleet has the arm `t` from today (ROADMAP R559, `NewArms`): the first that has it (none is, when two have it on one day), the player's own, and those of the ARMS_TOLD states of the largest income. */
 function tellArms(world: World, n: number, t: number): void {
   const nc = world.nations.cols;
   let first = true;

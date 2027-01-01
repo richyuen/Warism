@@ -983,6 +983,7 @@ nations only the first. God grants a tech with its prerequisites (`grantTech`).
 - **The century's** (1848 alone: `data/tech/century.json`, ROADMAP R559 [ADR-1460]): `rifled_musket` 1851, `breech_loader` 1866 (`early`: PRE 1855), `rifled_guns` 1858 (FRA 1856), `steel_guns` 1870 (PRE 1861). A state may have one from its year (`yearFor`). Its gold is for 100,000 soldiers (`per` `men`, `soldiersOf`: no ships): `burdenOf` times that, at
   least 0.05; what is paid is kept in the table's gold. Nothing is set aside while a nation has no line and may open none (`hasResearch`). What it is worth: `landAttack` × a man's worth in a battle (`Warfare.worthOf`, §7.8), `siege` × the pace of the guns before a fortress (`siegeOf`), one tech on the other. A state that comes back has those of the one it leaves with its own. *News* (`NewArms`): the first army that has it (none is, when two have it on one day), the player's own, and those of the `ARMS_TOLD` (8) largest incomes.
   `railways` 1850, for the three quarters' power of the land (`per` `land`: (km²/100,000)^¾ times its gold), and after the army's arms: each day those that it may have are taken up and paid for first, and the railways have what they leave (`isLater`; ADR-1464): §7.8.
+  `ironclads` 1858 (`early`: ENG 1857, FRA 1855), for next to nothing (30 gold: its plans were for sale) and taken up only by who has a port on the sea (`shipyard`; ADR-1465): §7.8.
   *Test:* `tests/unit/inventions1848.test.ts`; the checker's `ArmsBook`; by hand `tools/diag/inventions.ts`: who has which when.
 
 **Production** (`src/sim/systems/production.ts`):
@@ -2112,11 +2113,13 @@ The scenario `1848` (on the title with a card of its own, §9.1) is the map `eur
 - **Units** (`data/units/land1848.json`, `sea1848.json`, and their templates): divisions and brigades of the line, conscripts, light infantry,
   militia, horse, mountain bands, insurgents; squadrons of the line, of frigates and of steamers, troopships. The AI builds the first two
   and the ships. What a rising alone puts in the field (`rising` of a template: the insurgents) no nation can order. Its techs are the century's (§3.7); no aircraft or bomb. Each
-  type has its `look` (§8.2), a nation's foot the hat of its nation (`hats.json`, §8.2).
+  type has its `look` (§8.2), a nation's foot the hat of its nation (`hats.json`, §8.2), and lies down to fire once its rifle loads at the breech (`NationField.lies`, the classic look; ADR-1465).
 - **Railways, and the telegraph along them** (ROADMAP R559 [ADR-1464], `src/sim/railways.ts`): once a state has the invention (§3.7), a land formation on the march goes by train over its land: its own, and that of who may cross it. Not over a cell held by another than its owner, not in a province where an enemy of
   the formation's nation stands, not on a retreat. Its pace over such a cell is `railKmPerHour` of its whole way as the crow flies: `LOAD` (5) days and `RUN` (400) km a day; a way under `WORTH` (160 km) is gone on foot, and so is any cell where the foot is the faster. Of a state `AT_ONCE` (10) formations have a place at a time, those that have come the farthest;
   the others march. The generals of who has them plan twice a day (`planArmies`). Nothing of it is state. *Told:* `NewArms`; the nation's panel ("Railways"); a formation some of whose way is by train says so (`marchLeft`).
   *Test:* `tests/unit/railways1848.test.ts`; the checker's `RailBook` (`tests/helpers/railInvariants.ts`).
+- **Ironclads** (ROADMAP R559 [ADR-1465]): `ironclad` (`techReq` `ironclads`, §3.7), whose armour (45) no gun of a wooden ship goes through, and its squadron, three of them and a steamer. In the yards of who can build it the AI lays down no ship of the line, and builds it from the income of a frigate squadron on (`BuildMix.fleets.ironclad`); in peace it gives the weakest squadron of the line in port up for each, and so makes a navy of wood new that is over `NAVY_SHARE`. It stands last in its
+  tables, which a save reads by their place. Its look is `ironclad` (§8.2). 1805 has none.
 - **Armies and fleets** (`oob.json`, `fleets.json`): the peace strengths in Europe, 413 formations with 2.41 million men and 76 squadrons.
   A group marked `garrison` stays where it stands until `garrisonsUntil` (1 January 1850): the AI leaves it (`PlayerOrderKind.kept`), the
   player may move it, and its panel says so.

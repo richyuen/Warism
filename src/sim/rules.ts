@@ -34,7 +34,7 @@ export interface TechRow {
   prereqs: string[];
   early?: Record<string, number>;
   per?: 'men' | 'land';
-  arm?: 'foot' | 'guns';
+  arm?: 'foot' | 'guns' | 'ships';
   rail?: true;
   modifiers?: { landAttack?: number; siege?: number };
 }

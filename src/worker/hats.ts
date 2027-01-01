@@ -4,6 +4,7 @@
 import { dateOfTick } from '../shared/calendar';
 import type { Worn } from '../shared/unitLooks';
 import type { ScenarioContent } from '../sim/content';
+import { knowsTechs, techMask } from '../sim/tech';
 import type { World } from '../sim/world';
 
 /** What the foot of nation `id` wears; undefined: what the types of its units do. */
@@ -23,6 +24,13 @@ export function hatsIn({ hats, nations }: Pick<ScenarioContent, 'hats' | 'nation
     named.set(id, h.from <= year ? worn : named.get(id));
   }
   return (id) => (named.has(id) ? named.get(id) : rest);
+}
+
+/** Whose foot fires lying down: who has a rifle that loads at the breech (ROADMAP R559); in a world without the arms of the century nobody's. */
+export function lyingIn(world: World): (id: number) => boolean {
+  const k = world.warfare && world.rules ? world.rules.techs.findIndex((t) => t.id === 'breech_loader') : -1;
+  const mask = techMask(k < 0 ? [] : [k]);
+  return (id) => k >= 0 && knowsTechs(world, id, mask);
 }
 
 /** The same of a world as it stands, worked out anew when its year turns. */

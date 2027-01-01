@@ -38,6 +38,8 @@ const SIDE_M: Record<number, number> = {
   [Frame.corvette]: 58,
   [Frame.steamer]: 78,
   [Frame.troopship]: 60,
+  // The Gloire was 78 m long and the Warrior 128 (ROADMAP R559).
+  [Frame.ironclad]: 100,
 };
 
 /**
@@ -56,6 +58,7 @@ const MIN_SHARE: Record<number, number> = {
   [Frame.corvette]: 0.8,
   [Frame.steamer]: 0.95,
   [Frame.troopship]: 0.85,
+  [Frame.ironclad]: 1,
 };
 
 /** A ship of `frame`'s least size as a share of a battleship's: its length's share, or its class's (`MIN_SHARE`) where that is more; 0 for what is no ship. */

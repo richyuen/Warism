@@ -99,7 +99,7 @@ export const BallClass = {
   infantry: 0, tank: 1, carrier: 2, gun: 3, ship: 4, aircraft: 5, turret: 6, none: 7, crew: 8,
   // An earlier time's (ROADMAP R524): each a list of shapes, in the order of `DRESSES` (`dress.ts`).
   shako: 9, bicorne: 10, feltHat: 11, furHat: 12, horse: 13, fieldGun: 14, sail: 15, steam: 16,
-  spikedHelmet: 17, crestedHelmet: 18, fez: 19, feltCap: 20,
+  spikedHelmet: 17, crestedHelmet: 18, fez: 19, feltCap: 20, ironclad: 21,
 } as const;
 export type BallClass = (typeof BallClass)[keyof typeof BallClass];
 
@@ -120,6 +120,7 @@ const DRESS_OF: Readonly<Partial<Record<number, DressName>>> = {
   [Frame.crestedHelmet]: 'crestedHelmet',
   [Frame.fez]: 'fez',
   [Frame.feltCap]: 'feltCap',
+  [Frame.ironclad]: 'ironclad',
 };
 /** The dress a frame's ball has, or null for one drawn by the shader's own shapes. */
 export const dressOf = (frame: number): DressName | null => DRESS_OF[frame] ?? null;
@@ -258,6 +259,11 @@ export const HURT_SHIFT = 2;
  */
 export const HERO_BIT = 16;
 export const HERO_SCALE = 2;
+/**
+ * A battalion that lies down in contact though its men wear an earlier time's hats (ROADMAP R559): a bit of `aState` above
+ * the hero's. The classic sprites draw it as `Frame.prone`; its frame stays its hat's, which is what dresses a ball.
+ */
+export const LIES_BIT = 32;
 /**
  * Which balls a draw of the ball program takes (ROADMAP R288): all of them, all but the heroes', or the heroes' alone.
  * A hero's ball sits in its vehicle's picture, over every other ball: the others are drawn first, then the picture's

@@ -5,6 +5,7 @@
     { "id": "breech_loader", "nameKey": "tech.breech_loader", "category": "land", "arm": "foot", "year": 1866, "early": { "PRE": 1855 }, "per": "men", "cost": { "gold": 900, "industry": 0, "days": 1000 }, "prereqs": ["rifled_musket"], "modifiers": { "landAttack": 0.5 }},
     { "id": "rifled_guns", "nameKey": "tech.rifled_guns", "category": "land", "arm": "guns", "year": 1858, "early": { "FRA": 1856 }, "per": "men", "cost": { "gold": 500, "industry": 0, "days": 1100 }, "prereqs": [], "modifiers": { "landAttack": 0.1, "siege": 0.25 }},
     { "id": "steel_guns", "nameKey": "tech.steel_guns", "category": "land", "arm": "guns", "year": 1870, "early": { "PRE": 1861 }, "per": "men", "cost": { "gold": 700, "industry": 0, "days": 1280 }, "prereqs": ["rifled_guns"], "modifiers": { "landAttack": 0.15, "siege": 0.25 }},
-    { "id": "railways", "nameKey": "tech.railways", "category": "industry", "year": 1850, "per": "land", "rail": true, "cost": { "gold": 150, "industry": 0, "days": 1460 }, "prereqs": [], "modifiers": {} }
+    { "id": "railways", "nameKey": "tech.railways", "category": "industry", "year": 1850, "per": "land", "rail": true, "cost": { "gold": 150, "industry": 0, "days": 1460 }, "prereqs": [], "modifiers": {} },
+    { "id": "ironclads", "nameKey": "tech.ironclads", "category": "naval", "arm": "ships", "year": 1858, "early": { "FRA": 1855, "ENG": 1857 }, "cost": { "gold": 30, "industry": 0, "days": 900 }, "prereqs": [], "modifiers": {} }
   ]
 }

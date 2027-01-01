@@ -57,7 +57,7 @@ import { sortieAt, sortieEnd } from '../shared/sorties';
 import { carrierRaids } from './carrierRaids';
 import { commanderPlaces, commanderSection, commandersOf } from './commanders';
 import { fortList, siegeSection } from './sieges';
-import { Hats } from './hats';
+import { Hats, lyingIn } from './hats';
 import {
   BLOCK_STRIDE, NO_HEALTH,
   FormationFlag,
@@ -2606,6 +2606,7 @@ export class SimServer {
     const nt = world.nations;
     const nations = this.view(Float64Array, nt.count * NATION_STRIDE, buffers);
     const hatOf = this.hats.of(world, this.content);
+    const lies = lyingIn(world);
     let n = 0;
     nt.forEach((id) => {
       const o = n * NATION_STRIDE;
@@ -2621,6 +2622,7 @@ export class SimServer {
       // Founded in the game (it has an origin): no scenario gives it a flag (PLAN 2.15c).
       nations[o + NationField.founded] = nt.cols.origin[id] !== 0 ? 1 : 0;
       nations[o + NationField.hat] = hatNumber(hatOf(id));
+      nations[o + NationField.lies] = lies(id) ? 1 : 0;
       n++;
     });
     const warPairs: number[] = [];

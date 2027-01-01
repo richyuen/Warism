@@ -37,7 +37,7 @@ describe('frameOf', () => {
     // thirteenth, after them all (the snapshot's numbers stand): the tank's small mark.
     // Since PLAN 4.7b nineteen: five ships of their classes and the wake, after them all.
     // Since ROADMAP R524 twenty-nine: what the units of 1848 are drawn as, no class's of itself; since R537 thirty, with 1805's bicorne; since R557 thirty-four, with four hats of nations.
-    expect(Object.values(Frame)).toEqual(Array.from({ length: 34 }, (_, i) => i));
+    expect(Object.values(Frame)).toEqual(Array.from({ length: 35 }, (_, i) => i));
     for (const cls of UNIT_CLASSES) for (const look of UNIT_TYPE_LOOKS) expect(frameOf(cls), `${cls}, ${look}`).not.toBe(Frame[look]);
     for (const cls of UNIT_CLASSES) expect(Object.values(Frame)).toContain(frameOf(cls));
     for (const cls of UNIT_CLASSES) expect(frameOf(cls), cls).not.toBe(Frame.prone);
@@ -63,11 +63,11 @@ describe('the looks of 1848', () => {
     expect(new Set([...RULES_1848.units.map((u) => u.look), ...RULES_1805.units.map((u) => u.look), ...hats])).toEqual(new Set(UNIT_TYPE_LOOKS));
   });
 
-  it('of 1805 they are 1848\'s but for the line, which wears the bicorne; it has no steamer (ROADMAP R537)', () => {
+  it('of 1805 they are 1848\'s but for the line, which wears the bicorne; it has no steamer (ROADMAP R537) and no ironclad (R559)', () => {
     const of1848 = new Map(RULES_1848.units.map((u) => [u.id, u.look]));
     const other = RULES_1805.units.filter((u) => u.look !== of1848.get(u.id));
     expect(other.map((u) => [u.id, u.look])).toEqual([['line_infantry', 'bicorne'], ['conscript_infantry', 'bicorne']]);
-    expect([...of1848.keys()].filter((t) => !RULES_1805.units.some((u) => u.id === t))).toEqual(['steam_frigate']);
+    expect([...of1848.keys()].filter((t) => !RULES_1805.units.some((u) => u.id === t))).toEqual(['steam_frigate', 'ironclad']);
   });
 
   it('is of its kind: foot on foot, a gun a gun, a ship a ship', () => {

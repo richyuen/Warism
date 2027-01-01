@@ -276,7 +276,7 @@ test('no panel, key or map view speaks of what its time has not got', async ({ p
 /**
  * A place on each look's ball (ball units, x toward its facing) and its colour there, 0–255, by the shapes of `dress.ts`: the felt of a
  * shako beside its plate, a bicorne's front away from its cockade, a felt hat's crown, fur, a horse's flank, a wheel between two spokes, a wooden hull under its ports,
- * a funnel; a spiked helmet's leather beside its plate, the wool of a crest, the red of a fez, the white of a Janissary's cap.
+ * a funnel, an ironclad's belt over its ports; a spiked helmet's leather beside its plate, the wool of a crest, the red of a fez, the white of a Janissary's cap.
  */
 const WORN: Readonly<Record<UnitTypeLook, readonly [x: number, y: number, rgb: readonly [number, number, number]]>> = {
   bicorne: [-0.35, -0.68, [51, 51, 61]],
@@ -290,6 +290,7 @@ const WORN: Readonly<Record<UnitTypeLook, readonly [x: number, y: number, rgb: r
   corvette: [-0.55, 0.82, [64, 48, 38]],
   troopship: [-0.55, 0.82, [64, 48, 38]],
   steamer: [0.02, -1.08, [33, 33, 38]],
+  ironclad: [-0.7, 0.44, [59, 64, 74]],
   spikedHelmet: [-0.38, -0.72, [51, 51, 61]],
   crestedHelmet: [-0.06, -1.2, [92, 69, 51]],
   fez: [0.12, -0.7, [189, 38, 38]],
@@ -355,7 +356,7 @@ test('its foot, horse, guns and ships are those of 1848 on the map, and their sh
   await page.addInitScript(() => localStorage.setItem('warsim.unitLook', 'balls'));
   const places = standing('1848');
   await open(page);
-  expect([...places.keys()].sort()).toEqual(Object.keys(WORN).filter((l) => l !== 'bicorne' && l !== 'feltCap').sort());
+  expect([...places.keys()].sort()).toEqual(Object.keys(WORN).filter((l) => l !== 'bicorne' && l !== 'feltCap' && l !== 'ironclad').sort());
   await wears(page, places);
 
   // A shot fired in the view leaves its cloud after its flash is over.
@@ -400,7 +401,7 @@ test('the Build list shows what a nation of 1848 can raise, each by its own pict
     ['Mountain Band', 'mountain'],
   ]);
   await id('build-kind-sea').click();
-  expect((await pictures()).map((x) => x[1])).toEqual(['lineShip', 'frigate', 'steamer', 'troopship']);
+  expect((await pictures()).map((x) => x[1])).toEqual(['lineShip', 'frigate', 'steamer', 'troopship', 'ironclad']);
   // Prussia's line, conscripts and light foot wear the helmet with a spike, its militia, horse and mountaineers what they are.
   await open(page, '&play=PRE');
   await id('tab-build').click();

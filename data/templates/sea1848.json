@@ -1,9 +1,10 @@
 {
-  "comment": "Fleet templates of 1848 (ROADMAP R519): squadrons of sail and of steam. They stand after the land templates in the rules.",
+  "comment": "Fleet templates of 1848 (ROADMAP R519): squadrons of sail and of steam, and the ironclads of the 1860s (R559). They stand after the land templates in the rules.",
   "templates": [
     {"id": "line_squadron", "nameKey": "template.line_squadron", "elements": [{"type": "ship_of_the_line", "count": 4}, {"type": "frigate", "count": 1}, {"type": "corvette", "count": 2}]},
     {"id": "frigate_squadron", "nameKey": "template.frigate_squadron", "elements": [{"type": "frigate", "count": 3}, {"type": "corvette", "count": 2}]},
     {"id": "steam_squadron", "nameKey": "template.steam_squadron", "elements": [{"type": "steam_frigate", "count": 3}, {"type": "corvette", "count": 1}]},
-    {"id": "troopship_group", "nameKey": "template.troopship_group", "elements": [{"type": "troopship", "count": 12}]}
+    {"id": "troopship_group", "nameKey": "template.troopship_group", "elements": [{"type": "troopship", "count": 12}]},
+    {"id": "ironclad_squadron", "nameKey": "template.ironclad_squadron", "elements": [{"type": "ironclad", "count": 3}, {"type": "steam_frigate", "count": 1}]}
   ]
 }

@@ -32,7 +32,7 @@ export interface TechRule {
   early?: ReadonlyMap<number, number>;
   per?: 'men' | 'land';
   /** Whose new arms it is (ROADMAP R559). */
-  arm?: 'foot' | 'guns';
+  arm?: 'foot' | 'guns' | 'ships';
   /** What it adds to the fire of its nation's men in a battle, and to that of its guns at a siege (`Warfare.worthOf`, `Warfare.siegeOf`, ROADMAP R559): read in a world with rules of war of its own alone. */
   arms?: number;
   siege?: number;

@@ -1,4 +1,6 @@
 import century from '../../data/tech/century.json' with { type: 'json' };
+import squadrons from '../../data/templates/sea1848.json' with { type: 'json' };
+import ships from '../../data/units/sea1848.json' with { type: 'json' };
 import { dateOfTick, isMonthStart } from '../../src/shared/calendar';
 import { EventKind, NewArms } from '../../src/shared/events';
 import { traitMod } from '../../src/sim/traits';
@@ -16,7 +18,9 @@ import type { OldWorld } from './europeFiles';
 //            the arms leave;
 //   idle     as a month opens nothing is set aside by who has no line and may take none up: so nothing by anybody before the first year of the file;
 //   told     an army's new arm has one row of news at the most, in the hour that it has it: it has one when no other army has it, and when its state is one of the eight of the largest
-//            income; and it is the first of any army when nobody else has it, living or dead.
+//            income; and it is the first of any army when nobody else has it, living or dead;
+//   yards    nobody's yards build a squadron with a ship in it whose invention its state has not;
+//   wood     who could build ironclads as the hour opened lays no squadron of the line down (but for a player).
 // 1805 has no such file: there nobody knows anything, and nobody sets anything aside.
 
 interface Invention {
@@ -28,9 +32,11 @@ interface Invention {
   per: string;
   /** Paid for out of what the others leave. */
   later: boolean;
+  /** No army's: only who has a port takes it up. */
+  ships: boolean;
   needs: readonly number[];
 }
-const FILE: readonly Invention[] = (century.techs as readonly { id: string; year: number; early?: Record<string, number>; per?: string; rail?: boolean; cost: { gold: number; days: number }; prereqs: string[] }[]).map((t, _, all) => ({
+const FILE: readonly Invention[] = (century.techs as readonly { id: string; year: number; early?: Record<string, number>; per?: string; arm?: string; rail?: boolean; cost: { gold: number; days: number }; prereqs: string[] }[]).map((t, _, all) => ({
   id: t.id,
   year: t.year,
   early: t.early ?? {},
@@ -38,8 +44,19 @@ const FILE: readonly Invention[] = (century.techs as readonly { id: string; year
   days: t.cost.days,
   per: t.per ?? '',
   later: t.rail === true,
+  ships: t.arm === 'ships',
   needs: t.prereqs.map((p) => all.findIndex((q) => q.id === p)),
 }));
+/** By a squadron's id, the inventions that its ships want. */
+const WANTS: ReadonlyMap<string, readonly number[]> = new Map(
+  squadrons.templates.map((t) => {
+    const wants = t.elements.map((e) => (ships.types as readonly { id: string; techReq?: string }[]).find((u) => u.id === e.type)?.techReq);
+    return [t.id, wants.flatMap((q) => (q === undefined ? [] : [FILE.findIndex((x) => x.id === q)]))];
+  }),
+);
+/** What who can build ironclads lays down no more. */
+const WOOD = 'line_squadron';
+const IRON = WANTS.get('ironclad_squadron') ?? [];
 /** So many men, or km², the file's gold is for, the land by its three quarters' power; and the least times that a state pays. */
 const PER = 100_000;
 const LEAST = 0.05;
@@ -81,6 +98,8 @@ export class ArmsBook {
   /** By nation, what it knew an hour ago, and whether it lived. */
   private knew: number[] = [];
   private lived: number[] = [];
+  /** What was in the yards and the depots an hour ago. */
+  private building = new Set<number>();
   private readonly file: readonly Invention[];
   constructor(
     private readonly tag: (n: number) => string,
@@ -100,6 +119,7 @@ export class ArmsBook {
     const c = w.nations.cols;
     this.knew = Array.from(c.tech0);
     this.lived = Array.from(c.living);
+    this.building = new Set(w.production.ids());
     this.was = null;
     if (w.tick % 24 !== 0) return;
     const paid = paidIn(w);
@@ -142,6 +162,13 @@ export class ArmsBook {
         }
       }
     });
+    if (file.length > 0)
+      for (const id of w.production.ids()) {
+        const p = w.production.cols;
+        const t = w.rules!.templates[p.template[id]!]!.id;
+        for (const q of WANTS.get(t) ?? []) if (!has(c.tech0[p.nation[id]!]!, q)) out.push(`yards: ${tag(p.nation[id]!)} builds a ${t} and has not the ${name(q)}`);
+        if (t === WOOD && !this.building.has(id) && p.nation[id] !== w.settings.player && IRON.every((q) => has(knew[p.nation[id]!] ?? 0, q))) out.push(`wood: ${tag(p.nation[id]!)} lays down a ${t}, and can build ironclads`);
+      }
     this.news(w, events, ready, out);
     if (was) this.money(w, was, year, out);
     return out;
@@ -174,7 +201,7 @@ export class ArmsBook {
       const [n, t] = [Math.floor(k / 64), k % 64];
       if (!file[t]!.later || more <= 1e-9) continue;
       file.forEach((rule, q) => {
-        if (rule.later || has(knew[n]!, q) || has(c.tech0[n]!, q) || this.year(n, q) > year || !rule.needs.every((p) => has(knew[n]!, p))) return;
+        if (rule.later || rule.ships || has(knew[n]!, q) || has(c.tech0[n]!, q) || this.year(n, q) > year || !rule.needs.every((p) => has(knew[n]!, p))) return;
         const [by, most] = went.get(n * 64 + q) ?? [0, 0];
         if (most === 0 || by * SLACK < most) out.push(`first: ${tag(n)}'s ${file[t]!.id} went on, and its ${rule.id} ${most === 0 ? 'had no line' : `by ${by.toFixed(2)} of ${most.toFixed(2)}`}`);
       });

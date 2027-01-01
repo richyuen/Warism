@@ -43,7 +43,7 @@ export const BUILDING_EFFECT_KEYS = [
 
 export const COMBAT_EFFICIENCY_MODES = ['dynamic', 'progressive', 'static', 'locked', 'random'] as const;
 export const GOVERNMENTS = ['democracy', 'fascism', 'communism', 'monarchy', 'authoritarian', 'colonial'] as const;
-export const ARMS_OF_TECHS = ['foot', 'guns'] as const;
+export const ARMS_OF_TECHS = ['foot', 'guns', 'ships'] as const;
 export const TECH_CATEGORIES = ['industry', 'land', 'armor', 'naval', 'air', 'electronics', 'nuclear'] as const;
 
 const id = z.string().regex(/^[a-z][a-z0-9_]*$/, 'ids are lower snake_case');
@@ -170,7 +170,7 @@ export const TechDef = z.strictObject({
   year: z.number().int().min(1800).max(2100),
   /** Whose year is an earlier one, by nation (ROADMAP R559): Prussia had a breech-loader ten years before the others. */
   early: z.record(tag, z.number().int().min(1800).max(2100)).optional(),
-  /** Whose new arms it is, the foot's or the guns' (ROADMAP R559); none: nobody's. */
+  /** Whose new arms it is, the foot's, the guns' or the fleet's (ROADMAP R559); none: nobody's. */
   arm: z.enum(ARMS_OF_TECHS).optional(),
   /** It is the railways that carry an army, and the telegraph along them (ROADMAP R559). */
   rail: z.literal(true).optional(),

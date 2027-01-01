@@ -49,7 +49,7 @@ export const BUILD_MIX_1848: BuildMix = {
   cadre: at('line_brigade'),
   motorised: at('line_division'),
   armour: [],
-  fleets: { battle: at('line_squadron'), cruiser: at('frigate_squadron'), destroyer: at('steam_squadron'), transport: at('troopship_group') },
+  fleets: { battle: at('line_squadron'), cruiser: at('frigate_squadron'), destroyer: at('steam_squadron'), transport: at('troopship_group'), ironclad: at('ironclad_squadron') },
 };
 
 export const SCENARIO_1848: EarthScenario = {

@@ -12,7 +12,7 @@ import type { Camera } from '../camera';
 import { Frame, isFootFrame, isShipFrame, smallFrameOf } from '../../shared/unitLooks';
 import { hash2 } from '../hash';
 import { ATLAS_FRAMES } from './atlas';
-import { BALL_FS, BALL_VS, HERO_BIT, HERO_SCALE, HeroPass } from './ballShader';
+import { BALL_FS, BALL_VS, HERO_BIT, HERO_SCALE, HeroPass, LIES_BIT } from './ballShader';
 
 /** The share of a frame's fraction above a half that carries a marching sprite's phase. */
 const MARCH_SPAN = 0.49;
@@ -38,7 +38,7 @@ in vec2 aCorner;            // per-vertex quad corner in [-0.5, 0.5]
 in vec4 aPrevCur;           // per-instance prev.xy, cur.xy (cells, relative to origin)
 in vec4 aMisc;              // facing (rad), size (cells), frame (+ marchFraction on the march), alpha
 in vec4 aColor;             // tint (normalised u8)
-in float aState;            // the countryballs' state bits; here only a hero's (HERO_BIT, PLAN 7.184b2)
+in float aState;            // the countryballs' state bits; here a hero's (HERO_BIT, PLAN 7.184b2) and who lies down (LIES_BIT, ROADMAP R559)
 uniform vec2 uCam;          // camera centre relative to origin (cells)
 uniform float uScale;       // device px per cell
 uniform vec2 uViewport;     // device px
@@ -62,14 +62,15 @@ const float SHIP[${ATLAS_FRAMES}] = float[${ATLAS_FRAMES}](${SHIP_OF});
 const float FOOT[${ATLAS_FRAMES}] = float[${ATLAS_FRAMES}](${FOOT_OF});
 void main() {
   vec2 pos = mix(aPrevCur.xy, aPrevCur.zw, uT);
-  float frame = floor(aMisc.z);
+  float own = floor(aMisc.z);
+  float frame = (int(aState + 0.5) & ${LIES_BIT}) != 0 ? ${Frame.prone.toFixed(1)} : own;
   float sizePx = min(max(aMisc.y * uScale, max(uMinPx, uFrameMinPx[int(frame)])), uMaxPx) * uSizeMul;
   // A hero (PLAN 7.184b2): its kind's size, clamped as any, then HERO_SCALE × that.
   if ((int(aState + 0.5) & ${HERO_BIT}) != 0) sizePx *= ${HERO_SCALE.toFixed(1)};
   // Moving (frame + 0.5 and up): infantry sway side to side at a walking cadence, vehicles judder.
   // The rest of the fraction is the sprite's phase (marchFraction): its own from tick to tick,
   // and a turret's is its hull's (PLAN 3.6a).
-  float part = aMisc.z - frame;
+  float part = aMisc.z - own;
   float moving = step(0.25, part);
   float phase = 6.2832 * (part - 0.5) / ${MARCH_SPAN.toFixed(2)};
   vec2 local = aCorner;

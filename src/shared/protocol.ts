@@ -173,10 +173,11 @@ export interface SimStatus {
  * `living` = 1, or 0 for a destroyed nation: its row stays (its colour is still on the charts),
  * its capital is where it last was and is no capital any more (PLAN 2.7g);
  * `founded` = 1 for a nation founded in the game, which no scenario gives a flag (PLAN 2.15c);
- * `hat` = what its foot wears where that is not what the units' types have (`hatNumber`, ROADMAP R557).
+ * `hat` = what its foot wears where that is not what the units' types have (`hatNumber`, ROADMAP R557);
+ * `lies` = 1 for one whose foot fires lying down: it has breech-loaders (ROADMAP R559).
  */
-export const NationField = { id: 0, color: 1, cells: 2, capitalX: 3, capitalY: 4, alliance: 5, overlord: 6, income: 7, living: 8, founded: 9, hat: 10 } as const;
-export const NATION_STRIDE = 11;
+export const NationField = { id: 0, color: 1, cells: 2, capitalX: 3, capitalY: 4, alliance: 5, overlord: 6, income: 7, living: 8, founded: 9, hat: 10, lies: 11 } as const;
+export const NATION_STRIDE = 12;
 
 export interface SnapshotTiles {
   /** Tile side in cells. */
@@ -626,8 +627,8 @@ export interface TechInfo {
   nameKey: string;
   gold: number;
   days: number;
-  /** An army's new arms (ROADMAP R559): of its foot or its guns, and what each man's fire in a battle is more by them. */
-  arm?: 'foot' | 'guns';
+  /** A nation's new arms (ROADMAP R559): of its foot, its guns or its fleet, and what each man's fire in a battle is more by them. */
+  arm?: 'foot' | 'guns' | 'ships';
   adds?: number;
   /** It is the railways, that carry an army (ROADMAP R559). */
   rail?: true;

@@ -60,7 +60,7 @@ describe('the inventions of the century (ROADMAP R559)', () => {
 
   it('stand in a table of their own, each after the one that it is built on, and one state\'s own year is before the others\'', () => {
     expect(TechFile.safeParse(century).success).toBe(true);
-    expect(RULES_1848.techs.map((t) => t.id)).toEqual(['rifled_musket', 'breech_loader', 'rifled_guns', 'steel_guns', 'railways']);
+    expect(RULES_1848.techs.map((t) => t.id)).toEqual(['rifled_musket', 'breech_loader', 'rifled_guns', 'steel_guns', 'railways', 'ironclads']);
     for (const t of RULES_1848.techs) {
       for (const p of t.prereqs) expect(RULES_1848.techs[p]!.year).toBeLessThan(t.year);
       for (const y of t.early?.values() ?? []) expect(y).toBeLessThan(t.year);
@@ -164,10 +164,11 @@ describe('the inventions of the century (ROADMAP R559)', () => {
     expect(next(PRE, needle)).toBe('breech_loader');
     // Of two that it may have, that whose year comes first for it: its breech-loader before the rifled guns of everybody.
     expect(next(PRE, RULES_1848.techs[tech('rifled_guns')]!.year)).toBe('breech_loader');
-    expect(next(FRA, needle)).toBeUndefined();
-    expect(next(FRA, yearFor(RULES_1848.techs[tech('rifled_guns')]!, FRA))).toBe('rifled_guns');
-    expect(next(FRA, 1865, 'rifled_guns')).toBeUndefined();
-    expect(next(FRA, 1866, 'rifled_guns')).toBe('breech_loader');
+    // (France's yards have their ironclads' plans by then: a line of their own.)
+    expect(next(FRA, needle, 'ironclads')).toBeUndefined();
+    expect(next(FRA, yearFor(RULES_1848.techs[tech('rifled_guns')]!, FRA), 'ironclads')).toBe('rifled_guns');
+    expect(next(FRA, 1865, 'rifled_guns', 'ironclads')).toBeUndefined();
+    expect(next(FRA, 1866, 'rifled_guns', 'ironclads')).toBe('breech_loader');
   });
 
   it('an army\'s arms are paid for before its state\'s railways, which have what those leave', () => {
@@ -403,5 +404,19 @@ describe('the checker of the arms, red with each rule out', () => {
     expect(said(1854, 2, (w) => { for (const i of news(w)) w.out.events[i + 3] = w.out.events[i + 3]! ^ NewArms.first; }, both)[0]).toEqual(['told']);
     expect(said(1854, 2, (w) => void (news(w).length > 0 && w.out.emit(w.tick, EventKind.NewArms, PMA, tech('rifled_musket') * NewArms.each, 0, 0)), both)[0]).toEqual(['told']);
     expect(said(1854, 2, (w) => void (w.tick % 24 === 5 && w.out.emit(w.tick, EventKind.NewArms, SWI, tech('steel_guns') * NewArms.each, 0, 0)))[0]).toEqual(['told']);
+  });
+  it('a squadron of ironclads in the yards of who cannot build one, and none in the yards of who can; one of the line laid down there, but for a player', () => {
+    const lay = (kind: string) => (w: World): void => {
+      if (w.production.ids().some((i) => w.production.cols.nation[i] === FRA && w.production.cols.readyDay[i] === 1e6)) return;
+      const r = w.production.create();
+      [w.production.cols.nation[r], w.production.cols.template[r], w.production.cols.readyDay[r]] = [FRA, w.rules!.templates.findIndex((t) => t.id === kind), 1e6];
+    };
+    const order = lay('ironclad_squadron');
+    const plans = (w: World): void => grantTechs(w, FRA, techMask([tech('ironclads')]));
+    expect(said(1860, 2, order)[0]).toEqual(['yards']);
+    expect(said(1860, 2, order, plans)).toEqual([[], 0]);
+    expect(said(1860, 2, lay('line_squadron'))[0]).toEqual([]);
+    expect(said(1860, 2, lay('line_squadron'), plans)[0]).toEqual(['wood']);
+    expect(said(1860, 2, lay('line_squadron'), (w) => void (plans(w), (w.settings.player = FRA)))[0]).toEqual([]);
   });
 });

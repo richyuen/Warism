@@ -47,6 +47,8 @@ const SMOKE: Rgb = [0.78, 0.78, 0.76];
 const WOOL: Rgb = [0.36, 0.27, 0.2];
 const MADDER: Rgb = [0.74, 0.15, 0.15];
 const FELTED: Rgb = [0.95, 0.94, 0.9];
+const IRON: Rgb = [0.23, 0.25, 0.29];
+const BUFF: Rgb = [0.85, 0.74, 0.52];
 
 const THIN = 0.45;
 /** An upright shape from `top` to `foot`, `a` wide to either side at its top and `b` at its foot, about `cx`. */
@@ -70,6 +72,13 @@ const HULL: readonly Shape[] = [
   { poly: [[-1.29, 0.47], [1.44, 0.51], [1.34, 0.65], [-1.25, 0.63]], fill: OCHRE, line: 0 },
 ];
 const ports = (n: number): readonly Shape[] => Array.from({ length: n }, (_, i): Shape => ({ box: [-1.02 + (i * 2.1) / (n - 1), 0.56, 0.075, 0.055], round: 0.01, fill: INK, line: 0 }));
+/** An iron hull, straight from the stern to the ram under its bow, the edge of its belt and a line of red at the water. */
+const IRON_HULL: readonly Shape[] = [
+  { poly: [[-1.44, 0.3], [1.38, 0.3], [1.74, 0.86], [1.2, 0.95], [-1.18, 0.95]], fill: IRON },
+  { box: [-0.02, 0.36, 1.34, 0.035], round: 0.01, fill: CLOTH, line: 0 },
+  { box: [0.02, 0.86, 1.2, 0.05], round: 0.02, fill: RED, line: 0 },
+  { rod: [-0.96, 0.72, 0.98, 0.72], half: 0.025, fill: INK, line: 0 },
+];
 /** Two masts either side of the ball, all their sails set, and the mainmast's over it. */
 const SAILS: readonly Shape[] = [mast(-1.0, -1.45), mast(0, -1.76), mast(1.04, -1.52), sail(-1.0, -0.62, 0.36, 0.14, 0.44), sail(-1.0, -1.32, 0.26, -0.7, 0.35), sail(1.04, -0.66, 0.4, 0.12, 0.48), sail(1.04, -1.4, 0.28, -0.74, 0.39), sail(0, -1.64, 0.32, -0.92, 0.5)];
 
@@ -263,6 +272,26 @@ export const DRESSES = {
     flag: 'below',
     quad: 1.36,
     bob: [0.2, 2.2],
+  },
+  /** An ironclad of the 1860s (ROADMAP R559): a hull of iron with a ram, two funnels and their smoke, two bare masts. */
+  ironclad: {
+    behind: [
+      { oval: [-1.0, -1.18, 0.17, 0.14], fill: SMOKE, line: 0.5 },
+      { oval: [-0.66, -1.36, 0.23, 0.18], fill: SMOKE, line: 0.5 },
+      { oval: [-0.24, -1.5, 0.25, 0.2], fill: SMOKE, line: 0.5 },
+      mast(-1.12, -1.0),
+      mast(1.12, -1.34),
+      { rod: [-1.4, -0.66, -0.84, -0.66], half: 0.04, fill: WOOD, line: THIN },
+      { rod: [0.82, -0.86, 1.42, -0.86], half: 0.04, fill: WOOD, line: THIN },
+      { poly: upright(-0.36, -1.34, 0.17, -0.5, 0.17), fill: BUFF },
+      { box: [-0.36, -1.28, 0.17, 0.08], round: 0.01, fill: INK, line: 0 },
+      { poly: upright(0.36, -1.34, 0.17, -0.5, 0.17), fill: BUFF },
+      { box: [0.36, -1.28, 0.17, 0.08], round: 0.01, fill: INK, line: 0 },
+    ],
+    front: [...IRON_HULL, ...ports(6)],
+    flag: 'above',
+    quad: 1.9,
+    bob: [0.06, 0.8],
   },
 } as const satisfies Record<string, Dress>;
 export type DressName = keyof typeof DRESSES;
