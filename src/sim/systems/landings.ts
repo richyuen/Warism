@@ -34,7 +34,7 @@ import { octileKm } from '../nav/grid';
 import { navOf, PlayerOrderKind, portSeaOf, type World } from '../world';
 import { callCandidates, callTransports, carrying, landingOf, near, neutralLanding, SAME_LANDING_CELLS, TRANSPORT_MEN, transportRoom, transportsPort, tryLanding } from './amphibious';
 import { portShut } from './bombing';
-import { MARCH_DUTY, marchHoursLeft, marchKmPerHour, marchTo, orderMove, overSeaFrom, snapTarget } from './movement';
+import { bySea, MARCH_DUTY, marchHoursLeft, marchKmPerHour, marchTo, orderMove, snapTarget, waysOf, type Ways } from './movement';
 import { AT_PORT_CELLS, sailHome } from './navalCombat';
 import { orderSail, sailHours, sailHoursFrom, sailHoursLeft } from './sail';
 
@@ -68,7 +68,8 @@ export interface Landing {
   /**
    * The hour its clicks are due ashore (ROADMAP R56a; critic run 57, R57-B1): the earliest of each join's hour plus
    * that division's best way alone (`bestWayHours`, `World.clickWay`), the bound `slowClick` judges a click by.
-   * It waits for no march that would land it over READY_WAIT_HOURS past this (`dueLeft`); a call and a sibling keep
+   * It waits for no march that would land it over READY_WAIT_HOURS past this (`dueLeft`), nor for a group that would
+   * while the others have room for all of it (`leaveLate`, R570); a call and a sibling keep
    * their own wait (`callWithin`: bound by it, 3517's clicked-again four landed 28 hours apart). Infinity: none known.
    */
   due: number;
@@ -172,11 +173,11 @@ export function sameLandingAs(world: World, l: Landing, x: number, y: number): b
   return o !== null && near(world, o.water, l.water, r) && near(world, o.land, l.land, r) && ctl[o.land] === ctl[l.land];
 }
 
-/** Whether port `i` serves a division of `nation` standing on `here`: its nation's, on its land, with water, not shut. */
-function ownPort(world: World, nation: number, here: number, i: number): boolean {
+/** Whether port `i` serves a division of `nation` standing on `here`: its nation's, on its land, one that a way leads to (R570: Toulon is no port of Algiers'), with water, not shut. */
+export function ownPort(world: World, nation: number, here: number, i: number, ways: Ways): boolean {
   const comp = navOf(world).grid.component;
   const p = world.ports[i]!;
-  return portSeaOf(world)[i]! >= 0 && world.cells.controller[p.cell] === nation && comp[p.cell] === comp[here] && !portShut(world, i);
+  return portSeaOf(world)[i]! >= 0 && world.cells.controller[p.cell] === nation && comp[p.cell] === comp[here] && !portShut(world, i) && ways.lead(here, p.cell);
 }
 
 /** Men of landing `l`'s divisions, all of them, and of its transports' room. */
@@ -205,11 +206,11 @@ function freeAtPort(world: World, nation: number, men: number, i: number): numbe
  * For gathering landing `join`: one at its port, or there within its wait, as one called (`callWithin`; ROADMAP R258,
  * critic run 92's R92-N1: 92121's four stood ten days at Cardiff beside 1069 for 1076, freed off the Caribbean).
  */
-function freedGroup(world: World, nation: number, men: number, here: number, join?: Landing): { port: number; fleet: number } | null {
+function freedGroup(world: World, nation: number, men: number, here: number, ways: Ways, join?: Landing): { port: number; fleet: number } | null {
   const c = world.formations.cols;
   for (const [o, port] of [...world.freed].sort((a, b) => a[0] - b[0])) {
     if (!world.formations.has(o) || c.nation[o] !== nation || c.engaged[o] === 1 || inLanding(world, o) || carrying(world, o) || transportRoom(world, o) < men) continue;
-    if (!ownPort(world, nation, here, port)) continue;
+    if (!ownPort(world, nation, here, port, ways)) continue;
     if (join && !thereWithin(world, join, o)) continue;
     return { port, fleet: o };
   }
@@ -241,9 +242,10 @@ export function chooseTransports(world: World, id: number, target: number): Land
   const men = c.strength[id]!;
   const here = cellOfPlace(world, id);
   const [tx, ty] = pointOf(world, target);
+  const ways = waysOf(world, nation);
   // A landing turned back is joined by none (ROADMAP R55a; critic run 56, R56-B1: a click to its old place was its "next
   // voyage", and the division stood in it at the port while it was over).
-  const mine = [...world.landings.values()].filter((l) => l.nation === nation && l.state !== LandingState.returning && ownPort(world, nation, here, l.port) && sameLandingAs(world, l, tx, ty)).sort((a, b) => a.id - b.id);
+  const mine = [...world.landings.values()].filter((l) => l.nation === nation && l.state !== LandingState.returning && ownPort(world, nation, here, l.port, ways) && sameLandingAs(world, l, tx, ty)).sort((a, b) => a.id - b.id);
   const w = world.cells.w;
   const dist = (k: number): number => {
     let dx = Math.abs((k % w) - (here % w));
@@ -252,7 +254,7 @@ export function chooseTransports(world: World, id: number, target: number): Land
     return dx * dx + dy * dy;
   };
   // Its land's nearest port, and whether port `i` is another: a call there is judged by hours (`callSooner`; R41).
-  const port = transportsPort(world, id, false);
+  const port = transportsPort(world, id, false, true);
   const far = (i: number): boolean => port >= 0 && i !== port;
   // A landing gathering for that place: it joins (one click lands together, R37c), the one at its land's nearest port
   // first; with no room left, a group at its port or called there. Where its land's nearest port lands it
@@ -271,14 +273,14 @@ export function chooseTransports(world: World, id: number, target: number): Land
     // its click's landing at port 239 and walked to it 15 days), as a sailed landing's next voyage is not (R55c).
     if (far(l.port) && farVoyage(world, id, port, l.port)) continue;
     if (roomOf(world, l) - menOf(world, l) >= men) return { join: l, port: l.port, fleet: 0 };
-    const o = freedGroup(world, nation, men, here, l)?.fleet || freeAtPort(world, nation, men, l.port) || callTransports(world, id, l.port, false, callWithin(world, l));
+    const o = freedGroup(world, nation, men, here, ways, l)?.fleet || freeAtPort(world, nation, men, l.port) || callTransports(world, id, l.port, false, callWithin(world, l));
     if (o !== 0) return { join: l, port: l.port, fleet: o };
     if (l.fleets.some((g) => transportRoom(world, g) >= men)) return { join: l, port: l.port, fleet: 0 };
   }
   // A group this hour's orders freed from its landing (R37a): the landing it makes takes it, at that port; at a port
   // far beyond its land's nearest, as a free group there (R38d, R39d): a group called to the nearer where sooner
   // (ADR-835; the checker's `farPort`, 19207: 366 re-sent from Hiroshima walked 24 days to the group it freed at Tokyo).
-  const fr = freedGroup(world, nation, men, here);
+  const fr = freedGroup(world, nation, men, here, ways);
   if (fr) {
     if (far(fr.port) && callSooner(world, id, target, port, fr)) {
       const o = callTransports(world, id, port);
@@ -290,7 +292,7 @@ export function chooseTransports(world: World, id: number, target: number): Land
   let best: { port: number; fleet: number } | null = null;
   let bd = Infinity;
   world.ports.forEach((p, i) => {
-    if (!ownPort(world, nation, here, i)) return;
+    if (!ownPort(world, nation, here, i, ways)) return;
     const d = dist(p.cell);
     if (d >= bd) return;
     const o = freeAtPort(world, nation, men, i);
@@ -552,7 +554,7 @@ export function landingOrders(world: World, cmds: readonly { id: number; x: numb
     // refused at the click, `OpenSea` (`orderMove`), and the landing keeps its course.
     if (!isLand(world.cells.terrain[target]!)) continue;
     const port = world.ports[l.port]!.cell;
-    if (!overSeaFrom(world, port, x, y)) {
+    if (!bySea(world, l.nation, port, x, y)) {
       // A cancel: back to its own port, then the march.
       if (world.cells.controller[port] !== l.nation || !sailAll(world, l, portSeaOf(world)[l.port]!)) continue;
       l.state = LandingState.returning;
@@ -599,7 +601,7 @@ function redirectGathering(world: World, l: Landing, last: ReadonlyMap<number, {
   const { x, y } = last.get(ids[0]!)!;
   if (!ids.every((id) => last.get(id)!.x === x && last.get(id)!.y === y) || sameLandingAs(world, l, x, y)) return;
   const target = cellAt(world, x, y);
-  if (!overSeaFrom(world, world.ports[l.port]!.cell, x, y) || !landingOf(world, target) || neutralLanding(world, l.nation, target)) return;
+  if (!bySea(world, l.nation, world.ports[l.port]!.cell, x, y) || !landingOf(world, target) || neutralLanding(world, l.nation, target)) return;
   const join = [...world.landings.values()].sort((a, b) => a.id - b.id).find((o) => o.id !== l.id && o.nation === l.nation && o.state === LandingState.gathering && o.port === l.port && sameLandingAs(world, o, x, y));
   if (join) {
     for (const [id, at] of l.divisions) join.divisions.set(id, at);
@@ -617,7 +619,8 @@ function redirectGathering(world: World, l: Landing, last: ReadonlyMap<number, {
   // elsewhere, then back, kept its own landing at another port, and its mate sailed alone): each order
   // joins it (`chooseTransports`), this landing's transports freed for it, each keeping the hour it joined.
   // Not where one already stands at its port: it does not walk to another (R29b).
-  const there = ids.every((id) => world.formations.cols.moving[id] === 1) && [...world.landings.values()].some((o) => o.id !== l.id && o.nation === l.nation && o.state === LandingState.gathering && sameLandingAs(world, o, x, y) && ids.every((id) => ownPort(world, l.nation, cellOfPlace(world, id), o.port)));
+  const ways = waysOf(world, l.nation);
+  const there = ids.every((id) => world.formations.cols.moving[id] === 1) && [...world.landings.values()].some((o) => o.id !== l.id && o.nation === l.nation && o.state === LandingState.gathering && sameLandingAs(world, o, x, y) && ids.every((id) => ownPort(world, l.nation, cellOfPlace(world, id), o.port, ways)));
   if (there) {
     for (const id of ids) world.rejoined.set(id, l.divisions.get(id)!);
     return;
@@ -711,7 +714,7 @@ function dueLeft(world: World, l: Landing): number {
  * the groups. Infinity for no group with a way, no port, or a division that does not march. The bound of a click's
  * landing (`Landing.due`) and of the checker's `slowClick` (ROADMAP R56a: one rule, moved here from the checker).
  */
-export function bestWayHours(w: World, id: number, water: number, port = transportsPort(w, id, false)): number {
+export function bestWayHours(w: World, id: number, water: number, port = transportsPort(w, id, false, true)): number {
   const c = w.formations.cols;
   const rule = w.rules?.templates[c.template[id]!];
   if (port < 0 || !rule || rule.speedKmh <= 0) return Infinity;
@@ -802,15 +805,38 @@ function rePort(world: World, l: Landing): void {
   const c = world.formations.cols;
   const ids = [...l.divisions.keys()].filter((id) => world.formations.has(id)).sort((a, b) => a - b);
   if (ids.length === 0 || ids.some((id) => world.embarked.has(id) || c.moving[id] !== 1 || divisionAtPort(world, l, id))) return;
-  const p = transportsPort(world, ids[0]!, false);
+  const p = transportsPort(world, ids[0]!, false, true);
   if (p < 0 || p === l.port || world.cells.controller[world.ports[p]!.cell] !== l.nation || portShut(world, p)) return;
-  if (!ids.every((id) => transportsPort(world, id, false) === p && farVoyage(world, id, p, l.port))) return;
+  if (!ids.every((id) => transportsPort(world, id, false, true) === p && farVoyage(world, id, p, l.port))) return;
   const [px, py] = pointOf(world, world.ports[p]!.cell);
   if (!ids.every((id) => marchTo(world, id, px, py))) return;
   l.port = p;
   l.ready = -1;
   const [wx, wy] = pointOf(world, portSeaOf(world)[p]!);
   for (const o of l.fleets) if (world.formations.has(o) && c.engaged[o] !== 1) orderSail(world, o, wx, wy);
+}
+
+/**
+ * Lets the groups of gathering landing `l` go that would come to its port after it may wait (`dueLeft`), the last of
+ * them first, where it does without them: the rest have room for all of it, or take some of it now and are back for the
+ * others before that one would be there. The AI's again, as a march that long is not waited for (`waited`). ROADMAP R570:
+ * 29043's 273 was clicked alone, by 1068 from the Caribbean, 16 days off; two days on 270, 271 and 274 came to its landing
+ * with 1072, by a click that was due ashore in two days, and the four stood at Brighton for 1068.
+ */
+function leaveLate(world: World, l: Landing): void {
+  // (One that stands has no way left, at the port or in a battle on its way: it is none of them.)
+  const hours = (o: number): number => sailHoursLeft(world, o);
+  const wait = Math.max(0, dueLeft(world, l));
+  const late = l.fleets.filter((o) => hours(o) > wait).sort((a, b) => hours(b) - hours(a) || a - b);
+  if (late.length === 0) return;
+  const ids = [...l.divisions.keys()].filter((id) => world.formations.has(id)).sort((a, b) => a - b);
+  for (const o of late) {
+    const rest = { ...l, fleets: l.fleets.filter((g) => g !== o) };
+    const left = noRoom(world, rest, ids).length;
+    if (left === ids.length || (left > 0 && readyHours(world, rest) + 2 * voyageHours(world, rest) > hours(o))) continue;
+    world.playerOrders.delete(o);
+    l.fleets = rest.fleets;
+  }
 }
 
 /** A gathering landing's hour (`landingSystem`). */
@@ -844,6 +870,7 @@ function gather(world: World, l: Landing): void {
   // Its groups lost before its first voyage (sunk at its port): a group there within its due window, else over, told
   // (ROADMAP R57a; critic run 58, 29043: 1076 sunk at Hull, 272 waited 11 days for 1069 sailing from the Levant).
   if (l.fleets.length === 0 && !replaceGroups(world, l, l.sailed ? Infinity : dueLeft(world, l))) return;
+  if (!l.sailed) leaveLate(world, l);
   // A next voyage: groups at its port with room for all of it there sail without the empty ones still coming back,
   // which are the AI's again (ROADMAP R57b; critic run 58, R58-N1: 28037's 366 stood five days at Hiroshima beside
   // 1144, kept there for it, while 1136 came back from the first voyage).
@@ -1457,7 +1484,7 @@ export function landingFor(world: World, id: number, x: number, y: number): { wa
 export function seaOrderLanding(world: World, id: number, x: number, y: number): { water: number; land: number; same: boolean; goal: number } | null {
   if (!world.formations.has(id)) return null;
   const from = orderFrom(world, id);
-  if (from < 0 || !overSeaFrom(world, from, x, y)) return null;
+  if (from < 0 || !bySea(world, world.formations.cols.nation[id]!, from, x, y)) return null;
   return landingFor(world, id, x, y);
 }
 
@@ -1487,11 +1514,19 @@ export function seaHint(world: World, ids: readonly number[], x: number, y: numb
   // on the mainland, and the tooltip said "your selected forces go by sea"). The hint is the first's that goes by sea.
   let sea = 0;
   let all = 0;
+  /** By nation, its ways: asked for each of hundreds selected, at every move of the cursor. */
+  const known = new Map<number, Ways>();
+  const ways = (n: number): Ways => {
+    const its = known.get(n) ?? waysOf(world, n);
+    known.set(n, its);
+    return its;
+  };
   for (const id of ids) {
     if (!world.formations.has(id)) continue;
     const from = orderFrom(world, id);
-    const yes = from >= 0 && overSeaFrom(world, from, x, y);
-    const how = !yes ? 0 : neutralLanding(world, world.formations.cols.nation[id]!, target) ? 2 : 1;
+    const nation = world.formations.cols.nation[id]!;
+    const yes = from >= 0 && bySea(world, nation, from, x, y, () => ways(nation));
+    const how = !yes ? 0 : neutralLanding(world, nation, target) ? 2 : 1;
     const l = how === 1 ? landingFor(world, id, x, y) : null;
     if (!world.isFleet(id) && !world.isWing(id)) {
       all++;

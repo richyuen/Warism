@@ -1387,13 +1387,14 @@ A nation's `ceLocked` (God's `lockEfficiency`) keeps its value in any mode; `set
   with the tick it joined), one state (`gathering`, `sailing`, `returning`) and its escort
   (`world.escorts`, by landing id). It is the player's alone: the AI's landings (`tryLanding` with
   `via`, PLAN 7.90g) do not use it, and its groups are taken by no other order (`inLanding`).
-  A player's order over the sea (`seaConvoy`) is refused at once with no landing at the target
+  A player's order goes over the sea (`bySea`, for the order, its hint and a landing's new target alike) to another landmass, or to an open coast of his own that no way
+  over ground open to him leads to, nor a march home (§7.2), where he has a port that he comes to on foot: Algiers to Marseilles (ROADMAP R570 [ADR-1468]). It is refused (`seaConvoy`) at once with no landing at the target
   (`NoLanding`), and where the target's or the landing's holder is foreign to it (`Neutral`, ROADMAP
   R20). An order of a land formation to open sea is refused `OpenSea` (17, R22g); at a port bombed shut,
   `PortShut` (16, R21b). Its transports (`chooseTransports`), in turn: a landing gathering for the same
   place (`sameLandingAs`: the click within `SAME_LANDING_CELLS` (2) of the cell it was ordered for, of the
   same holder, or the click's landing within 2 cells of its water and land, R24b, R25a) at a port of its
-  land: it joins, and where the landing's room is short, a free group at that port or one called there
+  land that a way leads to: it joins, and where the landing's room is short, a free group at that port or one called there
   joins too (R21e: one click, one port, one sailing); a free group (standing, in no battle, no landing's,
   carrying no one, with room) at the port of its land nearest it: a new landing there; a group called
   to its land's nearest port (`callTransports`: of the nation's groups standing idle, not held by the
@@ -1423,7 +1424,8 @@ A nation's `ceLocked` (God's `lockEfficiency`) keeps its value in any mode; `set
   bombed shut or lost (`PortShut`, `NoPort`, R31b), or it has no group left (`NoTransports`); its groups
   away from its port sail there (those aboard one at the port go ashore there); a division whose march
   ended short of the port is told `NoTransports` and leaves it. It sails when every group stands at its
-  port, none of its divisions at the port is in a fight, it waits for none still marching (`waited`:
+  port (before its first voyage one that would come only after it may wait, `dueLeft`, is the AI's again, the last of them first,
+  where the rest have room for all of it or are back for the others sooner: `leaveLate`, R570 [ADR-1468]), none of its divisions at the port is in a fight, it waits for none still marching (`waited`:
   before it is ready, those that joined within `SAME_CLICK_HOURS` (24) of its first while there within
   `READY_WAIT_HOURS` (144) of the hour it could sail without them, a later one only within `LATE_WAIT_HOURS`
   (168) of its march, R31f; once ready, its groups at its port and a division there (`Landing.ready`, saved as

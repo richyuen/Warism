@@ -87,12 +87,12 @@ import { Mobility, MOVE_COST, stepKm, type JoinRuns, type MobilityId, type NavGr
 import { exitsOf } from '../nav/crossings';
 import { piecesOf } from '../nav/pieces';
 import { nearestCellWhere } from '../data/ownership';
-import { dropRuns, findDirectRoute, findRoute, JOIN_PROBE, joinedKept, nodeGroups, type ProvinceGraph } from '../nav/provinceGraph';
+import { dropRuns, findDirectRoute, findRoute, JOIN_PROBE, joinedKept, mayReach, nodeGroups, type ProvinceGraph } from '../nav/provinceGraph';
 import { isDayStart } from '../../shared/calendar';
 import { isLand } from '../../shared/terrain';
 import { BorderAct, Domain, FlipCause, navOf, portSeaOf, type TemplateRule, type World } from '../world';
 import { carrying, landingOf, near, neutralLanding, transportsPort, tryLanding } from './amphibious';
-import { bindDivision, chooseTransports, detachDivision, escortConvoy, inLanding, LandingState, landingOfDivision, sameLandingAs } from './landings';
+import { bindDivision, chooseTransports, detachDivision, escortConvoy, inLanding, LandingState, landingOfDivision, ownPort, sameLandingAs } from './landings';
 import { AT_PORT_CELLS } from './navalCombat';
 import { noteMove, wrapDx } from './elements';
 import { defenceOf, frontNeighbours, GARRISON, PRESSURE_RADIUS, takerOf } from './territory';
@@ -525,6 +525,62 @@ export function overSeaFrom(world: World, from: number, x: number, y: number): b
   return here !== 0 && there !== 0 && here !== there;
 }
 
+/** Where the formations of a nation march at this hour, on one landmass. */
+export interface Ways {
+  /** Whether the ground is open to them. */
+  open: (c: number) => boolean;
+  /** Whether a way over open ground leads from one cell to another; from ground that is closed, which they are on their way home from, it is taken that one does. */
+  lead: (from: number, to: number) => boolean;
+  /** Whether the player's order from one to the other is a march home that leads there: in a time of battles, between two lands of their own (`apartFrom`, `marchHome`). */
+  home: (from: number, to: number) => boolean;
+}
+
+/**
+ * The ways of `nation` (ROADMAP R570). In a time of battles they are told to the cell (`piecesOf`): its states lie in patches, and the parts of its provinces are told apart as the world opens. Else by
+ * the provinces, as the search itself asks first (`mayReach`): those parts would take up to a second to tell apart, at the first move of the cursor.
+ */
+export function waysOf(world: World, nation: number): Ways {
+  const { grid, graph } = navOf(world);
+  const pass = passageOf(world, nation);
+  const open = (c: number): boolean => pass.ok[pass.holder[c]!] === 1;
+  if (!world.warfare) return { open, lead: (from, to) => mayReach(grid, graph, from, to, pass), home: () => false };
+  const pieceAt = piecesOf(grid, graph, pass);
+  /** By piece of land and goal, whether the march home of the first asked of it leads there: hundreds may stand on one. */
+  const homes = new Map<number, boolean>();
+  let over: Passage | undefined;
+  return {
+    open,
+    lead: (from, to) => !open(from) || pieceAt(from) === pieceAt(to),
+    home: (from, to) => {
+      if (pass.holder[from] !== nation || pass.holder[to] !== nation) return false;
+      const key = pieceAt(from) * grid.w * grid.h + to;
+      let leads = homes.get(key);
+      if (leads === undefined) {
+        const way = findDirectRoute(grid, graph, Mobility.foot, from, to, (over ??= homeward(world, nation, true)), longestWay(world, from, to));
+        homes.set(key, (leads = way !== null && way !== 'long'));
+      }
+      return leads;
+    },
+  };
+}
+
+/**
+ * Whether who of `nation` stands on cell `from` comes to (`x`, `y`) by ship, for a player's order and its hint: to land of another landmass, or to a coast that is open to him and that no march leads
+ * to, nor one home, if there is a port of his that he comes to (ROADMAP R570: Algiers and Marseilles are one landmass by the Strait of Gibraltar, with Morocco and Spain between). The AI's ferries go by landmass (`overSeaFrom`). `ways`: for
+ * who asks for many.
+ */
+export function bySea(world: World, nation: number, from: number, x: number, y: number, ways = (): Ways => waysOf(world, nation)): boolean {
+  if (overSeaFrom(world, from, x, y)) return true;
+  const { w, h } = world.cells;
+  const [tx, ty] = [Math.floor(x), Math.floor(y)];
+  if (tx < 0 || tx >= w || ty < 0 || ty >= h) return false;
+  const to = ty * w + tx;
+  const land = navOf(world).grid.component;
+  if (land[from] === 0 || land[to] === 0) return false;
+  const its = ways();
+  return its.open(to) && !its.lead(from, to) && !its.home(from, to) && landingOf(world, to) !== null && world.ports.some((_, i) => ownPort(world, nation, from, i, its));
+}
+
 /**
  * The AI's way to a front (PLAN 1.42h, the user's decision of 2026-10-15, ADR-422): an order of
  * `orderMove`'s `direct` is refused (`RejectReason.LongWay`) where its way is longer than this
@@ -535,6 +591,13 @@ export function overSeaFrom(world: World, from: number, x: number, y: number): b
 export const LONG_WAY = 4;
 /** The straight line below which a way is held to LONG_WAY times this instead, in cells of the map's default size. */
 export const LONG_WAY_FLOOR_CELLS = 16;
+/** How long a way from cell `a` to cell `b` may be, in steps of cells, for a march held to LONG_WAY. */
+function longestWay(world: World, a: number, b: number): number {
+  const w = world.cells.w;
+  let dx = Math.abs((a % w) - (b % w));
+  if (world.settings.loopingMap && dx > w / 2) dx = w - dx;
+  return LONG_WAY * Math.max(dx, Math.abs(Math.floor(a / w) - Math.floor(b / w)), world.atSize(LONG_WAY_FLOOR_CELLS));
+}
 /** The last `orderMove` was refused for its way's length (`LongWay`). */
 let refusedLong = false;
 export const wasLong = (): boolean => refusedLong;
@@ -601,10 +664,15 @@ function orderAshore(world: World, id: number, x: number, y: number, pass: Passa
   refusedLong = false;
   // A fleet sails (PLAN 4.2c): its order is its own.
   if (world.formations.has(id) && world.isFleet(id)) return orderSail(world, id, x, y);
-  // From one land of its nation to another with a state at peace between, in a time of battles, a player's order is a march home, over that state's (ROADMAP R565).
-  if (call && apartFrom(world, id, x, y)) return marchHome(world, id, Math.floor(y) * world.cells.w + Math.floor(x), homeward(world, world.formations.cols.nation[id]!, true));
+  if (call && world.formations.has(id)) {
+    const c = world.formations.cols;
+    const w = world.cells.w;
+    const nation = c.nation[id]!;
+    if (bySea(world, nation, Math.floor(c.y[id]!) * w + Math.floor(c.x[id]!), x, y)) return seaConvoy(world, id, x, y, pass, escort);
+    // From one land of its nation to another with a state at peace between, in a time of battles, a player's order is a march home, over that state's (ROADMAP R565).
+    if (apartFrom(world, id, x, y)) return marchHome(world, id, Math.floor(y) * w + Math.floor(x), homeward(world, nation, true));
+  }
   const over = world.formations.has(id) && overSea(world, id, x, y);
-  if (call && over) return seaConvoy(world, id, x, y, pass, escort);
   // To another land: by sea, from a port its nation holds with transports there (PLAN 4.5a). With
   // none, a march as before (a target by the coast may snap to this land); refused, it says why
   // the sea was refused (PLAN 4.9a).
@@ -650,7 +718,7 @@ function seaConvoy(world: World, id: number, x: number, y: number, pass: Passage
     return false;
   }
   const a = chooseTransports(world, id, target);
-  if (!a) return order(world, id, x, y, pass, 0, transportsPort(world, id, false) >= 0 ? RejectReason.NoTransports : RejectReason.NoPort);
+  if (!a) return order(world, id, x, y, pass, 0, transportsPort(world, id, false, true) >= 0 ? RejectReason.NoTransports : RejectReason.NoPort);
   const port = world.ports[a.port]!;
   const here = Math.floor(c.y[id]!) * w + Math.floor(c.x[id]!);
   const r = world.atSize(AT_PORT_CELLS);
@@ -707,10 +775,7 @@ function order(world: World, id: number, x: number, y: number, pass: Passage | u
   const target = snapTarget(world, origin, tx, ty);
   let route = null;
   if (target >= 0 && direct) {
-    let dx = Math.abs((origin % w) - (target % w));
-    if (world.settings.loopingMap && dx > w / 2) dx = w - dx;
-    const straight = Math.max(dx, Math.abs(Math.floor(origin / w) - Math.floor(target / w)));
-    const found = findDirectRoute(nav.grid, nav.graph, rule.mobility as MobilityId, origin, target, way, LONG_WAY * Math.max(straight, world.atSize(LONG_WAY_FLOOR_CELLS)));
+    const found = findDirectRoute(nav.grid, nav.graph, rule.mobility as MobilityId, origin, target, way, longestWay(world, origin, target));
     if (found === 'long') {
       refusedLong = true;
       world.out.emit(world.tick, EventKind.MoveRejected, id, c.nation[id]!, RejectReason.LongWay, NaN);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderNews } from '../../src/shared/protocol';
 import { landingOfDivision, nextVoyageHours, voyageOf } from '../../src/sim/systems/landings';
+import { orderSail } from '../../src/sim/systems/sail';
+import { PlayerOrderKind } from '../../src/sim/world';
 import { orderNewsBrief, orderNewsText } from '../../src/ui/orderNewsText';
 import { voyageText } from '../../src/ui/voyageText';
 import { landingBreaks } from '../helpers/landingInvariants';
@@ -8,6 +10,9 @@ import { landingBreaks } from '../helpers/landingInvariants';
 // ROADMAP R58b (critic run 59, R59-N1): a division left at its port for want of room was told "waits for the next
 // voyage" with no figure; 29043's 273 (setup 15101, two groups) was left at t1170 and sailed at t1284. It is told when,
 // "in about N days", from its landing's groups' way out and back (`nextVoyageHours`), and the figure comes true.
+// It was short of a group since t622, when a click on London for 277, in France, took Gibraltar for its port and sent 1069
+// there in vain. That is so no more (R570: no way leads from France to Gibraltar), so the group is sent there by hand;
+// 273 is left at t1115 then, and sails at t1229.
 
 const news = (days?: number, reason = 0): OrderNews => ({ kind: 'nextVoyage', id: 273, nation: 1, reason, x: 0, y: 0, tick: 10, ...(days === undefined ? {} : { days }) });
 
@@ -28,6 +33,10 @@ describe('the next voyage is told with when (ROADMAP R58b)', () => {
     landingBreaks({
       seed: 29043, setup: 15101, days: 60, orders: 29043, probeDays: [30], groups: 2, notes: [],
       onHour: (w, click) => {
+        if (!click && w.tick === 623) {
+          expect(orderSail(w, 1069, 994.5, 382.5), '1069 to Gibraltar').toBe(true);
+          w.playerOrders.set(1069, { kind: PlayerOrderKind.called, until: 0, through: false });
+        }
         if (click || !w.formations.has(273)) return;
         const v = voyageOf(w, 273);
         if (told === null && v?.state === 'nextVoyage') {

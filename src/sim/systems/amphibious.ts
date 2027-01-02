@@ -41,7 +41,7 @@ import { nearestCellWhere } from '../data/ownership';
 import { BorderAct, FlipCause, navOf, NOWHERE, PlayerOrderKind, portSeaOf, seaOf, seaRangeOf, type World } from '../world';
 import { destroyFormation, elementIndex } from './elements';
 import { AT_PORT_CELLS, sailHome } from './navalCombat';
-import { foreignTo, orderMove } from './movement';
+import { foreignTo, orderMove, waysOf } from './movement';
 import { portShut } from './bombing';
 import { orderSail, sailHours } from './sail';
 import { escortSystem, heldByLanding, inLanding, landingOfDivision, landingRepulsed, landingSystem, leaveLanding } from './landings';
@@ -241,9 +241,9 @@ export function carrying(world: World, fleet: number): boolean {
  * in `world.ports`, or -1: of the ports on its land that its nation holds, with transports of its
  * nation standing at them (not under way, in no battle) with room for it, the nearest by straight
  * cells. `withTransports` false: of the ports on its land that its nation holds, with transports
- * or not (whether a refusal is for no port or for no transports).
+ * or not (whether a refusal is for no port or for no transports). `onFoot`: of those a way leads to (a player's order, R570).
  */
-export function transportsPort(world: World, id: number, withTransports = true): number {
+export function transportsPort(world: World, id: number, withTransports = true, onFoot = false): number {
   const f = world.formations;
   const c = f.cols;
   const nation = c.nation[id]!;
@@ -252,6 +252,7 @@ export function transportsPort(world: World, id: number, withTransports = true):
   const water = portSeaOf(world);
   const comp = navOf(world).grid.component;
   const here = cellOfPlace(world, id);
+  const ways = onFoot ? waysOf(world, nation) : null;
   const fleets: number[] = [];
   f.forEach((o) => {
     if (world.isFleet(o) && c.nation[o] === nation && c.moving[o] !== 1 && c.engaged[o] !== 1 && !inLanding(world, o) && transportRoom(world, o) - aboard(world, o) >= men) fleets.push(o);
@@ -259,7 +260,7 @@ export function transportsPort(world: World, id: number, withTransports = true):
   let best = -1;
   let bd = Infinity;
   world.ports.forEach((p, i) => {
-    if (water[i]! < 0 || world.cells.controller[p.cell] !== nation || comp[p.cell] !== comp[here] || portShut(world, i)) return;
+    if (water[i]! < 0 || world.cells.controller[p.cell] !== nation || comp[p.cell] !== comp[here] || portShut(world, i) || (ways && !ways.lead(here, p.cell))) return;
     if (withTransports && !fleets.some((o) => near(world, cellOfPlace(world, o), water[i]!, world.atSize(AT_PORT_CELLS)))) return;
     let dx = Math.abs((p.cell % w) - (here % w));
     if (world.settings.loopingMap && dx > w / 2) dx = w - dx;
