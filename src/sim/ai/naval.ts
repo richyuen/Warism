@@ -56,6 +56,7 @@ import { transportRoom } from '../systems/amphibious';
 import { elementIndex } from '../systems/elements';
 import { convoyWays } from '../systems/seaSupply';
 import { AT_PORT_CELLS, keyAt, sailHome, seaKm, waterKeys } from '../systems/navalCombat';
+import { awaited, leavingOf, type Leaving } from './backToShips';
 import { fleetPower, navalPower } from '../systems/seaControl';
 
 export { fleetPower };
@@ -311,6 +312,7 @@ function plan(world: World, n: number, mine: number[], power: Map<number, Map<nu
     for (const [fid, e] of world.embarked) if (c.nation[fid] === n && e.water >= 0 && near(cellOf(id), e.water)) return true;
     return false;
   };
+  let leaving: Leaving[] | undefined;
   const war: { id: number; p: number }[] = [];
   const away: { id: number; p: number; e: number }[] = [];
   const raiders: number[] = [];
@@ -320,7 +322,8 @@ function plan(world: World, n: number, mine: number[], power: Map<number, Map<nu
       // Submarines raid (PLAN 4.6d).
       if (hasBoats(world, id)) raiders.push(id);
       // Transports that have landed their men come home, where the next landing loads (PLAN 7.26h1).
-      else if (transportRoom(world, id) > 0 && !atOwnPort(id) && !carries(world, id)) sailHome(world, id);
+      // But for those that lie where an army of its is to come aboard (ROADMAP R572).
+      else if (transportRoom(world, id) > 0 && !atOwnPort(id) && !carries(world, id) && !awaited(world, id, (leaving ??= leavingOf(world, n)))) sailHome(world, id);
       continue;
     }
     if (!atOwnPort(id)) {

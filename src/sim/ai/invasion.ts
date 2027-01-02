@@ -69,12 +69,18 @@ import { AiLayer, aiRuns, playerHeld } from './layers';
 import { DEPLOY_RANGE_CELLS, groundReader, reachOnLand, reachesOnLand } from './operational';
 import { STAGGER } from './strategic';
 import { hasBoats } from './naval';
+import { fetchArmies, rests, wouldStand } from './backToShips';
 
 
 export function invasionAi(world: World): void {
   if (!world.settings.aiEnabled || !isDayStart(world.tick) || world.wars.list.length === 0 || !world.rules) return;
   const nc = world.nations.cols;
   const day = world.tick / 24;
+  // Whose army over the sea is outmatched: its ships fetch it, on any day (ROADMAP R572).
+  if (world.warfare?.landings) {
+    let blockaded: Uint8Array | undefined;
+    for (const n of [...world.wars.nations()].sort((a, b) => a - b)) if (nc.living[n] === 1) fetchArmies(world, n, () => carriersOf(world, n, (blockaded ??= blockadedPorts(world))));
+  }
   const actors = [...world.wars.nations()].filter((n) => nc.living[n] === 1 && aiRuns(world, n, AiLayer.army) && (day + n) % STAGGER === 0).sort((a, b) => a - b);
   if (actors.length === 0) return;
   // The enemies each actor has a land front with today, and the nations with a formation aboard.
@@ -139,6 +145,7 @@ export function invasionAi(world: World): void {
   }
   const shut = world.warfare?.landings ? blockadedPorts(world) : null;
   for (const n of actors) {
+    if (shut && rests(world, n)) continue;
     // The enemies of its wars in which it has no front (PLAN 7.26c3a).
     const mine = faced.get(n);
     const front = frontCells.get(n) ?? [];
@@ -658,7 +665,36 @@ function tooMany(world: World, n: number, cell: number, men: number): boolean {
     const dy = c.y[id]! - y;
     if (dx * dx + dy * dy <= r * r) there += c.strength[id]!;
   });
-  return there * rules.odds > men || alone(world, n, navOf(world).grid.component[cell]!);
+  return there * rules.odds > men || alone(world, n, navOf(world).grid.component[cell]!) || !wouldStand(world, n, cell, men);
+}
+
+/** Of the formations `ids` those that go aboard ships with room for `room` men: the largest first, and smaller ones in what is left. */
+function packed(world: World, ids: readonly number[], room: number): number[] {
+  const { strength } = world.formations.cols;
+  let left = room;
+  return [...ids].sort((a, b) => strength[b]! - strength[a]! || a - b).filter((id) => {
+    if (strength[id]! > left) return false;
+    left -= strength[id]!;
+    return true;
+  });
+}
+const menOfThem = (world: World, ids: readonly number[]): number => ids.reduce((men, id) => men + world.formations.cols.strength[id]!, 0);
+
+/**
+ * The men of nation `n`'s that transports at port `port` with room for `room` can take: its free formations' on the port's land, as they go aboard (`packed`; ROADMAP R572); with none there its room, for
+ * the ships sail to the army first. Its room wherever the time has no rule for landings. Before, a place was judged by a full ship's men, and a division alone went there.
+ */
+function mostAt(world: World, n: number, port: number, room: number, free: (id: number) => boolean): number {
+  if (!world.warfare?.landings) return room;
+  const c = world.formations.cols;
+  const comp = navOf(world).grid.component;
+  const land = comp[world.ports[port]!.cell]!;
+  const ids: number[] = [];
+  world.formations.forEach((id) => {
+    if (c.nation[id] !== n || world.isFleet(id) || world.isWing(id) || comp[Math.floor(c.y[id]!) * world.cells.w + Math.floor(c.x[id]!)] !== land) return;
+    if (free(id)) ids.push(id);
+  });
+  return ids.length > 0 ? menOfThem(world, packed(world, ids, room)) : room;
 }
 
 /** An actor's transport groups at its ports (`transportGroupsAtPort`), asked once a turn: the landing, Normandy and ferry of one actor give no order between them but the last. */
@@ -706,6 +742,7 @@ function planLanding(world: World, n: number, foes: ReadonlySet<number>, front: 
   const armyLands = new Set(army.map((id) => comp[Math.floor(c.y[id]!) * w + Math.floor(c.x[id]!)]!));
   const tp = all.find((g) => armyLands.has(comp[world.ports[g.port]!.cell]!)) ?? all[0]!;
   const { fleet } = tp;
+  const most = mostAt(world, n, tp.port, tp.room, free);
   // The enemy's port nearest them whose sea is open to n, in the waters they sail (PLAN 7.56b), or
   // an enemy capital on a coast of such a sea (PLAN 7.69).
   const z = seaOf(world);
@@ -748,7 +785,7 @@ function planLanding(world: World, n: number, foes: ReadonlySet<number>, front: 
     if (typeof d === 'string') watchFail(seen, holder, d);
     else watchBest(seen, holder, d, (a, b) => a < b);
     if (typeof d === 'number' && d < best) {
-      if (tooMany(world, n, p.cell, tp.room)) return watchFail(seen, holder, 'tooMany');
+      if (tooMany(world, n, p.cell, most)) return watchFail(seen, holder, 'tooMany');
       [best, target] = [d, p.cell];
     }
   });
@@ -760,7 +797,7 @@ function planLanding(world: World, n: number, foes: ReadonlySet<number>, front: 
     if (!named(world, n, (cap % w) + 0.5, Math.floor(cap / w) + 0.5)) continue;
     for (const q of neighbours4(cap, w, world.cells.h, world.settings.loopingMap, nb)) {
       const d = open(q);
-      if (d < best && !tooMany(world, n, cap, tp.room)) [best, target] = [d, cap];
+      if (d < best && !tooMany(world, n, cap, most)) [best, target] = [d, cap];
     }
   }
   if (target < 0) {
@@ -1086,8 +1123,11 @@ function planFerry(world: World, n: number, front: readonly number[], atPortsOf:
       const zone = z.zoneOf[at]!;
       if (zone === 0 || z.closed[zone] === 1 || keys[zone] !== mine) return false;
       const sea = seaHolder(world, zone);
-      return (sea === 0 || !world.wars.atWar(sea, n)) && reach(world.ports[i]!.cell);
+      return (sea === 0 || !world.wars.atWar(sea, n)) && reach(world.ports[i]!.cell) && stands(world.ports[i]!.cell);
     };
+    // (Nor where they would have to leave again: ROADMAP R572.)
+    const gathered = mostAt(world, n, port, Math.min(room, away(from) ? Infinity : share), free);
+    const stands = (k: number): boolean => wouldStand(world, n, k, gathered);
     const km = (i: number): number => seaKm(world, c.x[fleet]!, c.y[fleet]!, (water[i]! % w) + 0.5, Math.floor(water[i]! / w) + 0.5);
     /** The squared straight cells from port `i` to the nearest front cell of n's on its land (PLAN 7.63). */
     const toFront = (i: number): number => {
@@ -1154,7 +1194,7 @@ function planFerry(world: World, n: number, front: readonly number[], atPortsOf:
         const sea = seaHolder(world, zone);
         if (sea !== 0 && world.wars.atWar(sea, n)) continue;
         // Its land's ports asked once a cell of it has such water (PLAN 7.83b).
-        if (ported(comp[k]!)) break;
+        if (ported(comp[k]!) || !stands(k)) break;
         const d = seaKm(world, c.x[fleet]!, c.y[fleet]!, (q % w) + 0.5, Math.floor(q / w) + 0.5);
         if (d < beachKm || (d === beachKm && k < beach)) [beach, beachKm] = [k, d];
       }
@@ -1230,12 +1270,17 @@ function board(world: World, fleet: number, room: number, port: number, goal: nu
   f.forEach((id) => {
     if (free(id) && (near(world, cellOf(id), home, world.atSize(AT_PORT_CELLS)) || near(world, cellOf(id), water[port]!, world.atSize(AT_PORT_CELLS)))) atPort.push(id);
   });
+  // Too few to stand where they would land do not go (ROADMAP R572; always enough where the time has no rule for it).
+  const ruled = world.warfare?.landings !== undefined;
+  const load = (ids: readonly number[]): number => menOfThem(world, packed(world, ids, room));
+  const enough = (ids: readonly number[]): boolean => !ruled || wouldStand(world, n, goal, load(ids));
   // Its formations at the port go aboard.
   const aboard = (ids: readonly number[]): boolean => {
+    if (!enough(ids)) return false;
     let sent = 0;
     // Where a nation ships no more than a share of its army, no more than `room`, though its ships have more (`shipsOf`, R535).
-    let most = world.warfare?.landings ? room : Infinity;
-    for (const id of ids) {
+    let most = ruled ? room : Infinity;
+    for (const id of ruled ? packed(world, ids, room) : ids) {
       if (c.strength[id]! > most) continue;
       // On `fleet` though the first's order set it sailing (PLAN 7.72, ADR-625: before, the standing
       // test refused the rest, and every landing and ferry trip carried one formation), and on no
@@ -1274,6 +1319,11 @@ function board(world: World, fleet: number, room: number, port: number, goal: nu
       if (late) return there.size > 0 && aboard(atPort);
       if (others) [boarding, left] = [[], room - men];
     }
+  }
+  // Too few at the port wait there, and the rest of its army is sent for.
+  if (boarding.length > 0 && !enough(boarding)) {
+    for (const id of atPort) there.add(id);
+    [boarding, left] = [[], room - load(atPort)];
   }
   if (boarding.length > 0) return aboard(boarding);
   // None there: the nearest free ones on the port's land are sent to it, to fill the room.

@@ -88,6 +88,8 @@ export interface War {
    * and the share.
    */
   corps?: [number, number][];
+  /** Whose army came home from over the sea in it, outmatched there, and when (a tick): its nation sends no other for a time (ROADMAP R572, `ai/backToShips.ts`). */
+  back?: [number, number][];
   /** Until this tick nobody in it asks for peace but who is crushed (ROADMAP R536, `risings.json`'s `stands`). */
   stands?: number;
   /** What the player, leading a side of it, would have at the peace (ROADMAP R554, `askedOf` of `settlement.ts`); absent: what the rules of the time have. */

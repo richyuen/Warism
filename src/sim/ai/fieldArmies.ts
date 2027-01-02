@@ -77,6 +77,7 @@ import { wantedBy } from '../warfare';
 import { ATTACKERS, DEFENDERS } from '../wars';
 import { navOf, type World } from '../world';
 import { fallsBack, hasFrontOrders, pullBack, stanceOf } from './frontOrders';
+import { leavingOf } from './backToShips';
 import { borderToHold, sendToBorder } from './massing';
 import { AiLayer, aiRuns, playerHeld } from './layers';
 import { askMove, STAGGER } from './operational';
@@ -138,6 +139,8 @@ interface Mass {
 
 const cellOf = (world: World, id: number): number => Math.floor(world.formations.cols.y[id]!) * world.cells.w + Math.floor(world.formations.cols.x[id]!);
 const middleOf = (world: World, c: number): [number, number] => [(c % world.cells.w) + 0.5, Math.floor(c / world.cells.w) + 0.5];
+/** The cells between two points (`apart`), for `backToShips.ts`. */
+export const apartOf = (world: World, ax: number, ay: number, bx: number, by: number): number => apart(world, ax, ay, bx, by);
 const apart = (world: World, ax: number, ay: number, bx: number, by: number): number => {
   const dx = wrapDx(world, ax, bx);
   return sqrt(dx * dx + (by - ay) * (by - ay));
@@ -440,6 +443,8 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
   const commanded = hasFrontOrders(world, n);
   if (commanded && fallsBack(world, n)) pullBack(world, n, mine, own, march);
   if (mine.length === 0) return;
+  // An army over the sea that is outmatched goes to its ships, all of it, and to no other place (`backToShips.ts`, ROADMAP R572).
+  const leaves = new Map((commanded ? [] : leavingOf(world, n)).flatMap((l) => l.ids.map((id): [number, number] => [id, world.ports[l.port]!.cell])));
 
   const { fit } = world.warfare!.battles;
   const { cell, isle, might, works } = field;
@@ -506,7 +511,7 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
    */
   const turn = (id: number, p: Spot): number => away(id, p) + (bound(id, p) ? AFTER : f.moving[id] === 1 && border?.held.has(id) ? world.atSize(JOIN) : 0);
 
-  const free = mine.filter((id) => f.org[id]! >= fit);
+  const free = mine.filter((id) => f.org[id]! >= fit && !leaves.has(id));
   const goals = goalsOf(world, field, n, side, foes, home, front);
   const inReach = home ? masses.filter((m) => home.includes(world.cells.owner[m.cell]!)) : masses;
   // Who goes on with a siege, by the cell of its fortress.
@@ -751,10 +756,11 @@ function command(world: World, n: number, fighting: readonly number[], field: Fi
     world.paths.delete(id);
     world.seaBound.delete(id);
   }
+  for (const [id, to] of leaves) if (mine.includes(id)) go(id, to);
   // Those with no order left to fight go back from an enemy that comes near.
   const danger = world.atSize(CLEAR + 1);
   for (const id of mine) {
-    if (f.org[id]! >= fit || (works[id] && shelterOf(world, id))) continue;
+    if (leaves.has(id) || f.org[id]! >= fit || (works[id] && shelterOf(world, id))) continue;
     const m = masses.find((x) => x.ids.some((e) => Math.abs(f.y[e]! - f.y[id]!) <= danger && f.retreat[e] === 0 && apart(world, f.x[id]!, f.y[id]!, f.x[e]!, f.y[e]!) <= danger && reaches(e, cell[id]!)));
     if (!m) continue;
     const to = backFrom(m.x, m.y, cell[id]!);

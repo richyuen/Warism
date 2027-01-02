@@ -83,6 +83,12 @@ function aboard(world: World, fleet: number): number {
   return men;
 }
 
+/**
+ * Whether ships of nation `n` lie at a port that `holder` holds, for its men to go aboard and ashore: at its own, and in a time whose landings have rules (`Warfare.landings`) at a friend's in its wars
+ * (ROADMAP R572: Britain's army in Spain and Portugal came ashore at Lisbon, a friend's, and could never go aboard there).
+ */
+export const mayLie = (world: World, n: number, holder: number): boolean => holder === n || (holder !== 0 && world.warfare?.landings !== undefined && world.wars.sameSide(n, holder));
+
 const cellOfPlace = (world: World, id: number): number => Math.floor(world.formations.cols.y[id]!) * world.cells.w + Math.floor(world.formations.cols.x[id]!);
 
 /**
@@ -194,7 +200,7 @@ export function tryLanding(world: World, id: number, x: number, y: number, via =
   // At a port of its nation bombed shut (ROADMAP R21b): that is why, not "no port".
   let shut = false;
   world.ports.forEach((p, i) => {
-    if (water[i]! < 0 || world.cells.controller[p.cell] !== nation || !(near(world, here, p.cell, world.atSize(AT_PORT_CELLS)) || near(world, here, water[i]!, world.atSize(AT_PORT_CELLS)))) return;
+    if (water[i]! < 0 || !mayLie(world, nation, world.cells.controller[p.cell]!) || !(near(world, here, p.cell, world.atSize(AT_PORT_CELLS)) || near(world, here, water[i]!, world.atSize(AT_PORT_CELLS)))) return;
     if (portShut(world, i)) shut = true;
     else at.push(i);
   });
