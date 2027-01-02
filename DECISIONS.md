@@ -5,6 +5,14 @@ from AoC are tagged **[AoC-DEVIATION]**.
 
 ---
 
+## ADR-1493 · 2027-01-02 · accepted · The development server watches what its pages are made of (R593)
+- **What was so.** `npm run dev` watched every folder of the repo but `.git`, `node_modules`, `test-results` and `dist`: 967 folders, most of them `critic`, `docs` and `.cache`, of which nothing is on a page. To go through them took 23 seconds of the processor at each start.
+- **The cause of the two cores at rest.** A folder that is removed and made again at once, as tests and tools do with their own (`tests/helpers/checkpoint.ts` in `.cache`, the gate's tests, the benches), is a new folder to Windows, while the server's watch still holds the one that is gone; libuv tells of the removal, asks again, and is told of it again. Made once in `.cache/work`, such a folder gave 19,000 events a second and took 1.9 cores as long as it was there; removed for good, it was over within seconds, for only then does the watcher see it missing and lets go.
+- **Decision.** `vite.config.ts` names the folders at the root of the repo that no page is made of (`UNWATCHED`), and the server does not watch them: by their place at the root, not by their name, for the repo may lie under a folder called `tools`. What is left is `src`, `data`, `public` and the root's own files, 53 folders. No tool removes a folder there and makes it again.
+- **Weighed and left.** To let go of a watch that reports so (a plugin that listens to the raw events): it would hold for `src` too, where it never happens, and would stand on the watcher's inner workings.
+- **Measured.** The server as a whole, page and all, left alone for ten minutes: with no page open 0.64 s of processor time, with the title open 1.41 s, after a file of `src` was changed and put back 0.38 s, 0.001 to 0.002 of a core. With such a folder removed and made again beside it 0.72 s in 110 s, where it had been 1.9 cores. To look through what it watches takes 1.9 to 5.4 s of processor time at the start instead of 22.8.
+- **Tests.** `tests/unit/devServer.test.ts`: the server as the file sets it up watches `data`, `public` and `src` and no other folder (red without the line); a new folder at the root is so either named or watched on purpose. One minute and a quarter of gate: types, lint, 13 test files, the build.
+
 ## ADR-1485 · 2027-01-01 · accepted · Close in the drawn coast follows its outline: finer bits by the coast (R515; amends ADR-1365)
 
 - **Context.** The drawn coast is the half of a curve through the land mask's pixels (ADR-1365), and a pixel of the mask is 2.4 km wide at the equator. At 600 m/px that is four screen pixels: beside borders that are curves of the cells, the shore went in steps (critic run 103, R103-N3). Held against the outline the mask is made from, 70 to 74 % of the length of three whole coasts lay within a pixel of it. No smoother curve helps: what the mask has not, no curve can know.
