@@ -140,38 +140,50 @@ describe('the diorama: a battle', () => {
     for (const p of b.elements) for (const q of b.elements) if (p.id < q.id) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan((p.rule.radius + q.rule.radius) * 0.9);
   });
 
-  it.each(MAP_NAMES)('on %s the two AIs fight to an end, no one where it cannot be, and each side wins some', (name) => {
+  /** Who won the battle of `seed` on `name`: fought once, and judged as it goes. */
+  const won = new Map<string, 0 | 1>();
+  const fought = (name: (typeof MAP_NAMES)[number], seed: number): 0 | 1 => {
+    const known = won.get(`${name} ${seed}`);
+    if (known !== undefined) return known;
     const land = landOf(name);
-    const wins = [0, 0];
-    for (let seed = 1; seed <= 8; seed++) {
-      const b = newBattle(land, TAGS, BATTLE_GROUP, seed);
-      const men = [b.sides[0].men, b.sides[1].men];
-      let fired = 0;
-      let out = 0;
-      const wrong: string[] = [];
-      while (!b.over && b.hour < LIMIT) {
-        fight(b, 1, [0, 1], (events) => {
-          for (const ev of events) {
-            if (ev.type === 'fire') fired++;
-            if (ev.type === 'hit' && ev.out) out++;
-          }
-        });
-        if (wrong.length < 5) wrong.push(...misplaced(b, land).map((w) => `seed ${seed}, hour ${b.hour.toFixed(0)}: ${w}`));
-        for (const s of [0, 1] as const) {
-          expect(b.sides[s].men).toBeLessThanOrEqual(men[s]! + 1e-6);
-          men[s] = b.sides[s].men;
-          expect(b.sides[s].org).toBeGreaterThanOrEqual(0);
+    const b = newBattle(land, TAGS, BATTLE_GROUP, seed);
+    const men = [b.sides[0].men, b.sides[1].men];
+    let fired = 0;
+    let out = 0;
+    const wrong: string[] = [];
+    while (!b.over && b.hour < LIMIT) {
+      fight(b, 1, [0, 1], (events) => {
+        for (const ev of events) {
+          if (ev.type === 'fire') fired++;
+          if (ev.type === 'hit' && ev.out) out++;
         }
+      });
+      if (wrong.length < 5) wrong.push(...misplaced(b, land).map((w) => `seed ${seed}, hour ${b.hour.toFixed(0)}: ${w}`));
+      for (const s of [0, 1] as const) {
+        expect(b.sides[s].men).toBeLessThanOrEqual(men[s]! + 1e-6);
+        men[s] = b.sides[s].men;
+        expect(b.sides[s].org).toBeGreaterThanOrEqual(0);
       }
-      expect(wrong).toEqual([]);
-      expect(b.over, `seed ${seed}: over within ${LIMIT} hours`).not.toBeNull();
-      // Fought, not walked: shots, and balls knocked out; and not over before an order could be given.
-      expect(fired).toBeGreaterThan(50);
-      expect(out).toBeGreaterThan(0);
-      expect(b.over!.hour).toBeGreaterThan(40);
-      expect(b.sides[b.over!.winner === 0 ? 1 : 0].broke).toBe(true);
-      wins[b.over!.winner]!++;
     }
+    expect(wrong).toEqual([]);
+    expect(b.over, `seed ${seed}: over within ${LIMIT} hours`).not.toBeNull();
+    // Fought, not walked: shots, and balls knocked out; and not over before an order could be given.
+    expect(fired).toBeGreaterThan(50);
+    expect(out).toBeGreaterThan(0);
+    expect(b.over!.hour).toBeGreaterThan(40);
+    expect(b.sides[b.over!.winner === 0 ? 1 : 0].broke).toBe(true);
+    won.set(`${name} ${seed}`, b.over!.winner);
+    return b.over!.winner;
+  };
+  // A battle a case: eight in one came to the time that a test has (ROADMAP R591).
+  const EIGHT = [1, 2, 3, 4, 5, 6, 7, 8];
+  it.each(MAP_NAMES.flatMap((name) => EIGHT.map((seed) => [name, seed] as const)))('on %s the two AIs fight to an end, no one where it cannot be: battle %i', (name, seed) => {
+    expect([0, 1]).toContain(fought(name, seed));
+  });
+
+  it.each(MAP_NAMES)('on %s each side wins some of the eight', (name) => {
+    const wins = [0, 0];
+    for (const seed of EIGHT) wins[fought(name, seed)]!++;
     expect(wins[0]! + wins[1]!).toBe(8);
     expect(wins[0]).toBeGreaterThan(0);
     expect(wins[1]).toBeGreaterThan(0);
@@ -496,15 +508,15 @@ describe('the diorama: grenadiers, height, and a town held (ADR-1269)', () => {
     expect(late({ defender: 1, attack: ATTACK_GROUPS.ridge! }, true).over).toMatchObject({ winner: 1, reason: 'retreat' });
     expect(late({}, true).over).toMatchObject({ winner: 1, reason: 'retreat' });
     expect(late({}, false).over).toBeNull();
-    // Between the AIs a town held is fought until one of these: the attacker breaks, the holder has no ball left, the town is lost.
-    for (const seed of [1, 2, 3, 4]) {
-      const d = (seed % 2) as 0 | 1;
-      const t = newBattle(landOf('ridge', seed), TAGS, BATTLE_GROUP, seed, { defender: d, attack: ATTACK_GROUPS.ridge!, reserve: RESERVE_GROUP });
-      fight(t, LIMIT, [0, 1]);
-      expect(t.over, `seed ${seed}`).not.toBeNull();
-      if (t.over!.winner !== d) expect(['destroyed', 'town']).toContain(t.over!.reason);
-      else expect(t.over!.reason).not.toBe('town');
-    }
+  });
+
+  it.each([1, 2, 3, 4])('between the AIs a town held is fought until the attacker breaks, the holder has no ball left or the town is lost: battle %i', (seed) => {
+    const d = (seed % 2) as 0 | 1;
+    const t = newBattle(landOf('ridge', seed), TAGS, BATTLE_GROUP, seed, { defender: d, attack: ATTACK_GROUPS.ridge!, reserve: RESERVE_GROUP });
+    fight(t, LIMIT, [0, 1]);
+    expect(t.over).not.toBeNull();
+    if (t.over!.winner !== d) expect(['destroyed', 'town']).toContain(t.over!.reason);
+    else expect(t.over!.reason).not.toBe('town');
   });
 
   it("a holder's reserve comes once, from the hour it may, at its own edge, and marches to the town", () => {
@@ -652,14 +664,12 @@ describe('the diorama: weather, a pursuit, a line drawn (ADR-1270)', () => {
     expect(weigh('fog', 'artillery')).toBeCloseTo(weigh('clear', 'artillery'), 9);
   });
 
-  it.each(WEATHERS.filter((w) => w !== 'clear'))('in %s a battle between the AIs is fought to an end', (weather) => {
-    for (const map of MAP_NAMES) {
-      const land = landOf(map, 6);
-      const b = newBattle(land, TAGS, BATTLE_GROUP, 6, { weather });
-      fight(b, LIMIT, [0, 1]);
-      expect(b.over, `${map} in ${weather}`).not.toBeNull();
-      expect(misplaced(b, land)).toEqual([]);
-    }
+  it.each(WEATHERS.filter((w) => w !== 'clear').flatMap((weather) => MAP_NAMES.map((map) => [weather, map] as const)))('in %s a battle between the AIs is fought to an end on %s', (weather, map) => {
+    const land = landOf(map, 6);
+    const b = newBattle(land, TAGS, BATTLE_GROUP, 6, { weather });
+    fight(b, LIMIT, [0, 1]);
+    expect(b.over).not.toBeNull();
+    expect(misplaced(b, land)).toEqual([]);
   });
 
   it('a pursuit: the winner fires on and takes orders until the beaten are off the field or out; without one no shot is fired after the end', () => {
@@ -1249,32 +1259,43 @@ describe('the diorama: a landing on a coast (ADR-1275)', () => {
     expect(newBattle(landOf('ridge', 1), ['FRA', 'GER'], BATTLE_GROUP, 1, { ...plan, landing: landingOf('ridge', 1) }).landing).toBeNull();
   });
 
-  it('landings are fought to an end, from either sea, and neither the landing nor the holder always wins', () => {
-    const won = [0, 0];
-    for (let seed = 1; seed <= 6; seed++) {
-      const defender = (seed % 2) as 0 | 1;
-      const b = newBattle(landOf('coast', seed, defender === 0), ['FRA', 'GER'], BATTLE_GROUP, seed, {
-        defender, attack: ATTACK_GROUPS.coast!, reserve: RESERVE_GROUP, landing: landingOf('coast', defender),
-      });
-      const land = b.land;
-      const wrong: string[] = [];
-      while (!b.over && b.hour < LIMIT_HOURS + 2) {
-        fight(b, 4, [0, 1]);
-        if (wrong.length < 5) wrong.push(...misplaced(b, land).map((w) => `seed ${seed}, hour ${b.hour.toFixed(0)}: ${w}`));
-      }
-      // The beaten leave or stand where they may: no one is left in the sea, whoever lost.
-      const loser = b.over!.winner === 0 ? 1 : 0;
-      for (let h = 0; h < 120 && living(b, loser).some((e) => !e.fled); h++) stepBattle(b, 1);
-      wrong.push(...misplaced(b, land).map((w) => `seed ${seed}, after: ${w}`));
-      for (const e of living(b, loser)) expect(e.fled, `seed ${seed}: ball ${e.id} of the beaten`).toBe(true);
-      expect(wrong).toEqual([]);
-      expect(b.over, `seed ${seed}`).not.toBeNull();
-      expect(b.over!.winner, `seed ${seed}`).not.toBeNull();
-      won[b.over!.winner === defender ? 0 : 1]!++;
+  /** Who won the landing of `seed`, the holder or who came: fought once, and judged as it goes. */
+  const landed = new Map<number, 'the holder' | 'the landing'>();
+  const foughtAshore = (seed: number): 'the holder' | 'the landing' => {
+    const known = landed.get(seed);
+    if (known !== undefined) return known;
+    const defender = (seed % 2) as 0 | 1;
+    const b = newBattle(landOf('coast', seed, defender === 0), ['FRA', 'GER'], BATTLE_GROUP, seed, {
+      defender, attack: ATTACK_GROUPS.coast!, reserve: RESERVE_GROUP, landing: landingOf('coast', defender),
+    });
+    const land = b.land;
+    const wrong: string[] = [];
+    while (!b.over && b.hour < LIMIT_HOURS + 2) {
+      fight(b, 4, [0, 1]);
+      if (wrong.length < 5) wrong.push(...misplaced(b, land).map((w) => `seed ${seed}, hour ${b.hour.toFixed(0)}: ${w}`));
     }
-    expect(won[0], 'the holder').toBeGreaterThan(0);
-    expect(won[1], 'the landing').toBeGreaterThan(0);
-  }, 300_000);
+    // The beaten leave or stand where they may: no one is left in the sea, whoever lost.
+    const loser = b.over!.winner === 0 ? 1 : 0;
+    for (let h = 0; h < 120 && living(b, loser).some((e) => !e.fled); h++) stepBattle(b, 1);
+    wrong.push(...misplaced(b, land).map((w) => `seed ${seed}, after: ${w}`));
+    for (const e of living(b, loser)) expect(e.fled, `seed ${seed}: ball ${e.id} of the beaten`).toBe(true);
+    expect(wrong).toEqual([]);
+    expect(b.over, `seed ${seed}`).not.toBeNull();
+    expect(b.over!.winner, `seed ${seed}`).not.toBeNull();
+    const who = b.over!.winner === defender ? 'the holder' : 'the landing';
+    landed.set(seed, who);
+    return who;
+  };
+  const SIX = [1, 2, 3, 4, 5, 6];
+  it.each(SIX)('a landing is fought to an end, from either sea, and nobody is left in the water: battle %i', (seed) => {
+    expect(['the holder', 'the landing']).toContain(foughtAshore(seed));
+  });
+
+  it('neither the landing nor the holder always wins', () => {
+    const won = SIX.map(foughtAshore);
+    expect(won).toContain('the holder');
+    expect(won).toContain('the landing');
+  });
 });
 
 describe('the diorama: the game\'s forces (ADR-1276)', () => {
