@@ -138,6 +138,21 @@ export function ActionsTab({ nation, nations, wars, templates, onCommand, wings,
           ))}
         </div>
       ) : null}
+      {nation.leave !== undefined ? (
+        <div class="act-part act-part-footing" data-testid="act-footing">
+          <div class="panel-sub">{t('act.footing')}</div>
+          <div class="act-front-orders" role="group" aria-label={t('act.footing')}>
+            {([['war', false], ['peace', true]] as const).map(([key, peace]) => (
+              <button key={key} type="button" class={(nation.standsDown === true) === peace ? 'god-btn active' : 'god-btn'} aria-pressed={(nation.standsDown === true) === peace} data-testid={`act-footing-${key}`} onClick={() => onCommand({ kind: 'setFooting', nation: n, peace })}>
+                {t(`act.footing.${key}`)}
+              </button>
+            ))}
+          </div>
+          <div class="panel-note" data-testid="act-footing-note">
+            {nation.standsDown ? t(nation.leave > 0 ? 'act.footing.away' : 'act.footing.peaceNote', { n: num(nation.leave) }) : t('act.footing.warNote')}
+          </div>
+        </div>
+      ) : null}
       {/* Three parts, in this order on a phone upright; on its side diplomacy and the wars take the left column, the
           assist and the air the right, so a war's row and its reason stand at the top (ROADMAP R58d). */}
       {assist ? (
@@ -375,7 +390,8 @@ export function BuildTab({ nation, templates, day, onCommand }: BuildTabProps) {
           // Its own price and days (ROADMAP R16b): industry and build speed of its traits.
           const gold = priceWith(nation.traits, tp.gold);
           const days = daysWith(nation.traits, tp.days);
-          const affordable = nation.gold >= gold && nation.manpower >= tp.manpower;
+          // (Who is on leave from the army it has is not taken for another formation: ROADMAP R589.)
+          const affordable = nation.gold >= gold && nation.manpower - (nation.leave ?? 0) >= tp.manpower;
           // The sim refuses a template whose techs the nation does not know (PLAN 3.1a), a fleet of a
           // nation with no port (PLAN 4.2e), and a wing of one with no airbase with room for it (PLAN 5.8s1).
           const known = (nation.techs[0] & tp.techs[0]) >>> 0 === tp.techs[0] && (nation.techs[1] & tp.techs[1]) >>> 0 === tp.techs[1];

@@ -32,6 +32,7 @@
  * (`leaveLand`), `NationEliminated` is emitted.
  */
 import { EventKind } from '../../shared/events';
+import { endLeave } from '../footing';
 import { nearestCellWhere } from '../data/ownership';
 import type { War } from '../wars';
 import { FlipCause, navOf, type World } from '../world';
@@ -480,6 +481,7 @@ export function eliminateNation(world: World, n: number): void {
   if (nc.living[n] !== 1) return;
   nc.living[n] = 0;
   nc.revivalAt[n] = world.tick + REVIVAL_COOLDOWN; // PLAN 1.20: no revival before the cooldown
+  endLeave(world, n);
   world.formations.forEach((id) => {
     if (world.formations.cols.nation[id] === n) destroyFormation(world, id);
   });

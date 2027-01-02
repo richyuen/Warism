@@ -218,6 +218,14 @@ export function applyCommand(world: World, cmd: Command, intervene?: () => void)
       if (!why) world.nations.cols.suppression[cmd.nation] = Math.max(0, Math.min(1, cmd.level));
       return why;
     }
+    case 'setFooting': {
+      const why = whyNoNation(world, cmd.nation);
+      if (why) return why;
+      if (!world.warfare?.footing || world.standsDown.has(cmd.nation) === cmd.peace) return Refusal.NoEffect;
+      if (cmd.peace) world.standsDown.add(cmd.nation);
+      else world.standsDown.delete(cmd.nation);
+      return Refusal.None;
+    }
     case 'grantBuff': {
       if (!(cmd.hours > 0)) return Refusal.NoEffect;
       const b = world.buffs.add({ targetKind: cmd.targetKind, target: cmd.target, kind: cmd.buff, magnitude: cmd.magnitude, expiresTick: world.tick + Math.ceil(cmd.hours), nameKey: cmd.nameKey });

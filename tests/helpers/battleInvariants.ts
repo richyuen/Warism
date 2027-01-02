@@ -39,7 +39,9 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //   quiet    no war between states goes on in which for the file's `peace.still` days nobody of the one side is in a fight with the other, besieges it or takes land of it, but one that one
 //            of the file's `war.holds` leads, and one that is to last to its day (`War.stands`) until then (ROADMAP R544); for games nobody plays (a player's troopships in the yards hold one open);
 //   border   nobody of a nation at war is halted on the march to a border where it prepares another war, or one is prepared on it, though it is not there, fights nobody and that war
-//            is not given up, nor it in another war than one of years, a revolt of its own among them, which ends that with the day; nor is it called from there to a place more than CALLED cells off, but against an enemy within GATES cells of its capital; nor TURNS times to any
+//            is not given up, nor it in another war than one of years, a revolt of its own among them, which ends that with the day; nor is it called from there to a place more than CALLED cells off, but against an enemy within GATES cells of its capital, for land that
+//            an enemy holds there, or back toward that capital, BACK cells at the most or to the capital itself, as an army goes before an enemy beside it that is too strong (`backFrom`: one in Andalusia, before a Spanish one of twice its might);
+//            nor TURNS times to any
 //            (ROADMAP R561);
 //   shut     no army of an AI's, SHUT.army formations or more, has the share SHUT.share of itself and more than SHUT.corps formations stand for SHUT.days days, none of them on the way home, where
 //            no way leads to its nation's capital, on the same landmass, nor to an enemy, nor to the border of a war that is prepared (on it: told of), while one does from the capital: but where that is of its
@@ -58,6 +60,7 @@ const IDLE = { days: 30, least: 3, about: 26, near: 10 };
 /** Of `border`: how often one is turned from the way to a border to another place before it is said; and, in cells of the default size, how far off a place is that it is not called to at all, and an enemy from its capital for whom it is. */
 const TURNS = 3;
 const CALLED = 16;
+const BACK = 21;
 const GATES = 10;
 
 /** Of `shut`: the formations of the army, the share of it and the formations that it takes, the days, and how many from one look to the next. */
@@ -172,8 +175,11 @@ export class BattleBook {
         const now = f.targetCell[id]!;
         const key = `${massing} ${w.massing.get(massing!)!.since} ${id}`;
         this.turned.set(key, (this.turned.get(key) ?? 0) + 1);
-        const far = cellDist(w, f.x[id]!, f.y[id]!, (now % w.cells.w) + 0.5, Math.floor(now / w.cells.w) + 0.5) > w.atSize(CALLED);
-        if (far && !this.threatened(w, n)) out.push(`border: a formation of ${this.tag(n)}'s was called to a place far off on its way to ${said}`);
+        const [x, y] = [(now % w.cells.w) + 0.5, Math.floor(now / w.cells.w) + 0.5];
+        const { capitalX, capitalY } = w.nations.cols;
+        const [far, left, was] = [cellDist(w, f.x[id]!, f.y[id]!, x, y), cellDist(w, x, y, capitalX[n]!, capitalY[n]!), cellDist(w, f.x[id]!, f.y[id]!, capitalX[n]!, capitalY[n]!)];
+        const home = now === capitalCell(w, n) || (far <= w.atSize(BACK) && left < was) || (w.wars.atWar(n, w.cells.controller[now]!) && left <= w.atSize(GATES + 1));
+        if (!home && far > w.atSize(CALLED) && !this.threatened(w, n)) out.push(`border: a formation of ${this.tag(n)}'s was called to a place far off on its way to ${said}`);
         else if (this.turned.get(key) === TURNS) out.push(`border: a formation of ${this.tag(n)}'s was turned round ${TURNS} times on its way to ${said}`);
       }
     }

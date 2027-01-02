@@ -35,6 +35,8 @@ export class Warfare {
   readonly toll: ReadonlyMap<number, number>;
   /** The share of its men a land formation of a nation at war is refilled by a month for no gold in its own country (the file's `muster`, ROADMAP R536). */
   readonly muster: number;
+  /** How an army stands in peace (the file's `footing`, ROADMAP R589, `footing.ts`). */
+  readonly footing: WarfareFile['footing'];
   /** The chance a week that a state of aggression 100 declares the war it has chosen. */
   readonly declares: number;
   /** The strength of its side for each of the other's at which a state goes to war (`oddsOf`). */
@@ -42,6 +44,8 @@ export class Warfare {
   /** By nation, the share of another's men that its pool grows by (the file's `recruits`); 1 for those not in it. */
   private readonly recruits = new Map<number, number>();
   private readonly neutral: ReadonlySet<number>;
+  /** By nation, what its army costs in peace of what it cost as the game began, where that is not the file's `footing.starts`. */
+  private readonly stays = new Map<number, number>();
   /** Whose vassal each nation is as the scenario starts. */
   private readonly lords: ReadonlyMap<number, number>;
   /** By nation, the provinces its state wants of others, with the years within which it takes them up (the file's `aims`). */
@@ -68,6 +72,8 @@ export class Warfare {
     this.toll = new Map(Object.entries(file.toll ?? {}).map(([tag, share]) => [nations.get(tag) ?? 0, share]));
     this.lords = new Map(defs.flatMap((d) => (d.overlord ? [[nations.get(d.tag) ?? 0, nations.get(d.overlord.tag) ?? 0] as const] : [])));
     this.muster = file.muster ?? 0;
+    this.footing = file.footing;
+    for (const [tag, part] of Object.entries(file.footing?.stays ?? {})) this.stays.set(nations.get(tag) ?? 0, part);
     for (const [tag, share] of Object.entries(file.recruits ?? {})) this.recruits.set(nations.get(tag) ?? 0, share);
     this.declares = file.declares;
     this.odds = file.odds;
@@ -83,6 +89,11 @@ export class Warfare {
         }),
       );
     }
+  }
+
+  /** What nation `n`'s army costs in peace of what it cost as the game began (the file's `footing`, ROADMAP R589); all of it where there is none. */
+  startsOf(n: number): number {
+    return this.stays.get(n) ?? this.footing?.starts ?? 1;
   }
 
   /**

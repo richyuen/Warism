@@ -35,6 +35,7 @@
   },
   "risen": { "home": 0.5, "levy": 0.2 },
   "vassals": { "bound": 60, "drift": 0.05, "loosened": 40 },
+  "footing": { "after": 3, "month": 0.1, "least": 0.25, "class": 0.25, "days": 28, "starts": 1, "share": 0.2 },
   "declares": 0.08,
   "odds": 1.25,
   "neutrals": ["SWI", "BEL"],

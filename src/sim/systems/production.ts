@@ -115,6 +115,11 @@ export function trainDaysFor(world: World, n: number, days: number): number {
   return daysWith(world.nations.cols.traits[n] ?? 0, days);
 }
 
+/** The men a new formation of nation `n`'s may take: those of its pool who are not on leave from the ones it has (`World.footing`, ROADMAP R589). */
+export function freeMen(world: World, n: number): number {
+  return world.nations.cols.manpower[n]! - (world.footing.get(n)?.leave ?? 0);
+}
+
 /** Applies a queue order; returns the production row id, or 0 when rejected. */
 export function queueFormation(world: World, nation: number, template: number): number {
   const rule = world.rules?.templates[template];
@@ -126,7 +131,7 @@ export function queueFormation(world: World, nation: number, template: number): 
       (rule.domain === Domain.sea && world.nations.has(nation) && shipyard(world, nation) >= 0) ||
       (rule.domain === Domain.air && world.nations.has(nation) && airfield(world, nation, template) >= 0));
   const price = rule && world.nations.has(nation) ? priceFor(world, nation, rule.gold) : Infinity;
-  if (!rule || !ok || !world.nations.has(nation) || nc.living[nation] !== 1 || nc.gold[nation]! < price || nc.manpower[nation]! < rule.manpower || !knowsTechs(world, nation, rule.techs)) {
+  if (!rule || !ok || !world.nations.has(nation) || nc.living[nation] !== 1 || nc.gold[nation]! < price || freeMen(world, nation) < rule.manpower || !knowsTechs(world, nation, rule.techs)) {
     world.out.emit(world.tick, EventKind.ProductionRejected, template, nation, NaN, NaN);
     return 0;
   }
@@ -149,7 +154,7 @@ export function queueFormation(world: World, nation: number, template: number): 
 export function levyFormation(world: World, nation: number, template: number): number {
   const rule = world.rules?.templates[template];
   const nc = world.nations.cols;
-  if (!rule || rule.domain !== Domain.land || !world.nations.has(nation) || nc.living[nation] !== 1 || nc.manpower[nation]! < rule.manpower || !knowsTechs(world, nation, rule.techs)) return 0;
+  if (!rule || rule.domain !== Domain.land || !world.nations.has(nation) || nc.living[nation] !== 1 || freeMen(world, nation) < rule.manpower || !knowsTechs(world, nation, rule.techs)) return 0;
   nc.manpower[nation] = nc.manpower[nation]! - rule.manpower;
   const p = world.production;
   const id = p.create();

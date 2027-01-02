@@ -38,6 +38,7 @@ import type { Risings } from './risings';
 import type { Fortresses, Siege } from './fortresses';
 import type { Pledges } from './pledges';
 import type { Unions, UnionState } from './unions';
+import type { Footing } from './footing';
 import type { Warfare } from './warfare';
 import type { Track } from './track';
 import { Wars } from './wars';
@@ -548,6 +549,9 @@ class WorldCore implements Stateful {
       // The warheads (PLAN 6.1b): [nation, stock, paid] each, only while there is one.
       // Each nation's wings at the start (PLAN 7.113a): [nation, wings] each, only while there is one.
       ...(w.airStart.size === 0 ? [] : [{ name: 'world.airStart', dtype: 'f64' as const, data: Float64Array.from([...w.airStart].sort((a, b) => a[0] - b[0]).flat()) }]),
+      ...(w.standsDown.size === 0 ? [] : [{ name: 'world.standsDown', dtype: 'u32' as const, data: Uint32Array.from([...w.standsDown].sort((a, b) => a - b)) }]),
+      // Each nation's footing of peace (ROADMAP R589): [nation, share of its income, men on leave, those as it called them up] each, by nation, only while there is one.
+      ...(w.footing.size === 0 ? [] : [{ name: 'world.footing', dtype: 'f64' as const, data: Float64Array.from([...w.footing].sort((a, b) => a[0] - b[0]).flatMap(([n, x]) => [n, x.share, x.leave, x.called])) }]),
       ...(w.warheads.size === 0 ? [] : [{ name: 'world.warheads', dtype: 'f64' as const, data: Float64Array.from([...w.warheads].sort((a, b) => a[0] - b[0]).flatMap(([n, h]) => [n, h.stock, h.paid])) }]),
       // Each nation's air totals (PLAN 5.11b): [nation, lost, bombed] each, only while there is one.
       ...(w.airTotals.size === 0 ? [] : [{ name: 'world.airTotals', dtype: 'f64' as const, data: Float64Array.from([...w.airTotals].sort((a, b) => a[0] - b[0]).flatMap(([n, t]) => [n, t.lost, t.bombed])) }]),
@@ -770,6 +774,10 @@ class WorldCore implements Stateful {
     w.airStart = new Map();
     const starts = sections.find((s) => s.name === 'world.airStart')?.data as Float64Array | undefined;
     for (let at = 0; starts && at + 2 <= starts.length; at += 2) w.airStart.set(starts[at]!, starts[at + 1]!);
+    w.standsDown = new Set((sections.find((s) => s.name === 'world.standsDown')?.data as Uint32Array | undefined) ?? []);
+    const footing = sections.find((s) => s.name === 'world.footing')?.data as Float64Array | undefined;
+    w.footing = new Map();
+    for (let at = 0; footing && at + 4 <= footing.length; at += 4) w.footing.set(footing[at]!, { share: footing[at + 1]!, leave: footing[at + 2]!, called: footing[at + 3]! });
     w.warheads = new Map();
     const heads = sections.find((s) => s.name === 'world.warheads')?.data as Float64Array | undefined;
     for (let at = 0; heads && at + 3 <= heads.length; at += 3) w.warheads.set(heads[at]!, { stock: heads[at + 1]!, paid: heads[at + 2]! });
@@ -1548,6 +1556,10 @@ export class World {
    * empty (a save from before has none).
    */
   airStart = new Map<number, number>();
+  /** Each nation's footing in peace and its men on leave (ROADMAP R589, `footing.ts`): state, a section of its own saved while not empty; empty in a world without `Warfare.footing`. */
+  footing = new Map<number, Footing>();
+  /** The nations whose player has put the army on a footing of peace (ROADMAP R589): state, a section of its own saved while not empty. */
+  standsDown = new Set<number>();
   /** Each nation's warheads and the gold paid toward the next (PLAN 6.1b, `nuclearSystem`): state, a section of its own saved while not empty. */
   warheads = new Map<number, { stock: number; paid: number }>();
   /** The warheads in flight (PLAN 6.2, `nuclearSystem`), and the id the next launch takes: state, a section of its own saved while there is one. */

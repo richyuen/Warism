@@ -135,8 +135,9 @@ import { SUPPRESSION_COST } from '../systems/revolts';
 import { duesOf } from '../systems/settlement';
 import { frontierOf } from '../systems/territory';
 import { neighbours4 } from '../nav/grid';
-import { airfield, levyFormation, queueFormation, refillable, refillFormation, shipyard } from '../systems/production';
+import { airfield, freeMen, levyFormation, queueFormation, refillable, refillFormation, shipyard } from '../systems/production';
 import { freeDecks, liveCarriers, manDecks } from '../systems/air';
+import { awaitsMen, callUp, fillOf, goHome, keptMen, leaveOf, shareOf, startFooting, takeClass } from '../footing';
 import { foldHollow } from './hollow';
 import { homeByLand, neighbourMap, PACIFIST_BELOW, seaPowers, strengths } from './strategic';
 import { transportRoom } from '../systems/amphibious';
@@ -216,7 +217,7 @@ function levy(world: World, n: number, cadre: number, u: number, balance: number
   const rule = world.rules?.templates[cadre];
   if (!rule) return 0;
   let k = 0;
-  while (k < LEVY_MONTH && world.nations.cols.manpower[n]! >= rule.manpower && balance - (k + 1) * u > need && levyFormation(world, n, cadre) !== 0) k++;
+  while (k < LEVY_MONTH && freeMen(world, n) >= rule.manpower && balance - (k + 1) * u > need && levyFormation(world, n, cadre) !== 0) k++;
   return k;
 }
 export const POOR_INCOME = 20;
@@ -288,6 +289,22 @@ export function startAir(world: World): void {
   }
 }
 
+/** Sets each nation's footing in peace (`world.footing`, ROADMAP R589): what share of its income its army costs as the world is made. */
+export function startPeace(world: World): void {
+  const tables = world.rules?.tables;
+  if (!tables || !world.warfare?.footing) return;
+  const f = world.formations.cols;
+  const upkeep = new Map<number, number>();
+  world.formations.forEach((id) => {
+    const full = tables.templateStrength[f.template[id]!] ?? 0;
+    if (full <= 0 || world.isFleet(id) || world.isWing(id)) return;
+    const n = f.nation[id]!;
+    upkeep.set(n, (upkeep.get(n) ?? 0) + (UPKEEP_SCALE * (tables.templateUpkeep[f.template[id]!] ?? 0) * f.strength[id]!) / full);
+  });
+  const acc = monthlyAccounts(world, tables);
+  startFooting(world, upkeep, (n) => budgetOf(world, n, acc).income);
+}
+
 /**
  * The share of its income a nation keeps its navy's upkeep near (PLAN 4.6e1): it builds below it (the
  * upkeep of its armed fleets, PLAN 7.46b1) and lays up above it when short (the upkeep of all its fleets).
@@ -311,6 +328,8 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
   return function economicAiSystem(world: World): void {
     // Daily, before the month: hollow divisions folded into their neighbours or sent home (PLAN 7.116a, ADR-701).
     foldHollow(world, DISBAND_MANPOWER);
+    // And who is at war or near one has its men on leave back (ROADMAP R589).
+    callUp(world);
     if (!isMonthStart(world.startDay, world.tick)) return;
     const nc = world.nations.cols;
     if (!world.settings.aiEnabled && !world.rules) return;
@@ -411,15 +430,19 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
      * price of the next order, PLAN 7.3e3). At war while the historical track steers, and the army's
      * upkeep is under its peacetime share, it keeps WAR_RESERVE_MONTHS, as the army's orders do
      * (ROADMAP R257b, ADR-1189). In a time that calls men up (`Warfare.muster`, ROADMAP R536) that share of a formation's men costs a nation at war
-     * no gold, however empty its treasury, where the formation stands in its own country: France, a million men in its pool, had 111,000 under arms in August 1813. Returns what is left.
+     * no gold, however empty its treasury, where the formation stands in its own country: France, a million men in its pool, had 111,000 under arms in August 1813. On a footing of peace (`fill` under 1, ROADMAP R589)
+     * none is brought above the part of its men that it keeps (`keptMen`), and none that waits for its men to come back from leave is sent others (`awaitsMen`); and `cap` is then what the army costs in peace, where that is more than the
+     * AI's share for one (`inPeace`): else a beaten army never came back to it. Returns what is left.
      */
-    const refill = (n: number, income: number, need: number, balance: number, upkeep: number, cap: number, keep = 0): { balance: number; upkeep: number } => {
+    const refill = (n: number, income: number, need: number, balance: number, upkeep: number, cap: number, keep = 0, fill = 1): { balance: number; upkeep: number } => {
       const fights = world.wars.list.some((w) => w.sides[0].includes(n) || w.sides[1].includes(n));
       const short = world.steered && fights ? peaceShare(nc.aggression[n]!) * income : 0;
       const called = fights ? (world.warfare?.muster ?? 0) : 0;
       for (const id of own.get(n) ?? []) {
-        if (upkeep >= cap || nc.manpower[n]! < 1) break;
-        if (!refillable(world, id)) continue;
+        // (Nor those on leave in a peace; in a war a formation abroad may have them, that waits for its own no more.)
+        const pool = fights ? nc.manpower[n]! : freeMen(world, n);
+        if (upkeep >= cap || pool < 1) break;
+        if (!refillable(world, id) || awaitsMen(world, id)) continue;
         const t = f.template[id]!;
         const rule = world.rules!.templates[t]!;
         const perMan = rule.gold / rule.manpower;
@@ -429,7 +452,8 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
         const byGold = perMan > 0 ? (nc.gold[n]! - reserve - keep) / perMan : Infinity;
         const byUpkeep = upkeepPerMan > 0 ? Math.min(balance - need, cap - upkeep) / upkeepPerMan : Infinity;
         const free = called > 0 && world.cells.owner[Math.floor(f.y[id]!) * world.cells.w + Math.floor(f.x[id]!)] === n ? called * rule.manpower : 0;
-        const men = Math.min(REFILL_MONTH * rule.manpower, nc.manpower[n]!, free > 0 ? Math.max(0, byGold) + free : byGold, byUpkeep);
+        const kept = fill < 1 ? keptMen(world, id, fill) - f.strength[id]! : Infinity;
+        const men = Math.min(REFILL_MONTH * rule.manpower, pool, free > 0 ? Math.max(0, byGold) + free : byGold, byUpkeep, kept);
         if (!(men >= 1)) continue;
         const got = refillFormation(world, id, men);
         if (got === 0) continue;
@@ -456,6 +480,20 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
       // A nation without AI: the research budget alone, which is a rule and not a choice (step 4).
       const atWar = world.wars.list.some((w) => w.sides[0].includes(n) || w.sides[1].includes(n));
       const peace = peaceShare(nc.aggression[n]!) * income;
+      // 0. After a war the men go home (ROADMAP R589; the player's too, on a footing of peace): what its army costs at full strength, the part of it that stays with the colours, and what those who went this month cost.
+      const full = world.footing.has(n) || world.warfare?.footing ? (own.get(n) ?? []).reduce((s, id) => s + upkeepOfTemplate(f.template[id]!), 0) : 0;
+      const fill = full > 0 ? fillOf(world, n, income, full) : 1;
+      if (fill < 1 && goHome(world, n, own.get(n) ?? [], fill) > 0) {
+        const now = (own.get(n) ?? []).reduce((s, id) => s + upkeepOf(world, id), 0);
+        balance += (army.get(n) ?? 0) - now;
+        army.set(n, now);
+      }
+      /** What the refills of a peace bring its army up to, by what it costs (ROADMAP R589). */
+      const inPeace = world.warfare?.footing ? Math.max(peace, shareOf(world, n) * income) : peace;
+      /** A month's recruits of a peace, trained and sent home on leave (`takeClass`), out of what its treasury has over the reserve and `keep`. */
+      const recruits = (keep = 0): void => {
+        if (fill < 1) nc.gold[n] = nc.gold[n]! - takeClass(world, n, own.get(n) ?? [], nc.gold[n]! - RESERVE_MONTHS * income - keep);
+      };
       // A nation without AI: the research budget and the refills alone, which are rules and not
       // choices (steps 4 and 3a).
       // The economy's layer of the AI (ADR-759): for the nation played, while its box is ticked.
@@ -463,9 +501,13 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
         if (!world.rules) return;
         nc.research[n] = budgetFor(world, n, income, balance, need, RUNWAY_MONTHS, men);
         balance -= nc.research[n]! * DAYS_PER_MONTH + (training.get(n) ?? 0);
-        refill(n, income, need, balance, (army.get(n) ?? 0) + (training.get(n) ?? 0), atWar ? ARMY_SHARE_WAR * income : peace);
+        refill(n, income, need, balance, (army.get(n) ?? 0) + (training.get(n) ?? 0), atWar ? ARMY_SHARE_WAR * income : inPeace, 0, fill);
+        recruits();
         return;
       }
+      /** The upkeep of those on leave, whom a war brings back: the army's orders count them as it stands with them. */
+      const onLeave = leaveOf(world, n);
+      const away = onLeave > 0 ? Math.max(0, full - (army.get(n) ?? 0)) : 0;
       // 1. Disband while the books do not balance and the treasury cannot carry what is short:
       // first the fleets that stand, the dearest first, while the navy is over its share (PLAN
       // 4.6e1: laid up, their crews home), then the army.
@@ -528,7 +570,7 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
         // RUNWAY_MONTHS. A great power runs a deficit (seed 1's Soviet Union, −179 a month on 7,000
         // gold in 1938), and no wing passed the balance's test of the others.
         const left = nc.gold[n]! - rule.gold;
-        if (left >= DELIVERY_RESERVE_MONTHS * income && left >= RUNWAY_MONTHS * Math.max(0, need - (balance - u)) && nc.manpower[n]! >= rule.manpower && queueFormation(world, n, carrier) !== 0) {
+        if (left >= DELIVERY_RESERVE_MONTHS * income && left >= RUNWAY_MONTHS * Math.max(0, need - (balance - u)) && freeMen(world, n) >= rule.manpower && queueFormation(world, n, carrier) !== 0) {
           nc.builds[n] = nc.builds[n]! + 1;
           balance -= u;
         }
@@ -554,7 +596,7 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
         const rule = world.rules.templates[t]!;
         const u = upkeepOfTemplate(t);
         const left = nc.gold[n]! - rule.gold;
-        if (left >= DELIVERY_RESERVE_MONTHS * income && left >= RUNWAY_MONTHS * Math.max(0, need - (balance - u)) && nc.manpower[n]! >= rule.manpower && queueFormation(world, n, t) !== 0) {
+        if (left >= DELIVERY_RESERVE_MONTHS * income && left >= RUNWAY_MONTHS * Math.max(0, need - (balance - u)) && freeMen(world, n) >= rule.manpower && queueFormation(world, n, t) !== 0) {
           nc.builds[n] = nc.builds[n]! + 1;
           balance -= u;
           shipsPending.set(n, (shipsPending.get(n) ?? 0) + 1);
@@ -588,7 +630,7 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
       // 3. Build.
       const slots = Math.min(MAX_PARALLEL, 1 + Math.floor(income / PARALLEL_INCOME) + (outnumbered.has(n) ? OUTNUMBERED_SLOTS : 0));
       // The orders in training count as army already, and against the balance.
-      let upkeep = (army.get(n) ?? 0) + (training.get(n) ?? 0);
+      let upkeep = (army.get(n) ?? 0) + (training.get(n) ?? 0) + away;
       let inTanks = tanks.get(n) ?? 0;
       balance -= training.get(n) ?? 0;
       // The army's orders first; what they leave may pay for refills, and then for a fleet.
@@ -627,7 +669,7 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
           if (balance - newUpkeep <= need) return;
           // It saves for a warship: an order only with the warship's price left over the reserve.
           if (shipPrice > 0 && (saves || upkeep >= peace) && nc.gold[n]! - rule.gold < shipPrice + RESERVE_MONTHS * income) return;
-          if (nc.gold[n]! < rule.gold + reserve || nc.manpower[n]! < rule.manpower) return;
+          if (nc.gold[n]! < rule.gold + reserve || freeMen(world, n) < rule.manpower) return;
           if (queueFormation(world, n, t) === 0) return;
           nc.builds[n] = nc.builds[n]! + 1;
           ordered++;
@@ -654,7 +696,12 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
       const cap = atWar ? ARMY_SHARE_WAR * income : peace;
       // And the warship's price while it saves for one (ADR-557), at war too (ADR-575).
       const keep = Math.max(!atWar && (pending.get(n) ?? 0) + ordered === 0 && slots > 0 && upkeep < cap ? nextOrderPrice(world, n, income, mix) : 0, shipPrice > 0 && (saves || upkeep >= peace) ? shipPrice : 0);
-      ({ balance, upkeep } = refill(n, income, need, balance, upkeep, cap, keep));
+      // On a footing of peace (ROADMAP R589) the refills go by what the army costs, those on leave apart: they bring nobody above the part he keeps. So far they come before the price of another formation or a ship:
+      // Brunswick, three years of its income in hand, saved up for a brigade and left its only one at 718 men of 3,170.
+      const after = refill(n, income, need, balance, upkeep - away, atWar ? cap : inPeace, !atWar && world.warfare?.footing ? 0 : keep, fill);
+      recruits(keep);
+      balance = after.balance;
+      upkeep = after.upkeep + away;
       // 3b. A fleet (PLAN 4.6e1), with what the army's orders left: one at a time, while the
       // armed navy is under its share of the income (PLAN 7.46b1, ADR-574: its submarines and
       // transports are not of the battle line it builds).
@@ -669,7 +716,7 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
         const rule = rules.templates[fleet]!;
         const given = fleet === iron ? wood : undefined;
         const u = upkeepOfTemplate(fleet) - (given === undefined ? 0 : upkeepOf(world, given));
-        if (balance - u > need && nc.gold[n]! >= rule.gold + RESERVE_MONTHS * income && nc.manpower[n]! >= rule.manpower && queueFormation(world, n, fleet) !== 0) {
+        if (balance - u > need && nc.gold[n]! >= rule.gold + RESERVE_MONTHS * income && freeMen(world, n) >= rule.manpower && queueFormation(world, n, fleet) !== 0) {
           nc.builds[n] = nc.builds[n]! + 1;
           balance -= u;
           if (given !== undefined) {
@@ -692,7 +739,7 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
         const reserve = (atWar ? WAR_RESERVE_MONTHS : RESERVE_MONTHS) * income;
         for (const fl of fleets.get(n) ?? []) {
           if (freeDecks(world, fl) === 0) continue;
-          if (!(balance - u > need && nc.gold[n]! >= deckRule.gold + reserve && nc.manpower[n]! >= deckRule.manpower)) break;
+          if (!(balance - u > need && nc.gold[n]! >= deckRule.gold + reserve && freeMen(world, n) >= deckRule.manpower)) break;
           if (manDecks(world, fl, 1).length === 0) break;
           nc.gold[n] = nc.gold[n]! - deckRule.gold;
           nc.manpower[n] = nc.manpower[n]! - deckRule.manpower;
@@ -722,7 +769,7 @@ export function economicAi(tables: EconomyTables, mix: BuildMix): (world: World)
           const u = upkeepOfTemplate(wing);
           // At war, the rebuild keeps the war's reserve (PLAN 7.142, ADR-736; ADR-615's for the army).
           const reserve = (rebuild && atWar ? WAR_RESERVE_MONTHS : RESERVE_MONTHS) * income;
-          if (!((rebuild ? left : balance) - u > need && nc.gold[n]! >= rule.gold + reserve && nc.manpower[n]! >= rule.manpower) || queueFormation(world, n, wing) === 0) break;
+          if (!((rebuild ? left : balance) - u > need && nc.gold[n]! >= rule.gold + reserve && freeMen(world, n) >= rule.manpower) || queueFormation(world, n, wing) === 0) break;
           nc.builds[n] = nc.builds[n]! + 1;
           balance -= u;
           left -= u;

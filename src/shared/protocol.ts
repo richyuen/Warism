@@ -843,6 +843,9 @@ export interface NationStat {
   airRoom: number;
   /** Its research budget in gold per month, like `income` (the sim holds it per day; PLAN 3.1b). */
   research: number;
+  /** Its men at home on leave, and whether its army is on a footing of peace (ROADMAP R589); none in a world whose armies stay under arms. */
+  leave?: number;
+  standsDown?: boolean;
   /** What it is researching, in the order the lines were opened: index into `mapLayers.techs` and the gold paid. */
   lines: { tech: number; paid: number }[];
   /** Its heroes (PLAN 7.184c), in the roster's order; none (or absent) without the option. */

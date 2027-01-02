@@ -6,6 +6,7 @@ import { cellOf } from '../../src/sim/data/terrain';
 import { TEMPLATES_1805 } from '../../src/sim/scenario1805';
 import { Sim } from '../../src/sim/sim';
 import { leaveAlliance } from '../../src/sim/systems/alliances';
+import { capitalCell } from '../../src/sim/systems/capitals';
 import { cellDist, destroyFormation, equipFormation } from '../../src/sim/systems/elements';
 import { orderMove } from '../../src/sim/systems/movement';
 import { navOf, type World } from '../../src/sim/world';
@@ -32,6 +33,7 @@ const LYONS: Place = [4.8, 45.8];
 const MEAUX: Place = [3.2, 48.9];
 const PAU: Place = [-0.4, 43.3];
 const SEGOVIA: Place = [-4.1, 41];
+const TALAVERA: Place = [-4.83, 39.96];
 /** Its cell; a cell is its own. */
 const cellAt = (at: Place | number): number => {
   if (typeof at === 'number') return at;
@@ -359,11 +361,12 @@ describe('an army brought to a border by a state in a war of years (ROADMAP R561
       expect(said(change), what).toEqual([]);
     }
     // To and fro between the border and a place at hand; to one far off, which is not to be, but where an enemy stands before the capital.
-    const toAndFro = (place: Place, enemy?: Place): string[] => {
+    const toAndFro = (place: Place | number, enemy?: Place, holds = false): string[] => {
       sim.load(start);
-      if (enemy) stand(w, ENG, 1, enemy);
+      if (enemy && holds) w.setController(cellAt(enemy), ENG);
+      else if (enemy) stand(w, ENG, 1, enemy);
       const book = new BattleBook(tag1805, '1805');
-      return Array.from({ length: 4 }, () => [cellAt(place), to].flatMap((c) => said(() => void (f().targetCell[k] = c), book))).flat();
+      return Array.from({ length: 4 }, () => [typeof place === 'number' ? place : cellAt(place), to].flatMap((c) => said(() => void (f().targetCell[k] = c), book))).flat();
     };
     const often = "border: a formation of ESP's was turned round 3 times on its way to its border with PTG";
     const far = "border: a formation of ESP's was called to a place far off on its way to its border with PTG";
@@ -371,5 +374,18 @@ describe('an army brought to a border by a state in a war of years (ROADMAP R561
     expect(toAndFro(LEON)).toEqual([far, far, far, far]);
     expect(toAndFro(LEON, CORUNNA)).toEqual([far, far, far, far]);
     expect(toAndFro(LEON, SEGOVIA)).toEqual([often]);
+    // But back to the capital itself, or a little over sixteen cells toward it, and for land that an enemy holds before it, where none of his stands.
+    expect(toAndFro(capitalCell(w, ESP))).toEqual([often]);
+    sim.load(start);
+    const [x, y, X, Y] = [f().x[k]!, f().y[k]!, w.nations.cols.capitalX[ESP]!, w.nations.cols.capitalY[ESP]!];
+    const toward = (cells: number): number => Math.floor(y + ((Y - y) * cells) / Math.hypot(X - x, Y - y)) * W + Math.floor(x + ((X - x) * cells) / Math.hypot(X - x, Y - y));
+    const near = toward(16.8);
+    expect(near).not.toBe(capitalCell(w, ESP));
+    expect(Math.hypot((near % W) + 0.5 - x, Math.floor(near / W) + 0.5 - y)).toBeGreaterThan(16);
+    expect(toAndFro(near)).toEqual([often]);
+    expect(toAndFro(toward(-18))).toEqual([far, far, far, far]);
+    expect(toAndFro(TALAVERA)).toEqual([far, far, far, far]);
+    expect(toAndFro(TALAVERA, TALAVERA, true)).toEqual([often]);
+    expect(toAndFro(LEON, LEON, true)).toEqual([far, far, far, far]);
   }, 60_000);
 });

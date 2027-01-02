@@ -15,7 +15,7 @@ import { addDormantNations1938h, startTrack1938h } from './scenario1938h';
 import { setPurse, type Purse } from './track';
 import type { TimelineFile } from './data/schemas';
 import { allianceSystem } from './systems/alliances';
-import { economicAi, peaceShare, startAir } from './ai/economic';
+import { economicAi, peaceShare, startAir, startPeace } from './ai/economic';
 import { operationalAiOf } from './ai/operational';
 import { strategicAi } from './ai/strategic';
 import { notePeace } from './ai/peaceWhy';
@@ -162,6 +162,7 @@ export class Sim {
           // And the commanders of an older time (ROADMAP R553).
           if (this.world.captains.length > 0 && init.options?.heroes === 'on') startCommanders(this.world);
           startAir(this.world);
+          startPeace(this.world);
         }
         this.systems = systemsOf(contentOf(init.scenario));
         this.systemNames = SYSTEM_NAMES;

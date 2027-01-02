@@ -13,6 +13,7 @@ import { navOf, PlayerOrderKind, type World } from '../../src/sim/world';
 import { battleTables } from '../../src/worker/server';
 import { loadAssets, tagsOf } from '../../tools/headless/assets';
 import { ArmsBook } from './armsInvariants';
+import { FootingBook } from './footingInvariants';
 import { BattleBook } from './battleInvariants';
 import { SiegeBook } from './siegeInvariants';
 import { UnionBook } from './unionInvariants';
@@ -417,6 +418,7 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
   arms.open(s.world);
   const rail = new RailBook(tag);
   rail.open(s.world);
+  const footing = s.world.warfare ? new FootingBook(tag, start, s.world) : null;
   const massings = new Map<number, number>([...s.world.massing].map(([n, m]) => [n, m.since]));
   let due = s.world.tick % 24 === 0 ? garrisonsDue(s.world) : new Map<number, string>();
   // The wars the game began with (the scenario's, or those the seed drew, `randomDiplomacy`): told in the first hour's
@@ -427,7 +429,7 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
     breaks.add(where, silentExits(w, before, bonds.overlord, w.out.events));
     breaks.add(where, riseBreaks(w, bonds, w.out.events));
     const began = w.tick === 1 ? first : undefined;
-    if (w.warfare) breaks.add(where, [...book.check(w, w.out.events, began), ...battles.check(w, w.out.events), ...sieges.check(w, w.out.events), ...unions.check(w, w.out.events), ...ships.check(w), ...arms.check(w, w.out.events), ...rail.check(w)]);
+    if (w.warfare) breaks.add(where, [...book.check(w, w.out.events, began), ...battles.check(w, w.out.events), ...sieges.check(w, w.out.events), ...unions.check(w, w.out.events), ...ships.check(w), ...arms.check(w, w.out.events), ...rail.check(w), ...(footing?.check(w) ?? [])]);
     else breaks.add(where, pileBreaks(w, w.out.events, began));
     breaks.add(where, massOffBreaks(w, w.out.events));
     if (w.massing.size > 0 || massings.size > 0) breaks.add(where, massBreaks(w, massings, opening));
@@ -452,6 +454,7 @@ function stepChecked(s: Sim, ticks: number, breaks: Breaks, label: string, book 
     ships.open(w);
     arms.open(w);
     rail.open(w);
+    footing?.open(w);
     w.out.events.length = 0;
     w.out.fires.length = 0;
     before = membersOf(w);

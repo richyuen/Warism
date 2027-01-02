@@ -28,6 +28,7 @@
  * quarters' power of the land, and are paid for out of what the army's arms leave (`isLater`): those are taken up, and paid, before them. An ironclad's plans were for sale, in
  * France and in Britain, and cost next to nothing: what is dear is the ship. Only who has a port on the sea takes them up.
  */
+import { leaveOf } from '../footing';
 import { traitMod } from '../traits';
 import { civilFromDays, isDayStart } from '../../shared/calendar';
 import { EventKind, NewArms } from '../../shared/events';
@@ -53,13 +54,14 @@ const LEAST_BURDEN = 0.05;
 /** Of the states of the largest income so many have their new arms told of. */
 const ARMS_TOLD = 8;
 
-/** The soldiers of each nation, in its land formations (ROADMAP R559): who has a rifle to be made for him. A fleet's weight in men, that `menOf` counts with them, has none. */
+/** The soldiers of each nation, in its land formations (ROADMAP R559) and on leave from them (R589): who has a rifle to be made for him. A fleet's weight in men, that `menOf` counts with them, has none. */
 export function soldiersOf(world: World): Map<number, number> {
   const f = world.formations.cols;
   const m = new Map<number, number>();
   world.formations.forEach((id) => {
     if (!world.isFleet(id) && !world.isWing(id)) m.set(f.nation[id]!, (m.get(f.nation[id]!) ?? 0) + f.strength[id]!);
   });
+  for (const n of world.footing.keys()) if (leaveOf(world, n) > 0) m.set(n, (m.get(n) ?? 0) + leaveOf(world, n));
   return m;
 }
 

@@ -61,6 +61,7 @@ import { AT_PORT_CELLS, keyAt, seaKm, waterKeys } from '../systems/navalCombat';
 import { holderOf } from '../fortresses';
 import { portShut } from '../systems/bombing';
 import { capitalCell } from '../systems/capitals';
+import { awaitsMen } from '../footing';
 import { orderSail } from '../systems/sail';
 import { blockadedPorts, fleetPower, seaHolder } from '../systems/seaControl';
 import { beachReach } from '../systems/seaSupply';
@@ -864,10 +865,10 @@ function sailToMost(world: World, fleet: number, from: number, army: readonly nu
   return sailToArmy(world, fleet, from, by.map(([, , id]) => id), pass, scan);
 }
 
-/** Whether land formation `id` of nation `n` is free to be shipped: on land, standing, in no fight, not retreating or going home, on no player's order (ADR-759). */
+/** Whether land formation `id` of nation `n` is free to be shipped: on land, standing, in no fight, not retreating or going home, on no player's order (ADR-759), with its men back from leave (ROADMAP R589). */
 function standing(world: World, id: number, n: number): boolean {
   const c = world.formations.cols;
-  return !world.offLand(id) && c.nation[id] === n && c.moving[id] !== 1 && c.engaged[id] !== 1 && c.retreat[id] === 0 && c.home[id] === 0 && !playerHeld(world, id);
+  return !world.offLand(id) && c.nation[id] === n && c.moving[id] !== 1 && c.engaged[id] !== 1 && c.retreat[id] === 0 && c.home[id] === 0 && !playerHeld(world, id) && !awaitsMen(world, id);
 }
 
 /**

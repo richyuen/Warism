@@ -46,12 +46,15 @@ const POLITICS: ReadonlySet<number> = new Set<number>([
   EventKind.Rising,
 ]);
 
-/** Whether formation `g` stands on the way over land round water of its march's step, and that step is between two cells that are none of `works`. */
-function roundWater(w: World, g: number, works: readonly number[]): boolean {
+/**
+ * Whether formation `g` stands on the way of its march's step, over land round water or straight from the one cell's point to the other's, and that step is between two cells that are none of `works`. (On a coast, where a cell's point is not its
+ * middle, a straight one may pass by a corner of them too: thirteen Spanish brigades by Ceuta's at size S, in seed 33 of 1805.)
+ */
+function onItsStep(w: World, g: number, works: readonly number[]): boolean {
   const f = w.formations.cols;
   const [a, b] = f.moving[g] === 1 ? (w.paths.get(g)?.slice(f.pathStep[g]!, f.pathStep[g]! + 2) ?? []) : [];
   if (a === undefined || b === undefined || works.includes(a) || works.includes(b)) return false;
-  const way = w.stepWay(a, b) ?? [];
+  const way = w.stepWay(a, b) ?? [...w.cellPoint(a), ...w.cellPoint(b), 0, 0];
   const [x, y] = [f.x[g]!, f.y[g]!];
   for (let i = 2; i < (way.length / 3) * 2; i += 2) {
     const [ax, ay] = [way[i - 2]!, way[i - 1]!];
@@ -251,7 +254,7 @@ export class SiegeBook {
       if (political || x.by !== holderOf(w, w.forts.byId(w, id)!)) continue;
       for (const g of l) {
         if (was.foes.get(id)?.has(g) || was.back.has(g) || !wasAtWar(f.nation[g]!, x.by) || !x.works.includes(Math.floor(f.y[g]!) * w.cells.w + Math.floor(f.x[g]!))) continue;
-        if (roundWater(w, g, x.works)) continue;
+        if (onItsStep(w, g, x.works)) continue;
         if (was.aboard.has(g) && nowhereElse(w, f.nation[g]!, Math.floor(f.y[g]!) * w.cells.w + Math.floor(f.x[g]!), x.works)) continue;
         out.push(`inside: a formation of ${tag(f.nation[g]!)}'s marched into ${name(id)}, ${tag(x.by)}'s`);
       }

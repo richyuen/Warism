@@ -21,7 +21,7 @@
  *   its middle. A formation is at the border within MASS_NEAR_CELLS of a point.
  * - It declares (`declareWar`) when MASS_READY of its men on the border's land (its land formations' there; those
  *   over a sea are not counted, nor in a time of battles those with no way there: R565) are at the border, if the strategic AI would still declare it (`still`); else it
- *   is given up.
+ *   is given up. Where its men were at home on leave it waits until they are back (`calledUp`; ROADMAP R589).
  * - Else MASS_SHARE of its formations are to be at the border or on the march to a point: the nearest of the others
  *   are ordered to their nearest point (`askMove`), one refused left where it is.
  *
@@ -50,6 +50,7 @@
  * State: `World.massing` and `World.massBarred`, saved while not empty.
  */
 import { Refusal } from '../../shared/commands';
+import { calledUp } from '../footing';
 import { EventKind } from '../../shared/events';
 import { hypot } from '../core/dmath';
 import { piecesOf } from '../nav/pieces';
@@ -357,7 +358,7 @@ export function massStep(world: World, day: number, still: (n: number, t: number
       continue;
     }
     const { mine, men, menNear } = standing(world, n, points);
-    if (men > 0 && menNear >= MASS_READY * men) {
+    if (men > 0 && menNear >= MASS_READY * men && calledUp(world, n, day - m.since)) {
       world.massing.delete(n);
       if (still(n, t)) declareWar(world, n, t);
       over(n, t);

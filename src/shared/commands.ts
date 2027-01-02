@@ -84,6 +84,8 @@ export type Command =
   | { kind: 'lockEfficiency'; nation: number; locked: boolean }
   /** PLAN 1.19: revolt suppression level 0..1 (God Mode / AI budget). */
   | { kind: 'setSuppression'; nation: number; level: number }
+  /** The player's army on a footing of peace, most of its men at home while there is none to fight, or of war (ROADMAP R589, `footing.ts`). */
+  | { kind: 'setFooting'; nation: number; peace: boolean }
   /** God Mode: set a province's unrest 0..100. */
   | { kind: 'setUnrest'; province: number; value: number }
   /** PLAN 1.20 God Mode: revive a dead nation on its cores; collapse ("Kill") a living one. */
@@ -234,6 +236,7 @@ export const COMMAND_KINDS: Record<Command['kind'], true> = {
   setEfficiency: true,
   lockEfficiency: true,
   setSuppression: true,
+  setFooting: true,
   setUnrest: true,
   reviveNation: true,
   grantBuff: true,

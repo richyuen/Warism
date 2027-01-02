@@ -77,6 +77,7 @@ import { holdsOut } from '../fortresses';
 import { destroyFormation } from './elements';
 import { endsInPeace, forItsLife, hadOf, hasCause, seatStands, settle, wantsOf, wouldSign } from './settlement';
 import { friendsOf, peaceOfUnions, pledgeVoid } from '../unions';
+import { leaveOf } from '../footing';
 import { fitsOut, leagueCalled, quietDays, smallPeace } from '../warfare';
 import { warsWithFront } from './warFront';
 import { ATTACKERS, DEFENDERS, type War } from '../wars';
@@ -750,7 +751,8 @@ export function refusesSuit(war: War, s: number, tick: number): boolean {
 /**
  * The men of each nation's forces: its army's, and its navy's weight in men (`fleetMen`, PLAN
  * 4.6e2: ships lost at sea weigh in a war's exhaustion; before, a fleet's crews were not of it,
- * PLAN 4.2b).
+ * PLAN 4.2b). Those on leave are of them (ROADMAP R589): a war calls them back in its first month, and with them left
+ * out of what its sides began with (`startMen`) the losses of that month and the next would tire nobody.
  */
 export function menOf(world: World): Map<number, number> {
   const m = new Map<number, number>();
@@ -759,6 +761,7 @@ export function menOf(world: World): Map<number, number> {
     const men = forceMen(world, id);
     if (men > 0) m.set(f.nation[id]!, (m.get(f.nation[id]!) ?? 0) + men);
   });
+  for (const n of world.footing.keys()) if (leaveOf(world, n) > 0) m.set(n, (m.get(n) ?? 0) + leaveOf(world, n));
   return m;
 }
 

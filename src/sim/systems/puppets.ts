@@ -34,6 +34,7 @@
  */
 import { isMonthStart } from '../../shared/calendar';
 import { EventKind } from '../../shared/events';
+import { inherit } from '../footing';
 import { FlipCause, type World } from '../world';
 import { eliminateNation } from './capitals';
 import { Refusal } from '../../shared/commands';
@@ -215,6 +216,8 @@ function annexInto(world: World, to: number, from: number): void {
   world.formations.forEach((id) => {
     if (f.nation[id] === subject && !world.heroes.has(id)) f.nation[id] = overlord;
   });
+  // And its men on leave (ROADMAP R589).
+  inherit(world, to, from);
   // Integration makes the land rightfully the overlord's: its cores pass on (PLAN 1.24 review:
   // otherwise whole integrated colonies turned non-core and revolted together).
   const pv = world.provinces;

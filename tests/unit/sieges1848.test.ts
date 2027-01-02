@@ -805,16 +805,17 @@ describe('the checker of the sieges, red with each rule out', () => {
   });
   it('nobody marches into it: not who is on a road along the water by a corner of its works, nor under whose feet a cell of them is won back; but who leaves the road, or is on another', () => {
     // Down the coast by the west of Königsberg's works: the way over land leads round water by their corner.
-    const PRE = id('PRE');
-    const road = (each: (w: World, f: Fortress, g: number, inside: boolean) => void): { inside: number; said: string[] } => {
-      const { sim, w } = war('L', SRD, PRE);
-      const f = fort(w, 'Königsberg');
+    type Way = [size: 'S' | 'L', foe: string, name: string, cells: [dx: number, dy: number][]];
+    const KOENIGSBERG: Way = ['L', 'PRE', 'Königsberg', [[-2, -1], [-2, 0], [-2, 1], [-2, 2]]];
+    const road = (each: (w: World, f: Fortress, g: number, inside: boolean) => void, [size, foe, name, cells] = KOENIGSBERG): { inside: number; said: string[] } => {
+      const { sim, w } = war(size, SRD, id(foe));
+      const f = fort(w, name);
       ground(w, f, SRD, 6);
-      const [x, y] = [f.cell % w.cells.w, Math.floor(f.cell / w.cells.w)];
+      const way = cells.map(([dx, dy]) => f.cell + dy * w.cells.w + dx);
       const c = w.formations.cols;
-      const [g] = stand(w, SRD, 1, (y - 1) * w.cells.w + x - 2);
-      w.paths.set(g!, Int32Array.from([0, 1, 2, 3], (k) => (y - 1 + k) * w.cells.w + x - 2));
-      [c.moving[g!], c.targetCell[g!]] = [1, (y + 2) * w.cells.w + x - 2];
+      const [g] = stand(w, SRD, 1, way[0]!);
+      w.paths.set(g!, Int32Array.from(way));
+      [c.moving[g!], c.targetCell[g!]] = [1, way.at(-1)!];
       let inside = 0;
       const said = lines(sim, 40, (q) => {
         const at = worksAt(q, Math.floor(c.y[g!]!) * q.cells.w + Math.floor(c.x[g!]!)) === f;
@@ -833,6 +834,10 @@ describe('the checker of the sieges, red with each rule out', () => {
       w.formations.cols.x[g] = (f.cell % w.cells.w) + 0.5;
     });
     expect(left.said).toEqual(["inside: a formation of SRD's marched into Königsberg, PRE's"]);
+    // By the north of Africa from the east of Ceuta to its west, at a small map's size: the cells' points lie so that the straight line between them passes by its corner.
+    const byCeuta = road(() => {}, ['S', 'ESP', 'Ceuta', [[0, 1], [-1, 0]]]);
+    expect(byCeuta.inside).toBeGreaterThan(0);
+    expect(byCeuta.said).toEqual([]);
     // Inland a step is a straight line: who is off it is on no road.
     let sent = false;
     expect(said((x, f) => {

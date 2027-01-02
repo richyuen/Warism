@@ -988,6 +988,29 @@ export const WarfareFile = z.strictObject({
    */
   muster: z.number().min(0).max(1).optional(),
   /**
+   * The footing of peace (ROADMAP R589, `src/sim/footing.ts`). Absent: an army stays under arms.
+   */
+  footing: z
+    .strictObject({
+      /** The months of peace after which its men begin to go home. */
+      after: z.number().min(0),
+      /** The share of its men a formation sends on leave a month. */
+      month: z.number().min(0).max(1),
+      /** The least a formation keeps of its men. */
+      least: z.number().min(0).max(1),
+      /** The recruits a state takes in a year of peace, as a share of its men with the colours, while its formations are short of more men than it has on leave. */
+      class: z.number().min(0).max(1),
+      /** The days in which a war has them all back. */
+      days: z.number().int().min(1),
+      /** What of the share of its income that a state's army cost as the game began it costs in peace: under 1 where the game begins with a war. */
+      starts: z.number().min(0).max(1),
+      /** The same for a nation that keeps another part than the others: Russia sent nobody home after 1815, having no reserve to send its men into. */
+      stays: z.record(tag, z.number().min(0).max(1)).optional(),
+      /** That share for a state that came later. */
+      share: z.number().min(0).max(1),
+    })
+    .optional(),
+  /**
    * Whose people is not called up by law (ROADMAP R536, `src/sim/systems/economy.ts`): the share of another's men that its pool has at the start and grows by a month. Those not in it:
    * all of them.
    */

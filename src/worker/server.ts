@@ -40,6 +40,7 @@ import { DAYS_PER_MONTH } from '../sim/systems/research';
 import { shipyard } from '../sim/systems/production';
 import { heroHealth, heroWaits } from '../sim/systems/heroes';
 import { AiLayer, aiRuns, playerHeld } from '../sim/ai/layers';
+import { callsUp, leaveOf } from '../sim/footing';
 import { carrierStrikes, inShipReach, nearestOwnPort, strikeTarget } from '../sim/systems/navalCombat';
 import { landedAway } from '../sim/systems/amphibious';
 import { CORRIDOR_HALF_WIDTH, CORRIDOR_LEN } from '../sim/systems/majorBattles';
@@ -1497,6 +1498,7 @@ export class SimServer {
         shipyard: seas ? nc.living[id] === 1 && shipyard(world, id) >= 0 : null,
         airRoom: nc.living[id] === 1 ? (airRoom.get(id) ?? 0) : 0,
         research: nc.research[id]! * DAYS_PER_MONTH,
+        ...(world.warfare?.footing && nc.living[id] === 1 ? { leave: Math.round(leaveOf(world, id)), standsDown: world.standsDown.has(id) || (aiRuns(world, id, AiLayer.economy) && !callsUp(world, id)) } : {}),
         lines: lines.get(id) ?? [],
         ...(heroes.has(id) ? { heroes: heroes.get(id)! } : {}),
         ...(hatOf(id) ? { hat: hatOf(id)! } : {}),

@@ -41,6 +41,7 @@
   "toll": { "RUE": 0.007 },
   "muster": 0.1,
   "recruits": { "ENG": 0.3 },
+  "footing": { "after": 3, "month": 0.1, "least": 0.25, "class": 0.25, "days": 28, "starts": 0.6, "stays": { "RUE": 1 }, "share": 0.12 },
   "declares": 0.15,
   "odds": 1.1,
   "neutrals": ["SWI"],

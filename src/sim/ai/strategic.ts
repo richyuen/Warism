@@ -49,6 +49,7 @@ import { navOf, portSeaOf, seaOf, type World } from '../world';
 import { cellKm2ByRow } from '../landCounts';
 import { capitalCell } from '../systems/capitals';
 import { fairGame, hasCause, nearsPeace, wantsOf } from '../systems/settlement';
+import { leaveOf } from '../footing';
 import { daresOf, friendsOf } from '../unions';
 import { leagueCalled, leagueOf } from '../warfare';
 import { ATTACKERS } from '../wars';
@@ -240,7 +241,7 @@ export function homeByLand(world: World, n: number): Set<number> | null {
   return out;
 }
 
-/** Per nation (an overlord with its puppets): its army's men and its navy's weight in men (PLAN 4.6e2). */
+/** Per nation (an overlord with its puppets): its army's men, those on leave too, whom a war calls back (ROADMAP R589), and its navy's weight in men (PLAN 4.6e2). */
 export function strengths(world: World): Float64Array {
   const s = new Float64Array(world.nations.highWater + 1);
   const f = world.formations.cols;
@@ -251,6 +252,7 @@ export function strengths(world: World): Float64Array {
     const o = nc.overlord[n]!;
     s[o !== 0 ? o : n]! += forceMen(world, id);
   });
+  for (const n of world.footing.keys()) if (nc.living[n] === 1) s[nc.overlord[n]! !== 0 ? nc.overlord[n]! : n]! += leaveOf(world, n);
   return s;
 }
 
