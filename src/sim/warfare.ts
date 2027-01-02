@@ -225,8 +225,8 @@ export function quietDays(world: World, war: War): number {
 }
 
 /**
- * Whether the player's nation is in `war` and has troopships in its yards. They take 120 days, longer than a war goes on in which nobody does anything (`quietDays`), and a player who has ordered them is doing
- * something: the days count from when they are built (ROADMAP R544). Those of the AI's states are there for its next war.
+ * Whether the player's nation is in `war` and has troopships fitting out: merchantmen hired for the voyage, there in 38 days (ROADMAP R571; 120 before). A player who has ordered them is doing
+ * something, however late in the ninety days of a war in which nobody does anything (`quietDays`): those count from when they are there (ROADMAP R544). Those of the AI's states are there for its next war.
  */
 export function fitsOut(world: World, war: War): boolean {
   const [n, rules, yards] = [world.settings.player, world.rules, world.production];

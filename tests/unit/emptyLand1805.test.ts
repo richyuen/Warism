@@ -28,6 +28,11 @@ const ROUEN: Place = [1.1, 49.4];
 const MILAN: Place = [9.2, 45.5];
 const STRASBOURG: Place = [7.5, 48.4];
 const PARIS: Place = [2.3, 48.9];
+const NIORT: Place = [-0.5, 46.3];
+const LIMOGES: Place = [1.26, 45.83];
+const THIVIERS: Place = [0.9, 45.35];
+const CHERBOURG: Place = [-1.6, 49.65];
+const CORSICA: Place = [9.1, 42.2];
 const LAVAL: Place = [-0.8, 48.1];
 const POITIERS: Place = [0.3, 46.6];
 const SEVILLE: Place = [-5.8, 37.4];
@@ -403,6 +408,16 @@ describe('land that nobody stands on (ROADMAP R566)', () => {
     const both = (then: (d: number) => void) => (d: number): void => (d === 0 && void lose(w, FRA, ROUEN, 4), then(d));
     expect(said(60, both(() => undefined))).toHaveLength(1);
     expect(said(60, both(march(3, (d) => (d === 0 ? ROUEN : d === 10 ? RENNES : null), 8)))).toEqual([]);
+    // Nor is land left that an army of theirs stands on the way to, which is more than the tenth that would go: five of theirs at Niort or Poitiers, between Bordeaux and Rennes. Four British divisions are no such
+    // army for thirty of France's, nor are five aside of the way, at Limoges, beyond the land, at Cherbourg, or beside who would go and no nearer to it than they, at Thiviers; and with a tenth of France's on another
+    // side of them, at Paris, it is left again (ROADMAP R571).
+    const between = (count: number, at: Place) => (d: number): void => void (d === 0 && stand(w, ENG, count, at));
+    expect([NIORT, POITIERS, LIMOGES, CHERBOURG, THIVIERS].map((at) => said(80, between(5, at)).length)).toEqual([0, 0, 1, 1, 1]);
+    expect(said(80, between(4, NIORT))).toHaveLength(1);
+    expect(said(80, (d) => (between(5, NIORT)(d), void (d === 0 && stand(w, FRA, 4, PARIS))))).toHaveLength(1);
+    expect(said(80, (d) => (between(5, NIORT)(d), void (d === 0 && stand(w, FRA, 3, PARIS))))).toEqual([]);
+    // And with no way there over land, the thirty on Corsica, nobody has left it.
+    expect(said(80, (d) => void (d === 0 && army.forEach((k) => ([f().x[k], f().y[k]] = [(cellAt(CORSICA) % W) + 0.5, Math.floor(cellAt(CORSICA) / W) + 0.5]))))).toEqual([]);
     // A cell of the coast that is of no province is no such land.
     const { graph } = navOf(w);
     const bare = graph.centre.find((c, a) => a > 0 && c >= 0 && w.cells.owner[c] === FRA && w.cells.province[c] !== a);

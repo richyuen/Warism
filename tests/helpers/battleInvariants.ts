@@ -45,7 +45,8 @@ import { EUROPE, type OldWorld } from './europeFiles';
 //            no way leads to its nation's capital, on the same landmass, nor to an enemy, nor to the border of a war that is prepared (on it: told of), while one does from the capital: but where that is of its
 //            nation's land half as large a share, or the way home over any land but an enemy's leads over a strait: a state lets a corps through, it ferries none (ROADMAP R565);
 //   empty    no state at war, its army an AI's of EMPTY.army formations or more, leaves a province of its own in an enemy's hands for EMPTY.days days on end with nobody of his within EMPTY.near
-//            cells of its middle, while at every look a tenth of its army or more (EMPTY.share) stands within EMPTY.still cells of where it stood at the last with a way there, free to go, and less
+//            cells of its middle, while at every look a tenth of its army or more (EMPTY.share) stands within EMPTY.still cells of where it stood at the last with a way there, free to go, and no army
+//            of theirs on that way that is more than the tenth would be (nearer to the land than they are, within EMPTY.near cells of the straight line: ROADMAP R571), and less
 //            than a tenth is on its way about such land, as near to it and no enemy as near, or goes there and has come EMPTY.gone cells nearer since the last look, however far off (ROADMAP R566, R568);
 //   routs    a battle weighs in the war as the share of its army that a side was beaten with: 1 at the most; a fortress that fell (ROADMAP R528) as that which laid down its arms.
 
@@ -339,6 +340,17 @@ export class BattleBook {
       if (free.length < EMPTY.share * own.length) continue;
       const pieceAt = piecesOf(grid, graph, passageOf(w, n));
       const at = free.map((id) => pieceAt(cellOf(id)));
+      const tenth = EMPTY.share * own.reduce((k, id) => k + mightOf(w, id), 0);
+      const hosts = massesOf(w, foes).filter((m) => m.might > tenth);
+      /** Whether one of their armies stands on the way from `id` to (x, y): Mantua lay behind fifty Italian formations, and Austria's 44 stood before those (autumn 1849, seed 2 at S). */
+      const barred = (id: number, x: number, y: number): boolean => {
+        const [dx, dy] = [x - f.x[id]!, y - f.y[id]!];
+        const far = Math.hypot(dx, dy);
+        return hosts.some((m) => {
+          const [ax, ay] = [m.x - f.x[id]!, m.y - f.y[id]!];
+          return Math.hypot(dx - ax, dy - ay) < far && ax * dx + ay * dy < far * far && Math.abs(ax * dy - ay * dx) <= w.atSize(EMPTY.near) * far;
+        });
+      };
       let most: [days: number, province: number] | undefined;
       const left: { a: number; c: number; x: number; y: number }[] = [];
       const by = (id: number, x: number, y: number): boolean => cellDist(w, f.x[id]!, f.y[id]!, x, y) <= w.atSize(EMPTY.near);
@@ -348,7 +360,7 @@ export class BattleBook {
         const c = graph.centre[a]!;
         if (c < 0 || w.cells.province[c] !== a || owner[c] !== n || !w.wars.atWar(n, controller[c]!) || worksAt(w, c)) continue;
         const [x, y] = [(c % w.cells.w) + 0.5, Math.floor(c / w.cells.w) + 0.5];
-        if (foes.some((id) => by(id, x, y)) || at.filter((p) => p === pieceAt(c)).length < EMPTY.share * own.length) continue;
+        if (foes.some((id) => by(id, x, y)) || free.filter((id, i) => at[i] === pieceAt(c) && !barred(id, x, y)).length < EMPTY.share * own.length) continue;
         left.push({ a, c, x, y });
       }
       // (Who has a tenth out already takes it back as fast as they march: Hungary in the autumn of 1850, the rest of its army shut up in its capital. So does who has it on the way there:

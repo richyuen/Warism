@@ -103,3 +103,16 @@ describe('the armies, fleets and money of 1848 (ROADMAP R520)', () => {
     expect(more.filter((k) => !built.has(k))).toEqual([]);
   }, 60_000);
 });
+
+describe('troopships', () => {
+  it('are merchantmen hired for the voyage, there within six weeks of the order (Walcheren in 1809: 36 to 38 days), long before any ship is built', () => {
+    for (const scenario of ['1805', '1848'] as const) {
+      const { rules } = new Sim({ scenario, seed: 1, assets: loadAssets(scenario, 'S'), options: { size: 'S' } }).world;
+      const days = (template: string): number => rules!.templates.find((x) => x.id === template)!.days;
+      expect(days('troopship_group'), scenario).toBeGreaterThanOrEqual(35);
+      expect(days('troopship_group'), scenario).toBeLessThanOrEqual(42);
+      // (No steam in 1805.)
+      for (const k of ['line_squadron', 'frigate_squadron', ...(scenario === '1848' ? ['steam_squadron'] : [])]) expect(days(k), `${scenario} ${k}`).toBeGreaterThan(5 * days('troopship_group'));
+    }
+  });
+});

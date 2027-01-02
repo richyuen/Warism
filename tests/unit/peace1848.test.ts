@@ -627,7 +627,9 @@ describe('when it is signed', () => {
       if (d === built) for (const q of yards.ids()) yards.remove(q);
     };
     expect(over(orders('NAP', 'NAP', 'troopship_group'))[0]).toBe(built - 1 + season);
-    expect(built).toBeGreaterThan(30 + season);
+    // (Hired merchantmen, there in weeks: ROADMAP R571. The war would be over as long after its first day as after they are, but for them.)
+    expect(built - 30).toBeLessThan(season / 2);
+    expect(built - 1 + season).toBeGreaterThan(1 + season);
     for (const [player, by, kind] of [['NAP', 'NAP', 'steam_squadron'], ['NAP', 'SRD', 'troopship_group'], ['FRA', 'FRA', 'troopship_group']] as const) expect(over(orders(player, by, kind))[0]).toBe(1 + season);
     // And the year without a front ends any, as in every world.
     for (const change of [(x: War): void => void (x.stands = 24 * 2 * FRONTLESS_DAYS), (x: War): void => void (x.inner = true)]) expect(over((_, x) => change(x))[0]).toBe(FRONTLESS_DAYS);
