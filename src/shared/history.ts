@@ -340,7 +340,7 @@ export interface PeaceAsks {
   months: number;
 }
 
-export type HistoryAs = 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league' | 'friend' | 'beat' | 'siege' | 'union' | 'comes' | 'taken' | 'leaves' | 'dies' | 'pledged' | 'pledgeEnds' | 'first';
+export type HistoryAs = 'revolt' | 'revived' | 'joined' | 'left' | 'founded' | 'puppet' | 'alliance' | 'guarantee' | 'changed' | 'date' | 'intervention' | 'free' | 'track' | 'trackEnd' | 'rising' | 'league' | 'friend' | 'beat' | 'siege' | 'union' | 'comes' | 'taken' | 'leaves' | 'dies' | 'pledged' | 'pledgeEnds' | 'first';
 
 /** The major events, which the ticker tells as they happen (PLAN 3.12c): war, peace, a capital taken, a nation's death or return. */
 export const TICKER_KINDS: ReadonlySet<number> = new Set<number>([

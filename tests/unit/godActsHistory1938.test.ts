@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import cities1938 from '../../data/scenarios/1938/cities.json' with { type: 'json' };
 import { EventKind } from '../../src/shared/events';
-import { filterHistory, kindName, NO_FILTER, TICKER_KINDS } from '../../src/shared/history';
+import { filterHistory, kindName, NO_FILTER, TICKER_KINDS, type TickerRow } from '../../src/shared/history';
 import { cellOf } from '../../src/sim/data/terrain';
 import { HISTORY_STRIDE } from '../../src/sim/history';
 import { NATIONS_1938, SIZE_1938 } from '../../src/sim/scenario1938';
@@ -9,7 +9,7 @@ import { Sim } from '../../src/sim/sim';
 import type { World } from '../../src/sim/world';
 import en from '../../src/ui/i18n/en.json' with { type: 'json' };
 import { historyText } from '../../src/ui/historyText';
-import { historyRows, tickerRows } from '../../src/worker/historyRows';
+import { alertRows, directorRows, historyRows, tickerRows } from '../../src/worker/historyRows';
 import { Lives } from '../../src/worker/lives';
 import { assets1938 } from '../helpers/earth';
 import { nationId } from '../helpers/sim1938';
@@ -158,9 +158,26 @@ describe("God Mode's revolt in the ticker (PLAN 7.165)", () => {
     expect(revolt).toHaveLength(1);
     expect(historyText(revolt[0]!)).toMatch(/^.+ broke away from Poland$/);
     expect(ticker.filter((r) => r.kind === EventKind.WarDeclared && r.a === POL && r.b === rebel)).toEqual([]);
-    // A war declared otherwise is told as before.
+    // So are the alert of who leads Poland and the director's shot, at the place it broke out; and History's row of the war says that they rose (ROADMAP R569).
+    const to = (n: number): TickerRow[] => alertRows(s.world, 0, n, nationName, cityName(s.world), defName);
+    const said = historyText(revolt[0]!);
+    expect(to(POL!).map(historyText)).toEqual([said]);
+    expect(to(CZE!)).toEqual([]);
+    const shots = directorRows(s.world, 0, nationName, cityName(s.world), defName);
+    expect(shots.map(historyText)).toEqual([said]);
+    expect([shots[0]!.x, shots[0]!.y]).toEqual([revolt[0]!.x, revolt[0]!.y]);
+    expect(rowsOf(s.world).filter((r) => r.kind === EventKind.WarDeclared).map(historyText)).toEqual([expect.stringMatching(/^Poland went to war with .+, which had risen against it$/)]);
+    // A war declared otherwise is told as before, in the hour of another revolt too.
+    const then = s.world.history.length;
+    const [gx, gy] = cellOf(11.6, 48.1, W, H);
+    s.command({ kind: 'spawnRevolt', province: s.world.cells.province[Math.floor(gy) * W + Math.floor(gx)]! });
     s.command({ kind: 'declareWar', attacker: CZE!, defender: POL! });
     s.step(1);
     expect(tickerOf(s.world).filter((r) => r.kind === EventKind.WarDeclared && r.a === CZE && r.b === POL)).toHaveLength(1);
+    const war = 'Czechoslovakia declared war on Poland';
+    for (const n of [POL!, CZE!]) expect(alertRows(s.world, then, n, nationName).map(historyText)).toContain(war);
+    expect(alertRows(s.world, then, nationId('GER'), nationName).map(historyText)).toEqual([expect.stringMatching(/ broke away from Germany$/)]);
+    expect(directorRows(s.world, then, nationName).map(historyText)).toContain(war);
+    expect(rowsOf(s.world).map(historyText)).toContain(war);
   });
 });

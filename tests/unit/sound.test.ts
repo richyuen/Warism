@@ -271,6 +271,8 @@ describe('sound cues (PLAN 3.12d)', () => {
       expect(cueOfAlert(kind), `kind ${kind}`).toBe(cue);
       expect(callOfAlerts([row(1, kind)], 1, { world: 1, i: 0 }), `kind ${kind}`).toEqual({ call: true, cue, told: { world: 1, i: 1 } });
     }
+    // A revolt against it (R569) comes as the row of who rose, which on the ticker has no cue of its own: the war's, as the war it is.
+    expect(callOfAlerts([row(1, EventKind.RevoltSpawned)], 1, { world: 1, i: 0 })).toEqual({ call: true, cue: 'war', told: { world: 1, i: 1 } });
     // Several alerts in one message: one call, and the first of the cues among theirs.
     expect(callOfAlerts([row(1, EventKind.PeaceSigned), row(2, EventKind.CapitalCaptured), row(3, EventKind.MassingSeen)], 1, { world: 1, i: 0 })).toEqual({ call: true, cue: 'capital', told: { world: 1, i: 3 } });
     // The message's one cue: the alert's own before another nation's louder news. Three it is not put before: a strike's

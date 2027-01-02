@@ -418,9 +418,9 @@ describe('what a rising does (ROADMAP R521)', () => {
     s.step(48);
     expect(ticker()).toEqual([en['rising.milan'], en['rising.milan.SRD']]);
     const told = historyRows(w, name, () => '').map(historyText);
-    expect(told).toEqual(expect.arrayContaining(['Lombardy returned', 'Austria declared war on Lombardy', 'Sardinia came to the help of Lombardy', 'Modena came to the help of Lombardy']));
+    expect(told).toEqual(expect.arrayContaining(['Lombardy returned', 'Austria went to war with Lombardy, which had risen against it', 'Sardinia came to the help of Lombardy', 'Modena came to the help of Lombardy']));
     // A headline first, then what it did.
-    expect(told.indexOf(en['rising.milan'])).toBeLessThan(told.indexOf('Austria declared war on Lombardy'));
+    expect(told.indexOf(en['rising.milan'])).toBeLessThan(told.indexOf('Austria went to war with Lombardy, which had risen against it'));
   }, 60_000);
 
   it('the nation it befalls is alerted by its headline, once, and nobody else is; the director goes to each once', () => {
@@ -446,6 +446,19 @@ describe('what a rising does (ROADMAP R521)', () => {
       [EventKind.WarDeclared, en['rising.bucharest']],
       [EventKind.Rising, en['rising.milan.SRD']],
     ]);
+  }, 60_000);
+
+  it('a revolt that no headline tells: its ruler is alerted of it, and the director, the ticker and the history say, that they rose (ROADMAP R569)', () => {
+    const s = world();
+    const w = s.world;
+    only(w, []);
+    s.command({ kind: 'spawnRevolt', province: w.cells.province[capitalCell(w, id('FRA'))]! });
+    s.step(1);
+    const name = (n: number): string => (NATIONS_1848[n - 1] ? `nation.${NATIONS_1848[n - 1]!.tag}` : '=The risen');
+    const rose = 'The risen broke away from France';
+    for (const rows of [alertRows(w, 0, id('FRA'), name), directorRows(w, 0, name), tickerRows(w, name)]) expect(rows.map(historyText)).toEqual([rose]);
+    expect(alertRows(w, 0, id('PRE'), name)).toEqual([]);
+    expect(historyRows(w, name, () => '').map(historyText)).toEqual([rose, 'France went to war with The risen, which had risen against it']);
   }, 60_000);
 
   it('comes in a town that those it rises against hold: each does at the start, and with another in the town it does not', () => {

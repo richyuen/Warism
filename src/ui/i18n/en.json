@@ -1668,6 +1668,7 @@
   "history.NationEliminated.plural": "{a} were destroyed",
   "history.type.WarDeclared": "War declared",
   "history.WarDeclared": "{a} declared war on {b}",
+  "history.WarDeclared.revolt": "{a} went to war with {b}, which had risen against it",
   "history.type.PeaceSigned": "Peace",
   "history.PeaceSigned": "{a} made peace with {b}",
   "history.PeaceSigned.trackEnd": "{a} made peace with {b} as history's course ended",

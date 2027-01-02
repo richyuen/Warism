@@ -83,6 +83,12 @@ from AoC are tagged **[AoC-DEVIATION]**.
 - **Amends.** ADR-1191 (2), by which such flaws waited on a list for the user to pick from after a critic run; ADR-1301 had taken them in for one cycle, this does for good.
 - **What follows.** A critic run comes when no batch has an open item (ADR-1039), so it waits for these too, and with it the next release.
 
+## ADR-1466 · 2027-01-01 · accepted · A revolt is told to who leads its holder, by the director and in History as what it is (R569)
+- **Decision.** A revolt is a war of independence: in the hour in which some of a nation's land rises, its holder declares war on them. Since PLAN 7.165 the ticker tells that war as the revolt. Now the alert of the nation played and the director's caption do so too, by the ticker's own row (its words, its place on the map), once. History keeps the war's row, for it is the sim's log and its filter by type has to find it; it reads "Poland went to war with Free Mazovia, which had risen against it" where it read "Poland declared war on Free Mazovia". The alert has the war's sound after its call, as before.
+- **Why.** Who led Germany and saw Bavaria rise was alerted "Germany declared war on Free Bavaria", beside a ticker that said "Free Bavaria broke away from Germany": as if they had declared a war that they had not. The question who rose (`roseThen`) was asked by the ticker alone.
+- **Where a headline tells a rising** (1848's, R521) the alert, the caption and the ticker have the headline, as before; under it History's row of the war has the new words.
+- **Consequences.** No rule of the sim and no state; no pin. A war that a state declares on another is told as it was, in the hour of a revolt too. The test of R521 that names History's row word for word has the new words.
+
 ## ADR-1465 · 2027-01-01 · accepted · Ironclads, and foot that fires lying down (R559c)
 
 **What was so.** The yards of 1848 built the same ships in 1878 as in 1848: ships of the line, frigates and paddle steamers. France had laid down no ship of the line since 1855 (O. Parkes), and Britain stopped work on the last of its own in 1861.

@@ -2753,6 +2753,8 @@ article keeps it inside a sentence and loses it as a label (`t()`). The worker s
   5 s (a bucket: `LOUD_BURST`, `LOUD_EVERY`), the nuclear news (`NUCLEAR_CUES`: the nuke and the alarm) outside it; held
   ones are counted with the cooldown's (`held`). A
   tally's kind (`REPORT_KINDS`) in a message's news asks for no cue; its row new on the ticker does.
+  The war that a holder declares on some of its own in the hour in which they rose is told as their rising, on the ticker, by the director and in an alert
+  (`roseThen`), and in History as a war on who "had risen against it" (R569 [ADR-1466]).
   An alert of the nation played is called before it is told (R318, ADR-1225's addendum; `callOfAlerts`, `cueOfNews`,
   `paceCall`): a message with an alert's row not told before (a mark of the alerts' own; a world's first message is its
   past, so a load calls for nothing) sounds the call (`CALL_NOTES`), a field telephone's ring cut short: nine strokes

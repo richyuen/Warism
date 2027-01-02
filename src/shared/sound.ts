@@ -355,7 +355,7 @@ export const CALL_SECONDS = notesSeconds(CALL_NOTES);
  * nation's would sound).
  */
 export function cueOfAlert(kind: number): Cue | null {
-  return kind === EventKind.WarJoined ? 'war' : cueOfKind(kind);
+  return kind === EventKind.WarJoined || kind === EventKind.RevoltSpawned ? 'war' : cueOfKind(kind);
 }
 
 /**

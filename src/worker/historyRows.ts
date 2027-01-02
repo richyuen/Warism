@@ -294,6 +294,7 @@ export function historyRows(world: World, nationName: (id: number) => string, ci
     }
     if (kind === EventKind.Rising) row.note = risingKey(world, a);
     if (kind === EventKind.CommanderNews) Object.assign(row, commanderNews(world, b, nation));
+    if (roseThen(rows, i) >= 0) row.as = 'revolt';
     // An annexation the timeline tells by its note (R64d).
     const told = kind === EventKind.NationAnnexed ? annexNote(world, rows[i]!, a, b) : '';
     if (told) [row.as, row.note] = ['track', told];
@@ -375,9 +376,7 @@ export function tickerRows(world: World, nationName: (id: number) => string, cit
     if (kind === EventKind.PeaceSigned && annexedThen(rows, i, b, a) >= 0) continue;
     if (risingThen(rows, i) >= 0) continue;
     if (kind === EventKind.MajorBattleEnded && !greatBattle(rows, i)) continue;
-    // A revolt is a war of independence: the holder's war on the rebels, declared in the hour they
-    // rose, is told as the revolt (PLAN 7.165: a God Mode revolt read "Germany declared war on Free Saxony").
-    const rose = kind === EventKind.WarDeclared ? roseThen(rows, i, b, a) : -1;
+    const rose = roseThen(rows, i);
     out.push(tickerRowAt(world, rose >= 0 ? rose : i, nation, cityName, defName, landName));
   }
   return causeFirst((out.length > 0 ? out : tallies).reverse());
@@ -400,8 +399,14 @@ function causeFirst<T extends HistoryRow>(rows: T[]): T[] {
   return rows;
 }
 
-/** The index of the row of the hour of row `i` in which `rebel` rose against `holder` (a `RevoltSpawned`), or -1. */
-function roseThen(rows: ArrayLike<number>, i: number, rebel: number, holder: number): number {
+/**
+ * The index of the row of the hour of row `i`, a holder's war on those who rose against it, in which they did (a `RevoltSpawned`), or -1: it is no such war. A revolt is a war of
+ * independence, declared by the holder in the hour they rose: the ticker, the alert of its leader and the director tell the revolt (PLAN 7.165: a God Mode revolt read "Germany declared war on
+ * Free Saxony"; ROADMAP R569: the alert and the caption still did).
+ */
+function roseThen(rows: ArrayLike<number>, i: number): number {
+  if (rows[i + 1] !== EventKind.WarDeclared) return -1;
+  const [holder, rebel] = [rows[i + 2]!, rows[i + 3]!];
   const is = (j: number): boolean => rows[j + 1] === EventKind.RevoltSpawned && rows[j + 2] === rebel && rows[j + 3] === holder;
   for (let j = i - HISTORY_STRIDE; j >= 0 && rows[j] === rows[i]; j -= HISTORY_STRIDE) if (is(j)) return j;
   for (let j = i + HISTORY_STRIDE; j < rows.length && rows[j] === rows[i]; j += HISTORY_STRIDE) if (is(j)) return j;
@@ -575,9 +580,10 @@ export function directorRows(world: World, from: number, nationName: (id: number
   // One shot to a rising (ROADMAP R521): its headline's, or its war's where it began one, the headline over the two armies.
   const told = new Set(at.map((i) => risingThen(rows, i)));
   return at.filter((i) => !told.has(i)).slice(-DIRECTOR_ROWS).map((i) => {
-    const row = tickerRowAt(world, i, nation, cityName, defName);
     const j = risingThen(rows, i);
-    return j < 0 ? row : { ...row, as: 'rising', note: risingKey(world, rows[j + 2]!) };
+    if (j >= 0) return { ...tickerRowAt(world, i, nation, cityName, defName), as: 'rising', note: risingKey(world, rows[j + 2]!) };
+    const rose = roseThen(rows, i);
+    return tickerRowAt(world, rose >= 0 ? rose : i, nation, cityName, defName);
   });
 }
 
@@ -634,6 +640,12 @@ export function alertRows(world: World, from: number, player: number, nationName
     const headline = rows[i + 1] === EventKind.Rising ? i : risingThen(rows, i);
     if (headline >= 0) {
       if ((b === player || (headline !== i && a === player)) && !at.includes(headline)) at.push(headline);
+      continue;
+    }
+    // A revolt against it by the row of who rose.
+    const rose = roseThen(rows, i);
+    if (rose >= 0) {
+      if ((a === player || b === player) && !at.includes(rose)) at.push(rose);
       continue;
     }
     // An end is told once (R323): an annexation and a collapse are each followed in their hour by the nation "destroyed".
